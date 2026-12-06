@@ -92,8 +92,8 @@ the portfolio rather than the page, it belongs here.
   browser, so prerendered pages hydrate without a mismatch.
 - `pages/`: one component per page (home, work index, project, studies, about,
   404).
-- `components/Layout.tsx`: the header, footer, the 3D/2D toggle, and the logic for
-  when the book is shown.
+- `components/Layout.tsx`: the header, footer, and book visibility.
+- `page-navigation.ts`: heading focus, scroll reset, and Back or Forward scroll restoration.
 - `components/Journey.tsx` (the Progress card), `FullRecord.tsx` (Full history, which
   opens itself when the URL hash names one of its entries) and `Activity.tsx`:
   progress on a project page. `progress-data.ts` loads `build-data/` for both entry
@@ -133,27 +133,22 @@ The build stamps every "as of" date with the day it ran (UTC), and the progress 
 uses the same day (`scripts/build-day.ts`), even if the build crosses midnight. Set
 `BUILD_DAY=YYYY-MM-DD` to pin it, which is useful for reproducing a past build.
 
-## 3D or 2D: who decides
+## Opening the book
 
-`Layout.tsx` decides whether the book is showing:
+The 2D page opens first. On home and project pages, the book button appears when
+WebGL is available. Hover or keyboard focus prepares the engine. Opening the book
+builds the scene and enters at the project's chapter when there is one.
 
-- **Home page:** the book opens by default. If a visitor picks 2D, that choice is
-  remembered for the browser session.
-- **Any other page:** the page shows first, always. The book only opens there if the
-  visitor presses 3D on that page. It then opens at the chapter for that page.
-- **No WebGL, or the engine fails to start:** the toggle is hidden and the site is
-  2D only.
-
-Once the book has been built, it stays in memory while hidden, so switching back is
-instant.
+The scene stops drawing when you close it. Close returns you to the button that
+opened the book. Links inside the book can take you directly to another 2D page.
 
 ## Tests
 
 | Suite                      | Where                    | What it proves                                                                                                                                                                                                                    |
 | -------------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bun run test`             | `app/**/*.test.ts(x)`    | Domain rules, the progress contract and fetch (against a fake GitHub), content checks, pages, and the toggle with a fake engine.                                                                                                  |
+| `bun run test`             | `app/**/*.test.ts(x)`    | Domain rules, the progress contract and fetch (against a fake GitHub), content checks, pages, and book controls with a fake engine.                                                                                                  |
 | `bun run test:integration` | `*.integration.test.tsx` | Server rendering produces the right HTML and status codes.                                                                                                                                                                        |
-| `bun run test:e2e`         | `tests/e2e/`             | The prerendered build works in Chromium: navigation, toggle, layout, the Progress card and Full history built from offline fixtures, and a scan that no private progress value from the fixtures reaches the pages or the bundle. |
+| `bun run test:e2e`         | `tests/e2e/`             | The prerendered build works in Chromium: navigation, book controls, layout, the Progress card and Full history built from offline fixtures, and a scan that no private progress value from the fixtures reaches the pages or the bundle. |
 
 The end-to-end tests swap the real 3D engine for a stub, because software WebGL in
 headless browsers is too slow to render the book. Check changes to the book's look by
@@ -180,4 +175,6 @@ The 2D site uses `Status`, `Card` and `Grid` from synchronized `@kb.ui/*` npm pa
 
 `app/portfolio/domain` still owns status text and dates. `StatusChip` maps those states to display tones. Product colors, typography and surface values stay in `app/styles/tokens.css`; standalone KBUI component styles load before local styles so the shared reset does not alter the book skin.
 
-Home cards retain their single stretched title link and `data-place` chapter anchor. Work/study indexes retain native ruled lists, using stacked Grid and plain Card list items. The Tome, view toggle, engine loading and focus lifecycle remain portfolio-owned.
+Home cards use a single stretched title link. Work and study indexes use native
+lists with stacked Grid and plain Card list items. The portfolio owns the book
+controls, engine loading, and focus handling.

@@ -88,9 +88,13 @@ describe('layout', () => {
       'aria-current',
       'page'
     )
-    expect(
-      within(nav).getByRole('link', { name: 'Studies' })
-    ).not.toHaveAttribute('aria-current')
+    expect(within(nav).queryByRole('link', { name: 'Studies' })).toBeNull()
+  })
+
+  it('keeps work studies reachable from the work index', () => {
+    visit('/work')
+    const main = within(screen.getByRole('main'))
+    expect(main.getByRole('link', { name: 'Work studies' })).toHaveAttribute('href', '/studies')
   })
 
   it('puts every way to reach me in the footer', () => {

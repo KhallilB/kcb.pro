@@ -38,6 +38,11 @@ export function WorkIndex() {
           </Card>
         ))}
       </Grid>
+      <p className="section__more">
+        <Link to="/studies" className="link">
+          Work studies <span aria-hidden="true">→</span>
+        </Link>
+      </p>
     </>
   )
 }

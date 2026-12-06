@@ -47,11 +47,6 @@ function privateValues(): string[] {
   return [...new Set(values)].filter((v) => v && !SITE_WORDS.has(v))
 }
 
-// Most checks read the plain list; the tome has its own test below.
-async function preferList(page: Page) {
-  await page.addInitScript(() => sessionStorage.setItem('kcb:home-view', 'list'))
-}
-
 // Headless software WebGL cannot run the real book in time, so the lazy engine chunk is
 // swapped for a stub that reports its first frame; loading, mounting and the list switch are still the real code.
 async function stubEngine(page: Page) {
@@ -78,60 +73,45 @@ async function stubEngine(page: Page) {
   )
 }
 
-test('the tome opens over the home page and steps aside for the list', async ({ page }) => {
+test('home opens in 2D and keeps the book available on demand', async ({ page }) => {
+  const engine: string[] = []
+  page.on('request', (request) => {
+    if (/engine-.*[.]js$/.test(request.url())) engine.push(request.url())
+  })
   await stubEngine(page)
   await page.goto('/')
-  const view = page.getByRole('group', { name: 'View' })
-  await expect(view.getByRole('button', { name: '3D book' })).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.locator('.tome[data-ready] canvas')).toHaveAttribute(
-    'data-chapters',
-    'waveboard,kbui'
-  )
+  const open = page.getByRole('button', { name: 'Open the book' })
+  const close = page.getByRole('button', { name: 'Close book' })
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(open).toBeVisible()
+  await page.evaluate(() => new Promise<void>((ready) => requestIdleCallback(() => ready())))
+  expect(engine).toEqual([])
+  await open.focus()
+  await expect.poll(() => engine.length).toBe(1)
+  await expect(page.locator('.tome')).toHaveCount(0)
 
-  await view.getByRole('button', { name: '2D list' }).click()
-  await expect(view.getByRole('button', { name: '2D list' })).toHaveAttribute('aria-pressed', 'true')
+  await page.keyboard.press('Enter')
+  await expect(close).toBeFocused()
+  await expect(page.locator('.tome[data-ready] canvas')).toHaveAttribute('data-chapters', 'waveboard,kbui')
+  await page.keyboard.press('Escape')
   await expect(page.locator('.tome')).toBeHidden()
-  await expect(
-    page.getByRole('heading', { level: 1, name: 'Frontend engineer who makes complicated products simple.' })
-  ).toBeVisible()
-  await view.getByRole('button', { name: '3D book' }).click()
+  await expect(open).toBeFocused()
+  await page.keyboard.press('Enter')
   await expect(page.locator('.tome[data-shown][data-ready] canvas')).toBeVisible()
-  await expect(page.locator('.tome canvas'), 'the book is kept, not rebuilt').toHaveCount(1)
+  await expect(page.locator('.tome canvas')).toHaveCount(1)
 })
 
-type Box = { x: number; y: number; width: number; height: number }
-const overlaps = (a: Box, b: Box) =>
-  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
-
 for (const size of [{ width: 1280, height: 800 }, { width: 375, height: 700 }]) {
-  test(`the toggle covers nothing in either view at ${size.width}px`, async ({ page }) => {
+  test(`the home book entry is in the first screen at ${size.width}px`, async ({ page }) => {
     await stubEngine(page)
     await page.setViewportSize(size)
     await page.goto('/')
-    const toggle = page.getByRole('group', { name: 'View' })
-    await expect(page.locator('.tome[data-ready] canvas')).toBeAttached()
-    const t3 = (await toggle.boundingBox())!
+    const entry = page.getByRole('button', { name: 'Open the book' })
+    await expect(entry).toBeInViewport({ ratio: 1 })
+    await entry.click()
+    const close = (await page.getByRole('button', { name: 'Close book' }).boundingBox())!
     const insetTop = Number(await page.locator('.tome canvas').getAttribute('data-inset-top'))
-    expect(t3.y + t3.height, '3D: book is framed below the toggle').toBeLessThanOrEqual(insetTop)
-    expect(insetTop, '3D: no full-width strip is reserved').toBeLessThan(size.height * 0.2)
-
-    await toggle.getByRole('button', { name: '2D list' }).click()
-    await expect(page.locator('.tome')).toBeHidden()
-    const t2 = (await toggle.boundingBox())!
-    expect(t2, 'the toggle does not move between views').toEqual(t3)
-    const content = page.locator('.header a, main h1, main p').filter({ visible: true })
-    for (const box of await content.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()))) {
-      expect(overlaps(t2, box), `2D: toggle over ${JSON.stringify(box)}`).toBe(false)
-    }
-
-    // Other pages keep the toggle in the same place, still covering nothing.
-    for (const link of ['Work', 'Studies']) {
-      await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: link }).click()
-      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-      expect(await toggle.boundingBox(), `${link}: toggle in place`).toEqual(t3)
-      const boxes = await content.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()))
-      for (const box of boxes) expect(overlaps(t2, box), `${link}: toggle over ${JSON.stringify(box)}`).toBe(false)
-    }
+    expect(close.y + close.height).toBeLessThanOrEqual(insetTop)
   })
 }
 
@@ -144,13 +124,12 @@ test('without WebGL the home page is the plain list', async ({ page }) => {
   await expect(
     page.getByRole('heading', { level: 1, name: 'Frontend engineer who makes complicated products simple.' })
   ).toBeVisible()
-  await expect(page.getByRole('group', { name: 'View' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Open the book' })).toHaveCount(0)
 })
 
 test('home names the work and what is being built now', async ({ page }) => {
   const errors: string[] = []
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
-  await preferList(page)
   await page.goto('/')
 
   await expect(
@@ -164,23 +143,24 @@ test('home names the work and what is being built now', async ({ page }) => {
 })
 
 test('a keyboard user reaches a project page and back to the index', async ({ page }) => {
-  // CI browsers have WebGL, so the toggle is on the page; the skip link must still come first.
   await stubEngine(page)
-  await preferList(page)
   await page.goto('/')
-  // Wait for hydration to clear the loading flag before tabbing.
   await expect(page.locator('html[data-tome]')).toHaveCount(0)
   await page.keyboard.press('Tab')
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused()
 
   await page.getByRole('link', { name: 'kbui' }).first().focus()
+  const listScroll = await page.evaluate(() => window.scrollY)
+  expect(listScroll).toBeGreaterThan(0)
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/\/work\/kbui$/)
-  await expect(page.getByRole('heading', { level: 1, name: 'kbui' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'kbui' })).toBeFocused()
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
   await expect(page).toHaveTitle('kbui · Khallil Bailey')
 
-  await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Work' }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Work' })).toBeVisible()
+  await page.goBack()
+  await expect(page).toHaveURL('/')
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(listScroll)
 })
 
 test('every project page is served as prerendered HTML', async ({ request }) => {
@@ -297,7 +277,6 @@ test('an unknown or hidden path gets the 404 page with a 404 status', async ({ p
 })
 
 test('the phone layout has no horizontal scroll at 320 px', async ({ page }) => {
-  await preferList(page)
   await page.setViewportSize({ width: 320, height: 700 })
   for (const path of ['/', '/work', '/work/waveboard', '/work/kbui', '/studies/terminal-speed']) {
     await page.goto(path)
@@ -349,7 +328,6 @@ test('the pages and the bundle ship outcomes only', () => {
 test('shared project cards keep the whole-card click target', async ({
   page,
 }) => {
-  await preferList(page)
   await page.goto('/')
   const card = page
     .getByRole('region', { name: 'Selected work' })

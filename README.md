@@ -2,13 +2,9 @@
 
 My portfolio, live at [kcb.pro](https://kcb.pro).
 
-When you open it, you get a book. It's leather, it has brass corners and a green gem
-on the cover, and it floats. Click it and the clasps come off and it opens. You can
-flip through the pages, or pull one of the ribbons hanging out the bottom to skip to a
-chapter.
-
-If you'd rather not read a book (fair), hit 2D in the corner and you get a normal
-website with the same stuff on it.
+The site opens on the work. Choose **Open the book** on the homepage to read it
+in 3D, or open a chapter from its project page. The book floats, has a leather
+cover with brass corners, and uses ribbons to jump between chapters.
 
 ## What's in it
 
@@ -51,17 +47,16 @@ are drawn by code when it loads. The only pictures are the project screenshots, 
 into their chapters as plates. Depending on who you ask, that's either very cool or
 slightly unhinged.
 
-Switching to 2D doesn't throw the book away. It zooms into the page you were on and
-goes to sleep, so it isn't eating your battery in the background. Switch back and it
-opens where you left it.
+Closing the book returns you to the page and puts the scene to sleep. Reopen it
+from home to resume reading, or open a chapter from its project page.
 
 ```mermaid
 stateDiagram-v2
     direction LR
     [*] --> Closed
     Closed --> Open: click the cover
-    Open --> Asleep: switch to 2D
-    Asleep --> Open: switch back to 3D, same page
+    Open --> Asleep: close the book
+    Asleep --> Open: reopen the book
 ```
 
 ## Built with

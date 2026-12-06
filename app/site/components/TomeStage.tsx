@@ -1,41 +1,40 @@
-import { useEffect, useId, useRef, useState, type RefObject } from 'react'
-import { useNavigate } from 'react-router'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { tomeData } from '@app/tome/copy'
 import { CLOUDS, cloudImage, type CloudSpec } from '@app/tome/clouds'
 import type { TomeHandle } from '@app/tome/engine.js'
 import type { TomePlace } from '@app/tome/place'
 import { useSite } from '../site'
 
-// Full-viewport book over the page. Built once; hidden it sleeps so returning is instant.
-// arrival: place to turn to when shown, read once. onList: the reader left; onFail: it cannot run here.
+// A hidden book keeps its place and stops drawing.
 export function TomeStage({
   shown,
   engine,
   arrival,
   onList,
   onFail,
-  insetTop,
+  onNavigate,
 }: {
   shown: boolean
   engine: RefObject<TomeHandle | null>
   arrival: () => TomePlace | null
   onList: () => void
   onFail: () => void
-  insetTop: () => number
+  onNavigate: (path: string) => void
 }) {
   const { asOf, tome } = useSite()
-  const navigate = useNavigate()
   const host = useRef<HTMLDivElement>(null)
+  const close = useRef<HTMLButtonElement>(null)
   // fetching the engine, drawing its first frame, then ready (the book is on screen).
   const [stage, setStage] = useState<'fetching' | 'drawing' | 'ready'>('fetching')
   const ready = stage === 'ready'
   // Cover open: the clouds in front of the book part.
   const [open, setOpen] = useState(false)
-  // Mounted over the boot script's mist: appear at once, since a fade would show the page through.
-  const [boot] = useState(() => document.documentElement.dataset.tome === 'pending')
-  // navigate changes with every route; the engine must outlive routes.
-  const handlers = useRef({ shown, arrival, onList, onFail, insetTop, navigate })
-  handlers.current = { shown, arrival, onList, onFail, insetTop, navigate }
+  const handlers = useRef({ shown, arrival, onList, onFail, onNavigate })
+  handlers.current = { shown, arrival, onList, onFail, onNavigate }
+
+  useLayoutEffect(() => {
+    if (shown) close.current?.focus({ preventScroll: true })
+  }, [shown])
 
   useEffect(() => {
     const el = host.current
@@ -49,11 +48,8 @@ export function TomeStage({
         handle = mountTome(el, {
           data: tomeData(asOf),
           onList: () => handlers.current.onList(),
-          onNavigate: (path) => {
-            handlers.current.navigate(path)
-            window.scrollTo(0, 0)
-          },
-          insetTop: () => handlers.current.insetTop(),
+          onNavigate: (path) => handlers.current.onNavigate(path),
+          insetTop: () => (close.current?.getBoundingClientRect().bottom ?? 0) + 12,
           onReady: () => {
             if (!cancelled) setStage('ready')
           },
@@ -94,10 +90,26 @@ export function TomeStage({
       data-ready={ready || undefined}
       data-stage={ready ? undefined : stage}
       data-open={open || undefined}
-      data-boot={(boot && !ready) || undefined}
       data-shown={shown || undefined}
       inert={shown ? undefined : true}
+      role="dialog"
+      aria-modal={shown || undefined}
+      aria-label="Portfolio book"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') {
+          event.stopPropagation()
+          onList()
+        } else if (event.key === 'Tab') {
+          event.preventDefault()
+          close.current?.focus()
+        } else if (event.key === ' ' && event.target === close.current) {
+          event.stopPropagation()
+        }
+      }}
     >
+      <button ref={close} className="tome__close" type="button" onClick={onList}>
+        Close book
+      </button>
       <Mist />
       <div className="tome__vignette" aria-hidden="true" />
       <div ref={host} className="tome__host" />

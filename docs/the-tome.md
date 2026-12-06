@@ -1,10 +1,11 @@
 # How the Tome works
 
-The Tome is the 3D book on the home page. It's built with Three.js r128 and lives in
+The Tome is the portfolio’s optional 3D book. It's built with Three.js r128 and lives in
 `app/tome/engine.js`. The rest of the site only talks to it through a small handle.
 
 ## Reading it as a visitor
 
+- Choose **Open the book** from home or open an existing chapter from its project page.
 - Click the cover to open it. Turn pages by clicking the left or right page,
   dragging, or with the arrow keys, Page Up/Down or Space.
 - Pull a coloured ribbon to jump to a chapter. Home closes the book; End jumps to
@@ -15,15 +16,13 @@ The Tome is the 3D book on the home page. It's built with Three.js r128 and live
   opening in a new tab.
 - Rows on the contents page jump to their chapter. The study links and "All my work"
   open the matching site page; "Code" opens GitHub in a new tab.
-- L or Escape switches to the 2D site.
+- **Close book**, L, or Escape returns to the page you opened it from.
 
 ## How it loads
 
-1. `Layout.tsx` checks for WebGL. Without it, there's no toggle and no book.
-2. When the book first needs to show, `TomeStage.tsx` lazy-loads `engine.js` and
-   calls `mountTome(host, options)`. While the 2D site is open, the engine file is
-   downloaded in the background during idle time, so the first switch to 3D only
-   has to build the scene.
+1. `Layout.tsx` checks for WebGL and offers the book where it can run.
+2. Hovering or focusing a book button starts the engine download. When you open
+   the book, `TomeStage.tsx` calls `mountTome(host, options)`.
 3. The engine paints every cover and texture onto canvases. The only files it loads
    are the chapter plates, the screenshots named by `media` in `projects.ts`. Then it
    waits up to 2.5 seconds for those and for the Cinzel and EB Garamond fonts, paints
@@ -32,12 +31,8 @@ The Tome is the 3D book on the home page. It's built with Three.js r128 and live
    arrives leaves the chapter without a plate. Nothing of a plate shows through to the
    next leaf: a plate is on heavier stock than the page it sits on.
 
-While it loads, home shows the book's mist from the first frame: an inline script in
-`index.html` flags the page before React runs, and `Layout.tsx` keeps that flag until it
-knows whether WebGL works, so the list never flashes. If the engine takes longer than
-250 ms, the cover's gilt lozenge appears in a ring of gilt dots, with rising motes and
-"Loading the fancy version". The gilt rule under it fills as the engine downloads, then
-builds. The stage's `data-stage` attribute says which (`fetching`, then `drawing`).
+While the book opens, the gilt rule marks the download and scene setup.
+The stage's `data-stage` attribute reports `fetching` or `drawing`.
 
 The book counts as ready only when the engine calls `onReady` after its first drawn frame.
 It then emerges from the clouds: it fades in behind the front cloud banks while the camera
@@ -54,7 +49,7 @@ banks veil the closed book; their soft inner edges are baked into the images, be
 CSS mask there stalled the GPU every frame. When the cover starts to open, the engine calls `onOpen(true)`,
 `TomeStage` sets `data-open`, and the veil slides out to either side; closing brings it back.
 
-`mountTome` returns `null` if WebGL fails. The site then hides the toggle and stays 2D.
+`mountTome` returns `null` if WebGL fails. The site then returns focus to the page heading and hides the book button.
 
 ## The engine's handle
 
@@ -71,7 +66,7 @@ The engine calls back into the site:
 
 - `onList()` when the reader presses L or Escape.
 - `onNavigate(path)` when a link painted on a page is clicked.
-- `insetTop()` to learn how much space to leave at the top for the fixed 3D/2D toggle.
+- `insetTop()` to learn how much space to leave at the top for the close button.
 
 ## Switching between 3D and 2D
 
@@ -92,11 +87,8 @@ The book is built once and then kept. Switching to 2D doesn't destroy it:
   | Work studies      | `/studies` and every study |
   | Contents, Contact | stay where you are         |
 
-  Press 3D on `/work/kbui` and the book opens at kbui. Turn to Waveboard and press 2D,
-  and you land on `/work/waveboard`. On the home page, 2D scrolls the list to the card for
-  the chapter you were reading; where home has no card for it, such as the work
-  studies, it goes to that chapter's page instead, so leaving the book never loses
-  your place.
+  Open from a project to go to its chapter. Close returns to your original page
+  and button. Use a chapter's **Open the project page** action to go to that page.
 
 With "reduce motion" turned on, every transition is instant.
 

@@ -5,6 +5,7 @@ import { BuildLog } from '../components/BuildLog'
 import { FullRecord } from '../components/FullRecord'
 import { Journey } from '../components/Journey'
 import { ProjectMedia } from '../components/ProjectMedia'
+import { TomeEntry } from '../components/TomeEntry'
 import { StatusChip } from '../components/StatusChip'
 import { useSite } from '../site'
 import { NotFound } from './NotFound'
@@ -26,6 +27,7 @@ export function ProjectPage() {
         <h1 className="h1">{project.title}</h1>
         <p className="lede">{project.summary}</p>
         <p className="about">{project.about}</p>
+        <TomeEntry />
         <div className="spec" role="group" aria-label="Spec">
           <dl>
             <div>

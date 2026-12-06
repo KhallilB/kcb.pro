@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import type { TomeData } from '@app/tome/copy'
 import type { TomePlace } from '@app/tome/place'
@@ -19,7 +19,6 @@ interface Mounted {
 // firstFrame 'later' leaves the engine drawing until the test calls onReady.
 function fakeEngine(
   result: 'mount' | 'fail' = 'mount',
-  reading: TomePlace | null = null,
   firstFrame: 'now' | 'later' = 'now'
 ) {
   const calls: Mounted[] = []
@@ -36,7 +35,7 @@ function fakeEngine(
           destroy: () => log.destroyed++,
           show: (place) => shows.push(place),
           hide: () => log.hides++,
-          place: () => reading,
+          place: () => null,
         }
       },
     }),
@@ -58,235 +57,148 @@ async function visit(path: string, hooks: TomeHooks) {
 
 const page = () => document.querySelector('.shell') as HTMLElement
 const stage = () => document.querySelector('.tome')
-const toggle = () => screen.queryByRole('group', { name: 'View' })
-const wordmark = () => document.querySelector('.wordmark') as HTMLElement
-const NAMES = { Tome: '3D book', List: '2D list' }
-const option = (name: 'Tome' | 'List') =>
-  within(screen.getByRole('group', { name: 'View' })).getByRole('button', { name: NAMES[name] })
+const openBook = () => screen.getByRole('button', { name: 'Open the book' })
+const openChapter = () => screen.getByRole('button', { name: 'Read this chapter in the book' })
+const closeBook = () => screen.getByRole('button', { name: 'Close book' })
 
-beforeEach(() => {
-  sessionStorage.clear()
-  delete document.documentElement.dataset.tome
-})
+async function activate(button = openBook()) {
+  await act(async () => fireEvent.click(button))
+}
 
 describe('the tome on the home page', () => {
-  it('opens over the page and keeps the page behind it inert', async () => {
+  it('starts in 2D without downloading the book after the browser is idle', async () => {
     const { hooks, calls } = fakeEngine()
-    await visit('/', hooks)
-    expect(option('Tome')).toHaveTextContent('3D')
-    expect(option('List')).toHaveTextContent('2D')
-    expect(option('Tome')).toHaveAttribute('aria-pressed', 'true')
-    expect(option('List')).toHaveAttribute('aria-pressed', 'false')
-    expect(page()).toHaveAttribute('inert')
-    expect(calls).toHaveLength(1)
+    const load = vi.spyOn(hooks, 'load')
+    vi.stubGlobal('requestIdleCallback', (callback: () => void) => callback())
+    try {
+      await visit('/', hooks)
+      expect(page()).not.toHaveAttribute('inert')
+      expect(load).not.toHaveBeenCalled()
+      expect(screen.getByRole('button', { name: 'Open the book' })).toBeInTheDocument()
+      expect(calls).toHaveLength(0)
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
-  it('hands the engine the portfolio’s own chapters', async () => {
+  it('warms the engine on focus without opening the book', async () => {
+    const { hooks, calls } = fakeEngine()
+    const load = vi.spyOn(hooks, 'load')
+    await visit('/', hooks)
+    fireEvent.focus(screen.getByRole('button', { name: 'Open the book' }))
+    expect(load).toHaveBeenCalledTimes(1)
+    expect(calls).toHaveLength(0)
+  })
+
+  it('opens on request and hands the engine the portfolio’s own chapters', async () => {
     const { hooks, calls } = fakeEngine()
     await visit('/', hooks)
+    await activate()
+    expect(closeBook()).toHaveFocus()
+    expect(page()).toHaveAttribute('inert')
     expect(calls[0].data.chapters.kbui.title).toBe('kbui')
     expect(Object.keys(calls[0].data.chapters)).toEqual(['waveboard', 'kbui'])
     expect(calls[0].data.asOf).toBe('21 October 2026')
+    expect(calls[0].insetTop()).toBeGreaterThan(0)
   })
 
-  it('toggles to the plain list and back without rebuilding the book', async () => {
+  it('returns focus to the opener and keeps the scene for the next visit', async () => {
     const { hooks, calls, shows, log } = fakeEngine()
     await visit('/', hooks)
-    fireEvent.click(option('List'))
-    expect(option('List')).toHaveAttribute('aria-pressed', 'true')
+    const opener = openBook()
+    await activate(opener)
+    fireEvent.click(closeBook())
+    await waitFor(() => expect(opener).toHaveFocus())
     expect(stage()).toHaveAttribute('inert')
     expect(page()).not.toHaveAttribute('inert')
     expect(log).toEqual({ hides: 1, destroyed: 0 })
-
-    fireEvent.click(option('Tome'))
-    await act(async () => {})
-    expect(option('Tome')).toHaveAttribute('aria-pressed', 'true')
+    await activate(opener)
     expect(stage()).not.toHaveAttribute('inert')
     expect(calls).toHaveLength(1)
     expect(shows).toEqual([null])
   })
 
-  it('keeps the book open at its page while the visitor reads a linked page', async () => {
-    const { hooks, calls, shows, log } = fakeEngine()
-    await visit('/', hooks)
-    act(() => calls[0].onNavigate('/studies/terminal-speed'))
-    expect(log.hides).toBe(1)
-
-    fireEvent.click(wordmark())
-    await act(async () => {})
-    expect(calls).toHaveLength(1)
-    expect(shows).toEqual(['studies'])
-  })
-
-  it('opens at the chapter the visitor last read as a page', async () => {
-    const { hooks, calls, shows } = fakeEngine()
-    await visit('/work/kbui', hooks)
-    expect(calls).toHaveLength(0)
-
-    fireEvent.click(wordmark())
-    await act(async () => {})
-    expect(calls).toHaveLength(1)
-    expect(shows).toEqual(['kbui'])
-  })
-
-  it('lands the list on the chapter the book was open at', async () => {
-    const scrolled: Element[] = []
-    // jsdom has no scrolling.
-    Element.prototype.scrollIntoView ??= () => {}
-    const scroll = vi
-      .spyOn(Element.prototype, 'scrollIntoView')
-      .mockImplementation(function (this: Element) {
-        scrolled.push(this)
-      })
-    const { hooks } = fakeEngine('mount', 'kbui')
-    await visit('/', hooks)
-    fireEvent.click(option('List'))
-    await waitFor(() => expect(scrolled).toHaveLength(1))
-    expect(scrolled[0]).toHaveAttribute('data-place', 'kbui')
-    scroll.mockRestore()
-  })
-
-  // Home only cards what it shows; a chapter it never cards still has a page.
-  it('lands on the chapter’s own page when home has no card for it', async () => {
-    const { hooks } = fakeEngine('mount', 'studies')
-    const view = await visit('/', hooks)
-    fireEvent.click(option('List'))
-    await waitFor(() =>
-      expect(
-        view.getByRole('heading', { level: 1, name: 'Work studies' })
-      ).toBeInTheDocument()
-    )
-  })
-
   it('lets go of the book when the site closes', async () => {
     const { hooks, log } = fakeEngine()
     const view = await visit('/', hooks)
+    await activate()
     view.unmount()
     expect(log.destroyed).toBe(1)
   })
 
-  it('tells the engine how much of the top the toggle needs', async () => {
+  it('can abort opening the book with Escape before the engine is ready', async () => {
+    const { hooks, calls } = fakeEngine()
+    let release = () => {}
+    await visit('/', {
+      ...hooks,
+      load: () => new Promise((done) => (release = () => done(hooks.load()))),
+    })
+    await activate()
+    expect(screen.getByRole('status')).toBeInTheDocument()
+    fireEvent.keyDown(closeBook(), { key: 'Escape' })
+    await waitFor(() => expect(openBook()).toHaveFocus())
+    await act(async () => release())
+    expect(calls).toHaveLength(1)
+    expect(stage()).toHaveAttribute('inert')
+  })
+
+  it('falls back to the page when the engine asks to close', async () => {
     const { hooks, calls } = fakeEngine()
     await visit('/', hooks)
-    expect(calls[0].insetTop()).toBeGreaterThan(0)
-  })
-
-  it('keeps one toggle in one place across both views', async () => {
-    const { hooks } = fakeEngine()
-    await visit('/', hooks)
-    const before = toggle()
-    fireEvent.click(option('List'))
-    expect(toggle()).toBe(before)
-    expect(page()).not.toContainElement(toggle())
-  })
-
-  it('stays outside the inert page so it works while the book is open', async () => {
-    const { hooks } = fakeEngine()
-    await visit('/', hooks)
-    expect(page()).not.toContainElement(toggle())
-  })
-
-  it('falls back to the list when the engine asks for it', async () => {
-    const { hooks, calls } = fakeEngine()
-    await visit('/', hooks)
+    await activate()
     act(() => calls[0].onList())
     expect(page()).not.toHaveAttribute('inert')
-    expect(option('List')).toHaveAttribute('aria-pressed', 'true')
+    await waitFor(() => expect(openBook()).toHaveFocus())
   })
 
-  it('follows a link the engine opens', async () => {
+  it('follows a link the engine opens and does not reopen the book on returning home', async () => {
     const { hooks, calls } = fakeEngine()
     await visit('/', hooks)
+    await activate()
     act(() => calls[0].onNavigate('/studies/terminal-speed'))
     expect(
       screen.getByRole('heading', {
         level: 1,
         name: 'How VS Code’s terminal keeps up with a flood of output',
       })
-    ).toBeInTheDocument()
+    ).toHaveFocus()
     expect(page()).not.toHaveAttribute('inert')
+    fireEvent.click(screen.getByRole('link', { name: 'Khallil Bailey' }))
+    expect(openBook()).toBeInTheDocument()
+    expect(stage()).toHaveAttribute('inert')
   })
 
-  it('offers no toggle when WebGL is missing', async () => {
-    const { hooks, calls } = fakeEngine()
+  it('offers no book when WebGL is missing', async () => {
+    const { hooks } = fakeEngine()
+    const load = vi.spyOn(hooks, 'load')
     await visit('/', { ...hooks, supportsWebGL: () => false })
-    expect(calls).toHaveLength(0)
-    expect(toggle()).toBeNull()
+    expect(load).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: 'Open the book' })).toBeNull()
     expect(stage()).toBeNull()
   })
 
-  it('keeps the list hidden from first paint until the book takes over', async () => {
-    const root = document.documentElement
-    root.dataset.tome = 'pending'
-    // Each record's oldValue is the flag before that change; null means it was gone.
-    const before: (string | null)[] = []
-    const watch = new MutationObserver((records) => before.push(...records.map((r) => r.oldValue)))
-    watch.observe(root, { attributeFilter: ['data-tome'], attributeOldValue: true })
-    const { hooks } = fakeEngine()
-    await visit('/', hooks)
-    before.push(...watch.takeRecords().map((r) => r.oldValue))
-    watch.disconnect()
-    expect(before).not.toContain(null)
-    expect(root.dataset.tome).toBe('open')
-  })
-
-  it('shows the list at once when WebGL is missing', async () => {
-    document.documentElement.dataset.tome = 'pending'
-    const { hooks } = fakeEngine()
-    await visit('/', { ...hooks, supportsWebGL: () => false })
-    expect(document.documentElement.dataset.tome).toBeUndefined()
-  })
-
-  it('takes over the boot mist at once, and fades in only when switched to', async () => {
-    document.documentElement.dataset.tome = 'pending'
-    const { hooks } = fakeEngine()
+  it('reports fetching then drawing until the first frame', async () => {
+    const { hooks, calls } = fakeEngine('mount', 'later')
     let release = () => {}
-    const slow: TomeHooks = {
+    await visit('/', {
       ...hooks,
       load: () => new Promise((done) => (release = () => done(hooks.load()))),
-    }
-    await visit('/', slow)
-    expect(stage()).toHaveAttribute('data-boot')
-    await act(async () => release())
-    expect(stage()).not.toHaveAttribute('data-boot')
-  })
-
-  it('fades the book in when the visitor switches to it', async () => {
-    const { hooks } = fakeEngine()
-    await visit('/work', hooks)
-    fireEvent.click(option('Tome'))
-    await act(async () => {})
-    expect(stage()).not.toHaveAttribute('data-boot')
-  })
-
-  it('keeps the loading mark until the engine has drawn its first frame', async () => {
-    const { hooks, calls } = fakeEngine('mount', null, 'later')
-    await visit('/', hooks)
-    expect(screen.getByRole('status')).toBeInTheDocument()
-    expect(stage()).not.toHaveAttribute('data-ready')
-    await act(async () => calls[0].onReady())
-    expect(screen.queryByRole('status')).toBeNull()
-    expect(stage()).toHaveAttribute('data-ready')
-  })
-
-  it('reports fetching, then drawing, so progress can show it', async () => {
-    const { hooks, calls } = fakeEngine('mount', null, 'later')
-    let release = () => {}
-    const slow: TomeHooks = {
-      ...hooks,
-      load: () => new Promise((done) => (release = () => done(hooks.load()))),
-    }
-    await visit('/', slow)
+    })
+    await activate()
     expect(stage()).toHaveAttribute('data-stage', 'fetching')
+    expect(screen.getByRole('status')).toBeInTheDocument()
     await act(async () => release())
     expect(stage()).toHaveAttribute('data-stage', 'drawing')
     await act(async () => calls[0].onReady())
+    expect(stage()).toHaveAttribute('data-ready')
     expect(stage()).not.toHaveAttribute('data-stage')
+    expect(screen.queryByRole('status')).toBeNull()
   })
 
   it('marks the stage open while the cover is open, so the clouds part', async () => {
     const { hooks, calls } = fakeEngine()
     await visit('/', hooks)
+    await activate()
     expect(stage()).not.toHaveAttribute('data-open')
     act(() => calls[0].onOpen(true))
     expect(stage()).toHaveAttribute('data-open')
@@ -294,66 +206,37 @@ describe('the tome on the home page', () => {
     expect(stage()).not.toHaveAttribute('data-open')
   })
 
-  it('says the book is opening until the engine is ready', async () => {
-    const { hooks } = fakeEngine()
-    let release = () => {}
-    const slow: TomeHooks = {
-      ...hooks,
-      load: () => new Promise((done) => (release = () => done(hooks.load()))),
-    }
-    await visit('/', slow)
-    expect(screen.getByRole('status')).toHaveTextContent('Loading the fancy version')
-    await act(async () => release())
-    expect(screen.queryByRole('status')).toBeNull()
-  })
-
-  it('withdraws the toggle when the engine cannot start', async () => {
+  it('returns focus to the page if the engine cannot start', async () => {
     const { hooks } = fakeEngine('fail')
     await visit('/', hooks)
+    await activate()
     expect(page()).not.toHaveAttribute('inert')
-    expect(toggle()).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Open the book' })).toBeNull()
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus())
   })
 
-  it('remembers a visitor who chose the list', async () => {
-    const first = fakeEngine()
-    const view = await visit('/', first.hooks)
-    fireEvent.click(option('List'))
-    view.unmount()
-
-    const second = fakeEngine()
-    await visit('/', second.hooks)
-    expect(second.calls).toHaveLength(0)
-    expect(option('List')).toHaveAttribute('aria-pressed', 'true')
-  })
-
-  it('offers the toggle on other pages without opening the book unasked', async () => {
-    const { hooks, calls } = fakeEngine()
+  it('offers no book entry or download on the work index', async () => {
+    const { hooks } = fakeEngine()
+    const load = vi.spyOn(hooks, 'load')
     await visit('/work', hooks)
-    expect(calls).toHaveLength(0)
-    expect(option('List')).toHaveAttribute('aria-pressed', 'true')
-    expect(page()).not.toHaveAttribute('inert')
+    expect(load).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: /book/i })).toBeNull()
   })
 
-  it('opens the book over another page at that page’s chapter, and steps back to it', async () => {
+  it.each(['kbui', 'waveboard'] as const)('opens directly to the %s chapter', async (slug) => {
     const { hooks, calls, shows } = fakeEngine()
-    await visit('/work/kbui', hooks)
-    fireEvent.click(option('Tome'))
-    await act(async () => {})
-    expect(calls).toHaveLength(1)
-    expect(shows).toEqual(['kbui'])
+    await visit('/work/' + slug, hooks)
+    const opener = openChapter()
+    expect(page()).not.toHaveAttribute('inert')
+    expect(calls).toHaveLength(0)
+
+    await activate(opener)
+    expect(shows).toEqual([slug])
     expect(page()).toHaveAttribute('inert')
 
-    fireEvent.click(option('List'))
+    fireEvent.click(closeBook())
     expect(page()).not.toHaveAttribute('inert')
-    expect(screen.getByRole('heading', { level: 1, name: 'kbui' })).toBeInTheDocument()
-  })
-
-  it('leaves the book for the page of the chapter being read', async () => {
-    const { hooks } = fakeEngine('mount', 'waveboard')
-    await visit('/work/kbui', hooks)
-    fireEvent.click(option('Tome'))
-    await act(async () => {})
-    fireEvent.click(option('List'))
-    expect(screen.getByRole('heading', { level: 1, name: 'Waveboard' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(slug === 'kbui' ? 'kbui' : 'Waveboard')
+    await waitFor(() => expect(opener).toHaveFocus())
   })
 })

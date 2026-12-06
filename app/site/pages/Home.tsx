@@ -7,6 +7,7 @@ import {
 } from '@app/portfolio/domain/catalog'
 import { formatLabel } from '@app/portfolio/domain/status'
 import { formatDay, formatMonth } from '@app/portfolio/domain/dates'
+import { TomeEntry } from '../components/TomeEntry'
 import { StatusChip } from '../components/StatusChip'
 import { useSite } from '../site'
 
@@ -25,6 +26,7 @@ export function Home() {
           early engineer at startups. Here’s what I’m building in my spare time,
           half-finished parts and all.
         </p>
+        <TomeEntry />
         {live && (
           <p className="live" data-testid="now-building">
             <span className="live__dot" aria-hidden="true" />
