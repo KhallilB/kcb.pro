@@ -216,3 +216,43 @@ test('retired work links keep their Pages redirect destinations', async ({
     expect(response.headers().location).toBe(to)
   }
 })
+
+test.describe('before the app script runs', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.clock.install()
+    await page.route('**/assets/*.js', (route) => route.abort())
+  })
+  const plainBack = { name: 'Back', exact: true }
+  test('a project page holds its colour, then falls back if the script never arrives', async ({
+    page,
+  }) => {
+    await page.goto('/work/waveboard')
+    await expect(page.locator('[data-part="root"]')).toHaveCSS(
+      'background-color',
+      'rgb(31, 45, 203)'
+    )
+    await expect(page.getByRole('link', plainBack)).toBeHidden()
+    await expect(page.getByRole('region', { name: 'Waveboard' })).toBeHidden()
+    await page.clock.fastForward(5000)
+    await expect(page.getByRole('link', plainBack)).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Waveboard' })).toBeVisible()
+  })
+  test('the bio page keeps the disc and colours, without the plain text', async ({
+    page,
+  }) => {
+    await page.goto('/about')
+    await expect(page.getByLabel('Open Waveboard')).toBeVisible()
+    await expect(page.getByRole('link', plainBack)).toBeHidden()
+    await expect(page.getByRole('heading', { level: 1 })).toBeHidden()
+    await page.clock.fastForward(5000)
+    await expect(page.getByRole('link', plainBack)).toBeVisible()
+  })
+})
+
+test('Cloudflare is told not to rewrite email links in the app', async ({
+  request,
+}) => {
+  const html = await (await request.get('/')).text()
+  expect(html).toMatch(/<!--email_off-->\s*<div id="root">/)
+  expect(html).toMatch(/<\/div>\s*<!--\/email_off-->/)
+})
