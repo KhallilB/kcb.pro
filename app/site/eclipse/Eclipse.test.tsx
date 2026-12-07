@@ -1,4 +1,5 @@
 import * as painter from './paint'
+import * as motion from './useMotion'
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { profile } from '@app/portfolio/content'
 import { withProjectFields } from '@app/portfolio/domain/fixtures'
@@ -612,5 +613,124 @@ describe('browser back gestures', () => {
     expect(r.location()).toBe('/')
     expect(r.container.querySelector('[data-field="p0"]')).toBeInTheDocument()
     expect(r.container.querySelector('[data-field="s0"]')).toBeNull()
+  })
+})
+
+describe('the scrub handle', () => {
+  let scrub: motion.Scrub
+  beforeEach(() => {
+    const real = motion.useMotion
+    vi.spyOn(motion, 'useMotion').mockImplementation(
+      (...args) => (scrub = real(...args))
+    )
+  })
+  afterEach(() => vi.restoreAllMocks())
+  const stageOpen = (c: HTMLElement) =>
+    Number(
+      c
+        .querySelector<HTMLElement>('[data-stage="kbui"]')
+        ?.style.getPropertyValue('--o') ?? NaN
+    )
+  function openKbui() {
+    const r = renderAt('/')
+    settle()
+    fireEvent.click(screen.getByLabelText('Open kbui'))
+    settle()
+    expect(stageOpen(r.container)).toBe(1)
+    return r
+  }
+  test('a move paints on the next frame, at 1 − progress', () => {
+    const r = openKbui()
+    act(() => {
+      scrub.begin('close')
+      scrub.move(0.25)
+      scrub.move(0.4)
+    })
+    expect(stageOpen(r.container)).toBe(1)
+    settle(20)
+    expect(stageOpen(r.container)).toBeCloseTo(0.6, 5)
+    expect(scrub.active()).toBe(true)
+  })
+  test('a cancelled close springs back to open and frees the handle', () => {
+    const r = openKbui()
+    act(() => {
+      scrub.begin('close')
+      scrub.move(0.4)
+    })
+    settle(20)
+    act(() => scrub.end(false, -1))
+    settle()
+    expect(stageOpen(r.container)).toBe(1)
+    expect(scrub.active()).toBe(false)
+  })
+  test('a committed close holds its pin until the route arrives', () => {
+    const r = openKbui()
+    act(() => {
+      scrub.begin('close')
+      scrub.move(0.5)
+    })
+    settle(20)
+    act(() => scrub.end(true, 3))
+    settle()
+    expect(stageOpen(r.container)).toBe(0)
+    expect(scrub.active()).toBe(true)
+    act(() => {
+      scrub.begin('close')
+      scrub.move(0.9)
+    })
+    settle(20)
+    expect(stageOpen(r.container)).toBe(0)
+    act(() => r.go(-1))
+    settle()
+    expect(r.location()).toBe('/')
+    expect(stageOpen(r.container)).toBe(0)
+    expect(scrub.active()).toBe(false)
+  })
+  test('the bio follows the finger the same way', () => {
+    const r = renderAt('/about')
+    settle()
+    const bio = () =>
+      Number(
+        r.container.querySelector<HTMLElement>('[data-part="bio"]')?.style
+          .opacity
+      )
+    expect(bio()).toBe(1)
+    act(() => {
+      scrub.begin('bio')
+      scrub.move(1)
+    })
+    settle(20)
+    expect(bio()).toBe(0)
+    act(() => scrub.end(false, 0))
+    settle()
+    expect(bio()).toBe(1)
+  })
+  test('reduced motion: moves change nothing and a release lands at once', () => {
+    stubReducedMotion(true)
+    const r = openKbui()
+    act(() => {
+      scrub.begin('close')
+      scrub.move(0.5)
+    })
+    settle(20)
+    expect(stageOpen(r.container)).toBe(1)
+    act(() => scrub.end(true, 3))
+    expect(stageOpen(r.container)).toBe(0)
+  })
+  test('a route change mid-scrub drops the scrub', () => {
+    const r = openKbui()
+    act(() => {
+      scrub.begin('close')
+      scrub.move(0.5)
+    })
+    settle(20)
+    act(() => r.go(-1))
+    settle()
+    expect(scrub.active()).toBe(false)
+    expect(stageOpen(r.container)).toBe(0)
+  })
+  test('phase scrubbing is not wired yet', () => {
+    openKbui()
+    expect(() => scrub.begin('phase', 1)).toThrow('not yet')
   })
 })

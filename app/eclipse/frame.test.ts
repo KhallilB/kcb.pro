@@ -49,6 +49,14 @@ test('first field open', () => {
     top: 0,
   })
 })
+test('the disc never passes its rest positions', () => {
+  const at = (value: number) => {
+    const f = frame(l, { ...rest, open: [value, 0] }, room)
+    return [f.discX, f.discY, f.discTurn]
+  }
+  expect(at(1.4)).toEqual(at(1))
+  expect(at(-0.3)).toEqual(at(0))
+})
 test('half-way through the fan the words are still hidden', () => {
   const f = frame(l, { ...rest, fan: 0.5 }, room)
   expect(f.faceOpacity).toBe(0)

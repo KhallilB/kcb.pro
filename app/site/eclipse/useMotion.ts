@@ -1,10 +1,12 @@
 import {
   useLayoutEffect,
   useRef,
+  useState,
   useSyncExternalStore,
   type RefObject,
 } from 'react'
 import { layout } from '@app/eclipse/geometry'
+import { follow, pinHolds, release } from '@app/eclipse/scrub'
 import { advance, spring, TUNING, type Spring } from '@app/eclipse/spring'
 import { measure, paint, type PhaseDisplay } from './paint'
 import { isUATransition } from './ua-transition'
@@ -20,6 +22,14 @@ export interface Targets {
   phase: number | null
   moon: number | null
   playing: boolean
+}
+
+/** A finger driving one spring; `end` hands it back at the release velocity. */
+export interface Scrub {
+  begin(kind: 'close' | 'bio' | 'phase', toPhase?: number): void
+  move(progress: number): void
+  end(commit: boolean, velocity: number): void
+  active(): boolean
 }
 
 const preference = () => window.matchMedia?.('(prefers-reduced-motion: reduce)')
@@ -55,9 +65,17 @@ export function useMotion(
   root: RefObject<HTMLElement | null>,
   fieldIds: string[],
   targets: Targets
-): void {
+): Scrub {
   const current = useRef(targets)
   const refresh = useRef<(() => void) | null>(null)
+  const live = useRef<Scrub | null>(null)
+  // Stable across renders; delegates to the loop of the current effect run.
+  const [handle] = useState<Scrub>(() => ({
+    begin: (kind, toPhase) => live.current?.begin(kind, toPhase),
+    move: (progress) => live.current?.move(progress),
+    end: (commit, velocity) => live.current?.end(commit, velocity),
+    active: () => live.current?.active() ?? false,
+  }))
   const arrival = useRef<number | null>(null)
   const tabsCalled = useRef(new Set<string>())
   const deal = targets.deal
@@ -133,6 +151,9 @@ export function useMotion(
     const phaseCall: number[] = []
     let firstPaint = true
     let routed = routeKey(current.current)
+    type Held = { spring: Spring; route: string }
+    let scrub: (Held & { progress: number | null }) | null = null
+    let pin: (Held & { value: number }) | null = null
 
     function cancelTick() {
       if (frame !== undefined) window.cancelAnimationFrame(frame)
@@ -281,6 +302,16 @@ export function useMotion(
         s.target = Number(t.open === null && (t.link === i || pulses.has(s)))
       })
       const key = routeKey(t)
+      // Any route change drops the finger, and frees a pin so it cannot stick.
+      if (scrub?.route !== key) scrub = null
+      if (scrub && scrub.progress !== null && !media?.matches)
+        follow(scrub.spring, 1 - scrub.progress)
+      if (pin) {
+        // The spring's target was just aimed at the route.
+        if (pin.route === key && pinHolds(pin.value, pin.spring.target))
+          pin.spring.target = pin.value
+        else pin = null
+      }
       const browserAnimated =
         key !== routed && isUATransition(window.location.pathname)
       routed = key
@@ -329,6 +360,33 @@ export function useMotion(
     function wake() {
       if (frame === undefined) last = performance.now()
       tick()
+    }
+
+    live.current = {
+      begin(kind) {
+        if (kind === 'phase') throw new Error('not yet')
+        const t = current.current
+        if (scrub || pin) return
+        const spring =
+          kind === 'bio' ? (t.about ? about : null) : open[t.open ?? -1]
+        if (spring) scrub = { spring, route: routeKey(t), progress: null }
+      },
+      move(progress) {
+        if (!scrub || media?.matches) return
+        scrub.progress = progress
+        if (frame !== undefined) return
+        last = performance.now()
+        frame = window.requestAnimationFrame(tick)
+      },
+      end(commit, velocity) {
+        if (!scrub) return
+        const value = commit ? 0 : 1
+        release(scrub.spring, value, -velocity, Boolean(media?.matches))
+        pin = { ...scrub, value }
+        scrub = null
+        wake()
+      },
+      active: () => scrub !== null || pin !== null,
     }
 
     function remeasure() {
@@ -392,6 +450,7 @@ export function useMotion(
     return () => {
       mounted = false
       refresh.current = null
+      live.current = null
       cancelTick()
       stopPhaseCall()
       for (const s of pulses.keys()) clearPulse(s)
@@ -405,4 +464,5 @@ export function useMotion(
       media?.removeEventListener('change', wake)
     }
   }, [root, fieldIds, deal])
+  return handle
 }
