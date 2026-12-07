@@ -241,3 +241,30 @@ test('the wave invitation repeats with a rest and stops during play', async ({
   await page.reload()
   await expect(strokes.first()).toHaveCSS('animation-name', 'none')
 })
+
+test('hover sends the strokes sideways over a clear background', async ({
+  page,
+}) => {
+  await page.goto('/work/waveboard')
+  const icon = page.getByRole('button', { name: 'Ride the waves' })
+  const stroke = icon.locator('path').first()
+  await icon.hover()
+  expect(
+    await icon.evaluate((el) => getComputedStyle(el).backgroundColor)
+  ).toBe('rgba(0, 0, 0, 0)')
+  const offsets = await stroke.evaluate((path) => {
+    const swing = path.getAnimations()[0]
+    const { delay, duration } = swing.effect!.getTiming()
+    return [0.25, 0.75].map((phase) => {
+      swing.currentTime = Number(delay) + Number(duration) * phase
+      return new DOMMatrix(getComputedStyle(path).transform).m41
+    })
+  })
+  expect(offsets[0]).toBeGreaterThan(0)
+  expect(offsets[1]).toBeLessThan(0)
+  await page.mouse.move(0, 0)
+  await expect(stroke).toHaveCSS('animation-name', 'wave-invitation')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await icon.hover()
+  await expect(stroke).toHaveCSS('animation-name', 'none')
+})

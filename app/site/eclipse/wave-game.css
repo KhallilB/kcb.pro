@@ -14,24 +14,19 @@
   outline-offset: 2px;
   border-radius: 6px;
 }
-@media (hover: hover) {
-  .wave-launch:hover {
-    background: color-mix(in srgb, currentColor 9%, transparent);
-    border-radius: 6px;
-  }
-}
 @media (prefers-reduced-motion: no-preference) {
   [data-stage]:not([inert]) .wave-launch path {
-    animation: wave-invitation 3.6s ease-in-out 1.1s infinite;
+    animation: var(--wave-motion, wave-invitation 3.6s) ease-in-out infinite;
+    animation-delay: calc(var(--wave-wait, 1.1s) + var(--stroke-delay, 0s));
   }
   [data-stage]:not([inert]) .wave-launch path:nth-child(2) {
-    animation-delay: 1.19s;
+    --stroke-delay: 90ms;
   }
   [data-stage]:not([inert]) .wave-launch path:nth-child(3) {
-    animation-delay: 1.28s;
+    --stroke-delay: 180ms;
   }
   [data-stage]:not([inert]) .wave-launch svg {
-    animation: wave-swell 3.6s ease-in-out 1.1s infinite;
+    animation: var(--wave-swell, wave-swell) 3.6s ease-in-out 1.1s infinite;
   }
   [data-stage]:has(.crest-game[data-entering]) .wave-launch :is(svg, path) {
     animation-play-state: paused;
@@ -49,8 +44,23 @@
   }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .wave-launch:hover svg {
-    transform: translateY(-1px);
+  .wave-launch:hover {
+    --wave-motion: wave-sway 1.3s;
+    --wave-wait: 0s;
+    --wave-swell: none;
+  }
+}
+@keyframes wave-sway {
+  0%,
+  50%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: translate(27px, -8px);
+  }
+  75% {
+    transform: translate(-27px, 8px);
   }
 }
 @keyframes wave-invitation {
