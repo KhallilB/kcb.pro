@@ -1,6 +1,6 @@
 import { layout } from './geometry'
 import { frame } from './frame'
-import { TUNING } from './spring'
+import { TUNING, tune } from './spring'
 
 const l = layout({ width: 1280, height: 800 }, 2),
   room = { height: 419.016, scrolls: true, rimOpen: 347.4, grow: 1.2774 }
@@ -116,8 +116,7 @@ test('phase springs retain intermediate values and clamp overshoot', () => {
 
 test('phase motions use the specified spring profiles', () => {
   expect(TUNING).toMatchObject({
-    wipe: [70, 14],
-    grow: [60, 15.5],
+    navigate: tune(0.45, 1),
     moon: [90, 17],
     label: [120, 20],
     play: [90, 17],

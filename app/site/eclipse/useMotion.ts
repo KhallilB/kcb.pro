@@ -78,17 +78,17 @@ export function useMotion(
       current.current.about || current.current.open !== null ? 1 : 0,
       intro ? TUNING.intro : TUNING.fan
     )
-    const about = spring(Number(current.current.about), TUNING.about)
-    const leanX = spring(0, TUNING.lean),
-      leanY = spring(0, TUNING.lean)
-    const open = group(fieldIds.length, TUNING.open),
-      peek = group(fieldIds.length, TUNING.lean)
+    const about = spring(Number(current.current.about), TUNING.navigate)
+    const leanX = spring(0, TUNING.point),
+      leanY = spring(0, TUNING.point)
+    const open = group(fieldIds.length, TUNING.navigate),
+      peek = group(fieldIds.length, TUNING.point)
     // Idle sway has its own slow springs so hover stays quick.
     const sway = group(fieldIds.length, TUNING.sway)
     const wink = group(fieldIds.length, TUNING.wink),
-      link = group(4, TUNING.lean)
-    const wipe = group(fieldIds.length, TUNING.wipe, 1)
-    const grow = group(fieldIds.length, TUNING.grow)
+      link = group(4, TUNING.point)
+    const wipe = group(fieldIds.length, TUNING.navigate, 1)
+    const grow = group(fieldIds.length, TUNING.navigate)
     const moon = group(4, TUNING.moon)
     const label = spring(1, TUNING.label)
     const play = spring(0, TUNING.play)
