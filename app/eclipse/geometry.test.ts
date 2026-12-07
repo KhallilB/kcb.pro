@@ -1,0 +1,51 @@
+import { layout, sectorPath, markBox, rimLayout, rimArc, rimPoint, bioRoom } from './geometry'
+
+const wide = { width: 1280, height: 800 }, phone = { width: 375, height: 812 }, still = [0, 0]
+test('wide, two fields', () => {
+  const l = layout(wide, 2)
+  expect(l).toMatchObject({ tall: false, cx: 640, cy: 400, r: 328, a0: Math.PI / 2 })
+  expect(l.stageW).toBeCloseTo(716.8, 1); expect(l.moon).toBeCloseTo(49.2, 2)
+  const s = l.slots[0] // left field: disc exits right
+  expect(s.dx).toBeCloseTo(1); expect(s.dy).toBeCloseTo(0)
+  expect(s.exitX).toBeCloseTo(843.36, 2); expect(s.turn).toBeCloseTo(2.5712, 3); expect(s.stageX).toBeCloseTo(577.68, 2)
+})
+test('phone, two fields stack and the disc exits down for the top field', () => {
+  const l = layout(phone, 2)
+  expect(l).toMatchObject({ tall: true, a0: Math.PI, moon: 44 }); expect(l.r).toBeCloseTo(243.75, 2)
+  expect(l.slots[0].dy).toBeCloseTo(1); expect(l.slots[0].exitY).toBeCloseTo(557.125, 2); expect(l.slots[1].turn).toBeCloseTo(-2.2856, 3)
+})
+test('mid-width tall window caps the disc by height', () => expect(layout({ width: 638, height: 866 }, 2).r).toBeCloseTo(311.76, 2))
+test('a fully open field is the whole viewport', () => expect(sectorPath(wide, layout(wide, 2), 0, 2, 1, 1, still)).toBe('M0,0H1280V800H0Z'))
+test('a closed field is a fan from the centre', () => expect(sectorPath(wide, layout(wide, 2), 0, 2, 1, 0, still)).toMatch(/^M640,400L640\.0,2480\.0.*Z$/))
+test('nothing is drawn before the fan starts', () => expect(sectorPath(wide, layout(wide, 2), 1, 2, 0, 0, still)).toMatch(/^M640,400(L640\.0,2480\.0)+Z$/))
+test('a pointed field takes 0.09 rad from each neighbour', () => {
+  const l = layout(wide, 2)
+  expect(sectorPath(wide, l, 0, 2, 1, 0, [1, 0]).startsWith('M640,400L826.9,2471.6')).toBe(true)
+  expect(sectorPath(wide, l, 1, 2, 1, 0, [1, 0]).startsWith('M640,400L826.9,-1671.6')).toBe(true)
+})
+test('a pointed mark steps forward and grows', () => {
+  const l = layout(wide, 2), at = (p: number) => markBox(l, l.slots[0], p)
+  expect(at(0).x).toBeCloseTo(75.84, 2); expect(at(0).y).toBeCloseTo(256.18, 2); expect(at(0).scale).toBeCloseTo(0.7569, 4)
+  expect(at(1).x).toBeCloseTo(49.6, 2); expect(at(1).scale).toBeCloseTo(0.7948, 4); expect(at(3)).toEqual(at(1.2))
+})
+test('four closed moons sit centred on the bottom of the rim', () => {
+  const m = rimLayout(49.2, [47, 62, 74, 70], [0, 0, 0, 0])
+  expect(m.map((x) => +x.c0.toFixed(3))).toEqual([-92.988, -30.996, 30.996, 92.988])
+  expect(m[0].c1 - m[0].c0).toBeCloseTo(0.492, 3)
+})
+test('an open moon takes room and its neighbours slide aside', () => {
+  const m = rimLayout(49.2, [47, 62, 74, 70], [0, 1, 0, 0])
+  expect(m[1].c0).toBeCloseTo(-74.788, 3); expect(m[1].c1).toBeCloseTo(12.796, 3); expect(m[1].labelAt).toBeCloseTo(-53.14, 2)
+  expect(m[0].c0).toBeCloseTo(-136.78, 2); expect(m[3].c0).toBeCloseTo(136.78, 2)
+  expect(rimArc(282.08, m[1].c0, m[1].c1)).toBe('M-73.91,272.22A282.08,282.08 0 0 0 12.79,281.79')
+  expect(rimPoint(282.08, 0)).toEqual([0, 282.08])
+})
+test('Review 4: a long bio is capped, scrolls, and the rim stays on screen', () => {
+  const room = bioRoom(layout(wide, 2), wide, { rest: 143, full: 565, faceW: 537.92, labels: [] })
+  expect(room.scrolls).toBe(true); expect(room.height).toBeCloseTo(419.016, 2); expect(room.rimOpen).toBeCloseTo(347.4, 2); expect(room.grow).toBeCloseTo(1.2774, 4)
+  expect(400 + room.rimOpen + 49.2 / 2).toBeLessThanOrEqual(800 - 28) // lowest moon clears the bottom edge
+  const small = bioRoom(layout(phone, 2), phone, { rest: 100, full: 597, faceW: 343, labels: [] })
+  expect(small.scrolls).toBe(true); expect(small.height).toBeCloseTo(483.04, 2); expect(small.rimOpen).toBeCloseTo(356, 2)
+})
+test('a short bio is shown whole with a small breath', () =>
+  expect(bioRoom(layout(wide, 2), wide, { rest: 143, full: 60, faceW: 537.92, labels: [] })).toEqual({ height: 60, scrolls: false, rimOpen: expect.closeTo(282.08, 2), grow: 1.1 }))
