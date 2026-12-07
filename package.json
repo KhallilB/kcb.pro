@@ -3,8 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "PROGRESS_OFFLINE=1 bun run progress && vite",
-    "progress": "bun scripts/progress-fetch.ts",
+    "dev": "vite",
     "build": "bun run check:kbui && bun scripts/build.ts",
     "preview": "bun scripts/serve-build.ts",
     "lint": "eslint .",
@@ -17,14 +16,12 @@
     "check:kbui": "bun node_modules/@kb.ui/react/dist/check-versions.js"
   },
   "dependencies": {
-    "@fontsource/cinzel": "5",
-    "@fontsource/eb-garamond": "5",
+    "@fontsource-variable/inter": "^5.3.1",
     "@kb.ui/css": "0.10.2",
     "@kb.ui/react": "0.10.2",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
-    "react-router": "^7.13.1",
-    "three": "0.128.0"
+    "react-router": "^7.13.1"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.3",
@@ -34,7 +31,6 @@
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react-swc": "^3.11.0",
-    "ajv": "^8",
     "eslint": "^9.39.3",
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.26",

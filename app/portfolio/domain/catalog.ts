@@ -23,15 +23,6 @@ export function featured(projects: Project[]): Project[] {
     .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0))
 }
 
-// Listed projects with a repo; each must publish a valid progress.json.
-export function registered(
-  projects: Project[]
-): { slug: string; repo: string }[] {
-  return projects.flatMap((p) =>
-    p.repo && p.listed !== false ? [{ slug: p.slug, repo: p.repo }] : []
-  )
-}
-
 const RANK: Record<ProjectStatus, number> = {
   'in-progress': 0,
   planned: 1,
@@ -60,15 +51,4 @@ export function finishedStudies(studies: Study[]): Study[] {
 
 export function findProject(projects: Project[], slug: string) {
   return projects.find((p) => p.slug === slug)
-}
-
-export function sitePaths(catalog: Catalog): string[] {
-  return [
-    '/',
-    '/work',
-    ...workIndex(catalog.projects).map((p) => `/work/${p.slug}`),
-    '/studies',
-    ...catalog.studies.map((s) => `/studies/${s.slug}`),
-    '/about',
-  ]
 }

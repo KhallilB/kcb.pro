@@ -3,6 +3,7 @@ import type { Project } from '../domain/types'
 export const projects: Project[] = [
   {
     slug: 'gallery',
+    listed: false,
     kind: 'site',
     title: 'The Gallery',
     summary: 'This site. My work as a simple list, or as a 3D book drawn in code.',
@@ -51,6 +52,7 @@ export const projects: Project[] = [
   },
   {
     slug: 'waveboard',
+    field: { colour: 'ultra', mark: 'wave', demo: 'waveboard' },
     kind: 'endeavor',
     title: 'Waveboard',
     summary: 'A local board for what’s ready to start and what’s blocked.',
@@ -88,6 +90,7 @@ export const projects: Project[] = [
   },
   {
     slug: 'kbui',
+    field: { colour: 'verm', mark: 'switch', demo: 'kbui' },
     kind: 'endeavor',
     title: 'kbui',
     summary: 'Shared buttons, forms, and dialogs for my projects.',

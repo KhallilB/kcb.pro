@@ -10,16 +10,6 @@
       content="Frontend engineer in Los Angeles with more than five years of building product interfaces."
     />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <script>
-      // Home hides the list until the tome mounts; it never stays hidden past 6 s.
-      try {
-        if (location.pathname === '/' && sessionStorage.getItem('kcb:home-view') !== 'list') {
-          var root = document.documentElement
-          root.dataset.tome = 'pending'
-          setTimeout(function () { if (root.dataset.tome === 'pending') delete root.dataset.tome }, 6000)
-        }
-      } catch (e) {}
-    </script>
   </head>
   <body>
     <div id="root"><!--app--></div>

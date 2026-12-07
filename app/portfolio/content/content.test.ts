@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
-import { catalog, content } from './index'
+import { catalog, content, profile } from './index'
 import { validateCatalog } from '../domain/validate'
-import { featured, nowBuilding, registered } from '../domain/catalog'
+import { featured, nowBuilding } from '../domain/catalog'
 
 // `%` sits outside `\b`: a word boundary never follows it before a space.
 const MEASUREMENT =
@@ -75,12 +75,6 @@ describe('published content', () => {
     }
   })
 
-  it('fetches progress only for kbui', () => {
-    expect(registered(content.projects)).toEqual([
-      { slug: 'kbui', repo: 'KhallilB/kbui' },
-    ])
-  })
-
   it('names no project a reader cannot find, and does not keep saying it is dated', () => {
     const text = JSON.stringify(content)
     // loupe uses kbui but has no page on the site.
@@ -130,4 +124,18 @@ describe('published content', () => {
       content.studies.filter((s) => s.feeds.length === 0).map((s) => s.slug)
     ).toEqual(['terminal-speed', 'review-signal', 'read-only', 'decision-or-luck', 'merge-queue'])
   })
+})
+
+test('launch content: waveboard and kbui carry fields', () => {
+  const f = (slug: string) =>
+    catalog.projects.find((p) => p.slug === slug)?.field
+  expect(f('waveboard')).toEqual({
+    colour: 'ultra',
+    mark: 'wave',
+    demo: 'waveboard',
+  })
+  expect(f('kbui')).toEqual({ colour: 'verm', mark: 'switch', demo: 'kbui' })
+  expect(profile.bio).toHaveLength(5)
+  expect(profile.bio[0]).toMatch(/^I grew up in Jamaica/)
+  expect(profile.bio.join(' ')).not.toMatch(/a book/)
 })

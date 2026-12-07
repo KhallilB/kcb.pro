@@ -1,0 +1,207 @@
+import { createElement as h } from 'react'
+import { render } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
+import { expect, test, vi } from 'vitest'
+import { measure, paint } from './paint'
+import { layout } from '@app/eclipse/geometry'
+import { contactLinks, fieldsFor } from '@app/eclipse/fields'
+import { content, profile } from '@app/portfolio/content'
+import { Fields } from './Fields'
+import { Disc } from './Disc'
+import { Stage } from './Stage'
+import { BackButton } from './BackButton'
+
+function homeDom() {
+  const fields = fieldsFor(content, 'work')
+  return render(
+    h(
+      MemoryRouter,
+      {},
+      h(
+        'div',
+        {},
+        h(Fields, { fields, disabled: false, onPeek: () => {} }),
+        h(Disc, {
+          name: 'Khallil Bailey',
+          line: profile.headline,
+          bio: profile.bio,
+          links: contactLinks(profile),
+          sides: ['work'],
+          side: 'work',
+          inert: false,
+          bioOpen: false,
+          bioHref: '/about',
+          sideHref: () => '/',
+          onLight: () => {},
+        }),
+        ...fields.map((field) =>
+          h(Stage, { field, key: field.id, open: false })
+        ),
+        h(BackButton, { to: '/' })
+      )
+    )
+  ).container.firstElementChild as HTMLElement
+}
+const view = { width: 1280, height: 800 },
+  l = layout(view, 2),
+  ids = ['waveboard', 'kbui']
+const sizes = { rest: 143, full: 565, faceW: 537.92, labels: [47, 62, 74, 70] }
+const rest = {
+  fan: 1,
+  about: 0,
+  leanX: 0,
+  leanY: 0,
+  open: [0, 0],
+  peek: [0, 0],
+  wink: [0, 0],
+  link: [0, 0, 0, 0],
+}
+const q = <T extends Element = HTMLElement>(root: Element, sel: string) =>
+  root.querySelector<T>(sel)!
+test('home at rest', () => {
+  const root = homeDom()
+  paint(root, view, l, ids, rest, sizes)
+  expect(root.style.getPropertyValue('--r')).toBe('328px')
+  expect(q(root, '[data-part="fields"]').getAttribute('viewBox')).toBe(
+    '0 0 1280 800'
+  )
+  expect(q(root, '[data-part="disc"]').style.transform).toBe(
+    'translate(312px, 72px) rotate(0rad)'
+  )
+  expect(q(root, '[data-stage="waveboard"]').style.visibility).toBe('hidden')
+  expect(q(root, '[data-part="bio"]').style.height).toBe('0px')
+  expect(root.querySelectorAll('[data-on]')).toHaveLength(0)
+})
+test('Waveboard open: its field covers the screen and is drawn last', () => {
+  const root = homeDom()
+  paint(root, view, l, ids, { ...rest, open: [1, 0] }, sizes)
+  const links = [...root.querySelectorAll('[data-field]')]
+  expect(links.at(-1)?.getAttribute('data-field')).toBe('waveboard')
+  expect(links.at(-1)?.querySelector('path')?.getAttribute('d')).toBe(
+    'M0,0H1280V800H0Z'
+  )
+  expect(
+    q(root, '[data-stage="waveboard"]').style.getPropertyValue('--o')
+  ).toBe('1')
+  expect(q(root, '[data-part="back"]').style.opacity).toBe('1')
+})
+test('after closing, the fields are back in clockwise order', () => {
+  const root = homeDom()
+  paint(root, view, l, ids, { ...rest, open: [1, 0] }, sizes)
+  paint(root, view, l, ids, rest, sizes)
+  expect(
+    [...root.querySelectorAll('[data-field]')].map((a) =>
+      a.getAttribute('data-field')
+    )
+  ).toEqual(ids)
+})
+test('a pointed field takes room and its icon reaches its second pose', () => {
+  const root = homeDom()
+  const paths = () =>
+    Array.from(root.querySelectorAll('[data-mark="waveboard"] path'), (path) =>
+      path.getAttribute('d')
+    )
+  paint(root, view, l, ids, rest, sizes)
+  const still = paths()
+  expect(still).toHaveLength(3)
+  paint(root, view, l, ids, { ...rest, peek: [0.5, 0] }, sizes)
+  const moving = paths()
+  paint(root, view, l, ids, { ...rest, peek: [1, 0] }, sizes)
+  expect(
+    q(root, '[data-field="waveboard"] path')
+      .getAttribute('d')!
+      .startsWith('M640,400L826.9,2471.6')
+  ).toBe(true)
+  paths().forEach((end, i) => {
+    expect(moving[i]).not.toBe(still[i])
+    expect(end).not.toBe(moving[i])
+  })
+  paint(root, view, l, ids, rest, sizes)
+  expect(paths()).toEqual(still)
+  expect(
+    root.querySelectorAll('[data-mark="kbui"] circle')[0].getAttribute('cx')
+  ).toBe('130.00')
+})
+test('a lit link widens along the rim, fills and shows its name', () => {
+  const root = homeDom()
+  paint(root, view, l, ids, { ...rest, link: [0, 1, 0, 0] }, sizes)
+  const gh = q(root, '[data-link="github"]')
+  expect(gh.hasAttribute('data-on')).toBe(true)
+  expect(root.querySelectorAll('[data-on]')).toHaveLength(1)
+  expect(q(gh, '[data-part="moon"]').getAttribute('d')).toBe(
+    'M-73.91,272.22A282.08,282.08 0 0 0 12.79,281.79'
+  )
+  expect(q(gh, 'text').getAttribute('opacity')).toBe('1')
+  expect(q(gh, '[data-part="core"]').getAttribute('stroke-opacity')).toBe('0')
+})
+test('Review 4: a long bio is capped, marked as scrolling and reachable by keyboard', () => {
+  const root = homeDom()
+  paint(root, view, l, ids, { ...rest, about: 1 }, sizes)
+  const bio = q(root, '[data-part="bio"]')
+  expect(parseFloat(bio.style.height)).toBeCloseTo(419.02, 1)
+  expect(bio.hasAttribute('data-long')).toBe(true)
+  expect(bio.tabIndex).toBe(0)
+  expect(
+    parseFloat(q(root, '[data-part="plate"]').style.transform.slice(6))
+  ).toBeCloseTo(1.2774, 3)
+  expect(
+    q(root, '[data-link="email"] [data-part="moon"]').getAttribute('d')
+  ).toContain('A347.40,347.40')
+})
+test('a short bio is whole and not a tab stop', () => {
+  const root = homeDom()
+  paint(root, view, l, ids, { ...rest, about: 1 }, { ...sizes, full: 60 })
+  const bio = q(root, '[data-part="bio"]')
+  expect(bio.style.height).toBe('60px')
+  expect(bio.hasAttribute('data-long')).toBe(false)
+  expect(bio.tabIndex).toBe(-1)
+})
+
+test('the stage centre is in viewport coordinates', () => {
+  const root = homeDom()
+  paint(root, view, l, ids, rest, sizes)
+  const stage = q(root, '[data-stage="waveboard"]')
+  expect(parseFloat(stage.style.left)).toBeCloseTo(577.68, 2)
+  expect(parseFloat(stage.style.top)).toBeCloseTo(400, 2)
+  expect(parseFloat(stage.style.width)).toBeCloseTo(716.8, 2)
+})
+
+test('measure reads untransformed content and full labels even before the arc is painted', () => {
+  const root = homeDom()
+  const bio = q(root, '[data-part="bio"]')
+  const face = q(root, '[data-part="face"]')
+  Object.defineProperties(face, {
+    offsetHeight: { value: 193 },
+    offsetWidth: { value: 538 },
+  })
+  Object.defineProperty(bio, 'offsetHeight', { value: 50 })
+  Object.defineProperty(bio.firstElementChild, 'offsetHeight', { value: 565 })
+  const length = vi.fn(function (this: SVGElement) {
+    return this.querySelector('textPath') ? 0 : this.textContent!.length * 10
+  })
+  const getLength = Object.getOwnPropertyDescriptor(
+    SVGElement.prototype,
+    'getComputedTextLength'
+  )
+  Object.defineProperty(SVGElement.prototype, 'getComputedTextLength', {
+    configurable: true,
+    value: length,
+  })
+  try {
+    expect(measure(root)).toEqual({
+      rest: 143,
+      full: 565,
+      faceW: 538,
+      labels: [50, 60, 80, 60],
+    })
+    expect(root.querySelectorAll('[data-link] text')).toHaveLength(4)
+  } finally {
+    if (getLength)
+      Object.defineProperty(
+        SVGElement.prototype,
+        'getComputedTextLength',
+        getLength
+      )
+    else Reflect.deleteProperty(SVGElement.prototype, 'getComputedTextLength')
+  }
+})
