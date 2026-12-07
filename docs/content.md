@@ -29,7 +29,7 @@ To keep an entry in the catalog without publishing a field, omit `field`. Settin
 
 ## Add a custom mark or demo
 
-A project mark uses up to three rectangles or circles on a 520 × 380 grid. Add its ID to `MarkId` in `app/portfolio/domain/types.ts`. Define its parts and two poses in `MARKS` in `app/eclipse/marks.ts`. The field animates between those poses and the project heading shows the second pose.
+A project mark uses up to three rectangles, circles or curved paths on a 520 × 380 grid. Add its ID to `MarkId` in `app/portfolio/domain/types.ts`. Define its parts and two poses in `MARKS` in `app/eclipse/marks.ts`. The field animates between those poses and the project heading shows the second pose.
 
 For a new interactive demo, extend `DemoId`, add its component under `app/site/eclipse/demos/` and select it in that directory’s `index.tsx`. Use the project’s chosen IDs in its field. The current demo IDs are `waveboard`, `kbui` and `none`.
 

@@ -65,7 +65,12 @@ function paintIcon(parent: Element, def: IconDef, pose: number) {
   posed(def, pose).forEach((attrs, i) => {
     for (const [name, value] of Object.entries(attrs)) {
       if (name === 'f') attr(group.children[i], 'fill-opacity', value)
-      else attr(group.children[i], name, value.toFixed(2))
+      else
+        attr(
+          group.children[i],
+          name,
+          typeof value === 'number' ? value.toFixed(2) : value
+        )
     }
   })
   lastPoses.set(group, { def, pose })

@@ -266,13 +266,14 @@ test('a deep-linked sixth field opens and the full side still fits the clockwise
 
 test('the first idle wink plays Waveboard for 900ms and leaves its field closed', () => {
   const r = renderAt('/')
-  const middle = r.container.querySelectorAll('[data-mark="waveboard"] rect')[2]
+  const crest = r.container.querySelector('[data-mark="waveboard"] path')!
+  const rest = crest.getAttribute('d')
   settle(4199)
-  expect(middle.getAttribute('fill-opacity')).toBe('0')
+  expect(crest.getAttribute('d')).toBe(rest)
   settle(650)
-  expect(Number(middle.getAttribute('fill-opacity'))).toBeGreaterThan(0.9)
+  expect(crest.getAttribute('d')).not.toBe(rest)
   settle(2000)
-  expect(middle.getAttribute('fill-opacity')).toBe('0')
+  expect(crest.getAttribute('d')).toBe(rest)
   expect(r.location()).toBe('/')
 })
 

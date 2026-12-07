@@ -30,10 +30,12 @@ test('each field carries its icon at the first pose', () => {
       <Fields fields={work} disabled={false} onPeek={() => {}} />
     </MemoryRouter>
   )
-  const rects = container.querySelectorAll('[data-mark="waveboard"] rect')
-  expect(rects).toHaveLength(3)
-  expect(rects[2].getAttribute('x')).toBe('234')
-  expect(rects[2].getAttribute('fill-opacity')).toBe('0')
+  const waves = container.querySelectorAll('[data-mark="waveboard"] path')
+  expect(waves).toHaveLength(3)
+  for (const wave of waves) {
+    expect(wave.getAttribute('d')).toMatch(/^M.+C/)
+    expect(wave).toHaveAttribute('fill', 'none')
+  }
 })
 test('an icon draws its second pose when asked', () => {
   const { container } = render(

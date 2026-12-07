@@ -11,13 +11,12 @@ export function Icon({ def, pose }: { def: IconDef; pose: number }) {
       strokeLinecap={def.round ? 'round' : 'butt'}
       strokeLinejoin={def.round ? 'round' : 'miter'}
     >
-      {def.parts.map(({ shape: Shape, d }, index) => {
+      {def.parts.map(({ shape: Shape }, index) => {
         const { f, ...geometry } = attrs[index]
         return (
           <Shape
             key={index}
             {...geometry}
-            d={d}
             fill={f === undefined ? 'none' : undefined}
             fillOpacity={f}
           />

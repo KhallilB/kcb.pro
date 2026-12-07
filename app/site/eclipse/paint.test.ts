@@ -97,17 +97,27 @@ test('after closing, the fields are back in clockwise order', () => {
 })
 test('a pointed field takes room and its icon reaches its second pose', () => {
   const root = homeDom()
+  const paths = () =>
+    Array.from(root.querySelectorAll('[data-mark="waveboard"] path'), (path) =>
+      path.getAttribute('d')
+    )
+  paint(root, view, l, ids, rest, sizes)
+  const still = paths()
+  expect(still).toHaveLength(3)
+  paint(root, view, l, ids, { ...rest, peek: [0.5, 0] }, sizes)
+  const moving = paths()
   paint(root, view, l, ids, { ...rest, peek: [1, 0] }, sizes)
   expect(
     q(root, '[data-field="waveboard"] path')
       .getAttribute('d')!
       .startsWith('M640,400L826.9,2471.6')
   ).toBe(true)
-  expect(
-    root
-      .querySelectorAll('[data-mark="waveboard"] rect')[2]
-      .getAttribute('fill-opacity')
-  ).toBe('1')
+  paths().forEach((end, i) => {
+    expect(moving[i]).not.toBe(still[i])
+    expect(end).not.toBe(moving[i])
+  })
+  paint(root, view, l, ids, rest, sizes)
+  expect(paths()).toEqual(still)
   expect(
     root.querySelectorAll('[data-mark="kbui"] circle')[0].getAttribute('cx')
   ).toBe('130.00')

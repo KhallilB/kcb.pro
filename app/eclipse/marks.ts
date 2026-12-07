@@ -5,7 +5,7 @@ type Attributes = Record<string, number>
 
 export interface Part {
   shape: Shape
-  d?: string
+  d?: string | ((progress: number) => string)
   a: Attributes
   b: Attributes
 }
@@ -29,16 +29,34 @@ function glyph(...parts: Part[]): IconDef {
   return { grid: [24, 24], weight: 2.25, round: true, parts }
 }
 
+function ripple(baseline: number, phase: number): Part {
+  function path(progress: number) {
+    const amplitude = 31 + 9 * progress
+    const angle = phase - Math.PI * progress
+    const step = Math.PI / 2
+    const y = (t: number) => baseline + amplitude * Math.sin(t)
+    const tangent = (t: number) => (amplitude * Math.cos(t) * step) / 3
+    const point = (x: number, y: number) => `${x.toFixed(2)},${y.toFixed(2)}`
+    let d = `M${point(20, y(angle))}`
+    // Each cubic spans a quarter wavelength and shares its end tangent with the next.
+    for (let i = 0; i < 6; i++) {
+      const x = 20 + 80 * i
+      const from = angle + i * step
+      const to = from + step
+      const control1 = point(x + 80 / 3, y(from) + tangent(from))
+      const control2 = point(x + 160 / 3, y(to) - tangent(to))
+      d += `C${control1} ${control2} ${point(x + 80, y(to))}`
+    }
+    return d
+  }
+  return { shape: 'path', d: path, a: {}, b: {} }
+}
+
 export const MARKS: Record<MarkId, IconDef> = {
-  wave: mark(
-    part('rect', { x: 14, y: 14, width: 272, height: 72, f: 1 }, { x: 124 }),
-    part('rect', { x: 124, y: 154, width: 272, height: 72, f: 1 }),
-    part(
-      'rect',
-      { x: 234, y: 294, width: 272, height: 72, f: 0 },
-      { x: 124, f: 1 }
-    )
-  ),
+  wave: {
+    ...mark(ripple(78, 0), ripple(190, -0.45), ripple(302, -0.9)),
+    round: true,
+  },
   switch: mark(
     part('rect', { x: 14, y: 74, width: 492, height: 232, rx: 116, f: 0 }),
     part('circle', { cx: 130, cy: 190, r: 62, f: 0 }, { cx: 390, f: 1 })
@@ -81,11 +99,15 @@ export const GLYPHS: Record<GlyphId, IconDef> = {
 const dimensions = new Set(['width', 'height', 'r', 'rx'])
 const lag = 0.125
 
-export function posed(def: IconDef, q: number): Attributes[] {
+export function posed(
+  def: IconDef,
+  q: number
+): Record<string, number | string>[] {
   const span = 1 + lag * (def.parts.length - 1)
-  return def.parts.map(({ a, b }, index) => {
+  return def.parts.map(({ a, b, d }, index) => {
     const progress = Math.max(0, Math.min(1, q * span - lag * index))
-    const attrs: Attributes = {}
+    const attrs: Record<string, number | string> = {}
+    if (d) attrs.d = typeof d === 'function' ? d(progress) : d
     for (const [key, from] of Object.entries(a)) {
       const to = b[key] ?? from
       const value = progress === 1 ? to : from + (to - from) * progress
