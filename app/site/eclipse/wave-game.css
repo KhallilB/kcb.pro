@@ -449,25 +449,30 @@
   visibility: hidden;
 }
 
-.wave-control svg {
+.wave-control svg,
+.wave-launch {
   transition:
-    scale 150ms ease-out,
-    opacity 150ms ease-out;
-}
-.wave-launch svg {
-  transition:
-    transform 180ms ease-out,
     scale 150ms ease-out,
     opacity 150ms ease-out;
 }
 .wave-control:active svg,
-.wave-launch:active svg {
+.wave-launch:active {
   scale: 0.96;
   opacity: 0.85;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .wave-cues .wave-control svg {
+    transition:
+      background-color 140ms ease,
+      color 140ms ease,
+      border-color 140ms ease,
+      scale 150ms ease-out,
+      opacity 150ms ease-out;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .wave-control svg,
-  .wave-launch svg {
+  .wave-launch {
     transition: none;
   }
 }
