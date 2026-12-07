@@ -58,10 +58,17 @@ input {
 }
 [data-field]:focus-visible path {
   stroke: var(--bone);
+  stroke-width: 8px;
+  vector-effect: non-scaling-stroke;
+}
+[data-part='seams'] {
+  fill: none;
+  stroke: var(--bone);
   stroke-width: 6px;
   stroke-dasharray: 2 12;
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
+  pointer-events: none;
 }
 [data-field][aria-hidden='true'] {
   pointer-events: none;
@@ -404,7 +411,8 @@ html[data-js]
     --r: min(55vw, 36vh);
     --static-sector-turn: 108deg;
   }
-  [data-part='root']:not([data-live]) [data-part='sectors'] {
+  [data-part='root']:not([data-live])
+    :is([data-part='sectors'], [data-part='seams']) {
     transform: rotate(var(--static-sector-turn, 90deg));
   }
 }

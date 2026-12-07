@@ -5,6 +5,7 @@ import {
   rimArc,
   rimLayout,
   rimPoint,
+  seamPath,
   sectorPath,
   type Layout,
   type Sizes,
@@ -145,6 +146,9 @@ export function paint(
       (anchor) => [anchor.dataset.field, anchor]
     )
   )
+  const seams = part<SVGPathElement>(fields, 'seams')
+  attr(seams, 'd', seamPath(view, l, fieldIds.length, m.fan, f.peek))
+  attr(seams, 'opacity', f.markOpacity)
   const marks = fields.querySelectorAll<SVGGElement>('[data-mark]')
   const stages = root.querySelectorAll<HTMLElement>('[data-stage]')
   fieldIds.forEach((id, i) => {

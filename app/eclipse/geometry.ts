@@ -72,6 +72,37 @@ export function layout({ width, height }: Viewport, count: number): Layout {
   return { tall, cx, cy, r, a0, stageW, moon, slots }
 }
 
+function seamAngle(
+  a0: number,
+  j: number,
+  count: number,
+  fan: number,
+  peek: number[]
+): number {
+  const previous = clamp(peek[(j - 1 + count) % count], 1.6)
+  const current = clamp(peek[j % count], 1.6)
+  return a0 + clamp(fan) * ((j * tau) / count + 0.09 * (previous - current))
+}
+
+export function seamPath(
+  { width, height }: Viewport,
+  { cx, cy, a0 }: Layout,
+  count: number,
+  fan: number,
+  peek: number[]
+): string {
+  if (count < 2) return ''
+  const radius = width + height
+  let path = ''
+  for (let j = 0; j < count; j++) {
+    const angle = seamAngle(a0, j, count, fan, peek)
+    const x = cx + radius * Math.cos(angle)
+    const y = cy + radius * Math.sin(angle)
+    path += `M${cx},${cy}L${x.toFixed(1)},${y.toFixed(1)}`
+  }
+  return path
+}
+
 export function sectorPath(
   { width, height }: Viewport,
   { cx, cy, a0 }: Layout,
@@ -81,13 +112,8 @@ export function sectorPath(
   open: number,
   peek: number[]
 ): string {
-  const seam = (j: number) => {
-    const previous = clamp(peek[(j - 1 + count) % count], 1.6)
-    const current = clamp(peek[j % count], 1.6)
-    return a0 + clamp(fan) * ((j * tau) / count + 0.09 * (previous - current))
-  }
-  const start = seam(index)
-  const end = seam(index + 1)
+  const start = seamAngle(a0, index, count, fan, peek)
+  const end = seamAngle(a0, index + 1, count, fan, peek)
   const mid = (start + end) / 2
   const half = (end - start) / 2
   const spread = half + clamp(open) * (Math.PI - half)

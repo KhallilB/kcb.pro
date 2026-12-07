@@ -1,6 +1,7 @@
 import {
   layout,
   sectorPath,
+  seamPath,
   markBox,
   rimLayout,
   rimArc,
@@ -143,3 +144,14 @@ test('a short bio is shown whole with a small breath', () =>
     rimOpen: expect.closeTo(282.08, 2),
     grow: 1.1,
   }))
+
+test('a seam runs from the centre along each edge between fields', () =>
+  expect(seamPath(wide, layout(wide, 2), 2, 1, still)).toBe(
+    'M640,400L640.0,2480.0M640,400L640.0,-1680.0'
+  ))
+test('seams follow a pointed field', () =>
+  expect(seamPath(wide, layout(wide, 2), 2, 1, [1, 0])).toBe(
+    'M640,400L826.9,2471.6M640,400L826.9,-1671.6'
+  ))
+test('a lone field has no seam', () =>
+  expect(seamPath(wide, layout(wide, 1), 1, 1, [0])).toBe(''))

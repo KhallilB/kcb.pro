@@ -66,6 +66,20 @@ test('keyboard only: Tab to a field, Enter, Escape', async ({ page }) => {
   await page.keyboard.press('Escape')
   await expect(page.getByLabel('Open kbui')).toBeFocused()
 })
+test('a dotted seam separates the projects and the focused field gets a solid edge', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const seams = page.locator('[data-part="seams"]')
+  await expect(seams).toHaveAttribute('d', /^M/)
+  await expect(seams).toHaveCSS('stroke-dasharray', '2px, 12px')
+  await expect(seams).toHaveCSS('opacity', '1')
+  const focused = page.locator('[data-field]:focus-visible path')
+  for (let i = 0; i < 10 && (await focused.count()) === 0; i++)
+    await page.keyboard.press('Tab')
+  await expect(focused).toHaveCSS('stroke-dasharray', 'none')
+  await expect(focused).toHaveCSS('stroke-width', '8px')
+})
 test('the + opens the bio in place and the same control closes it', async ({
   page,
 }) => {
@@ -161,6 +175,10 @@ test.describe('with JavaScript off', () => {
     await expect(page.getByLabel('Open Waveboard')).toHaveAttribute(
       'href',
       '/work/waveboard'
+    )
+    await expect(page.locator('[data-part="seams"]')).toHaveCSS(
+      'stroke-dasharray',
+      '2px, 12px'
     )
     await expect(page.getByRole('link', { name: 'Email' })).toHaveAttribute(
       'href',
