@@ -1,0 +1,187 @@
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+} from 'react'
+import { Link, useLocation, useNavigate } from 'react-router'
+import {
+  contactLinks,
+  fieldsFor,
+  pathOf,
+  placeOf,
+  sides,
+  type Place,
+  type Side,
+} from '@app/eclipse/fields'
+import { FIELD } from '@app/eclipse/palette'
+import { useSite } from '../site'
+import { NotFound } from '../pages/NotFound'
+import { Disc } from './Disc'
+import { Fields } from './Fields'
+import { Stage } from './Stage'
+import { BackButton } from './BackButton'
+import { useMotion, useReducedMotion } from './useMotion'
+
+const sideHref = (side: Side) => pathOf({ side, open: null, bio: false })
+const subscribe = () => () => {}
+
+export function Eclipse() {
+  const { catalog } = useSite()
+  const { pathname } = useLocation()
+  const place = placeOf(pathname, catalog)
+  return place ? <Scene place={place} /> : <NotFound />
+}
+
+function Scene({ place }: { place: Place }) {
+  const { catalog, profile } = useSite()
+  const navigate = useNavigate()
+  const root = useRef<HTMLElement>(null)
+  const reduced = useReducedMotion()
+  const live = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false
+  )
+  const [shown, setShown] = useState(place.side)
+  const visibleSide = useRef(shown)
+  useLayoutEffect(() => {
+    if (place.side === visibleSide.current) return
+    function swap() {
+      visibleSide.current = place.side
+      setShown(place.side)
+    }
+    if (reduced) {
+      swap()
+      return
+    }
+    const coin = root.current?.querySelector('[data-part="coin"]')
+    const flip = coin?.animate?.(
+      [
+        { transform: 'scaleX(1)' },
+        { transform: 'scaleX(0)' },
+        { transform: 'scaleX(1)' },
+      ],
+      { duration: 560, easing: 'cubic-bezier(.5, 0, .5, 1)' }
+    )
+    const timer = window.setTimeout(swap, 280)
+    return () => {
+      window.clearTimeout(timer)
+      flip?.cancel()
+    }
+  }, [place.side, reduced])
+
+  const fields = useMemo(() => fieldsFor(catalog, shown), [catalog, shown])
+  const ids = useMemo(() => fields.map((field) => field.id), [fields])
+  const links = useMemo(() => contactLinks(profile), [profile])
+  const availableSides = useMemo(() => sides(catalog), [catalog])
+  const [point, setPoint] = useState<{ id: string | null; amount: number }>({
+    id: null,
+    amount: 0,
+  })
+  const [link, light] = useState<number | null>(null)
+  const active = fields.find((field) => field.id === place.open)
+  const peek = point.id === null ? -1 : ids.indexOf(point.id)
+  const opened = !!active
+  const home = sideHref(place.side)
+  const previous = useRef<string | null>(null)
+  const targets = useMemo(
+    () => ({
+      deal: shown,
+      open: active ? ids.indexOf(active.id) : null,
+      about: place.bio,
+      peek: peek < 0 ? null : peek,
+      press: point.amount > 1,
+      link,
+    }),
+    [shown, active, ids, place.bio, peek, point.amount, link]
+  )
+  useMotion(root, ids, targets)
+
+  useLayoutEffect(() => {
+    const closed = previous.current
+    previous.current = active?.id ?? null
+    if (active) {
+      root.current
+        ?.querySelector<HTMLAnchorElement>('[data-part="back"]')
+        ?.focus({ preventScroll: true })
+    } else if (closed) {
+      const fields = root.current?.querySelectorAll<SVGAElement>('[data-field]')
+      Array.from(fields ?? [])
+        .find((field) => field.dataset.field === closed)
+        ?.focus({ preventScroll: true })
+    }
+  }, [active])
+
+  const close = useCallback(() => {
+    if (place.open || place.bio) navigate(home)
+  }, [place.open, place.bio, navigate, home])
+  useEffect(() => {
+    function escape(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !event.defaultPrevented) close()
+    }
+    window.addEventListener('keydown', escape)
+    return () => window.removeEventListener('keydown', escape)
+  }, [close])
+
+  const colours = active && FIELD[active.colour]
+  return (
+    <main
+      ref={root}
+      data-part="root"
+      data-place={opened ? 'field' : place.bio ? 'bio' : 'home'}
+      style={
+        colours
+          ? ({ '--bg': colours.bg, '--fg': colours.text } as CSSProperties)
+          : undefined
+      }
+      onClick={(event) => {
+        if (
+          event.target instanceof Element &&
+          event.target.closest('[data-part="plate"]')
+        )
+          close()
+      }}
+    >
+      <Disc
+        name={profile.name}
+        line={profile.headline}
+        bio={profile.bio}
+        links={links}
+        sides={availableSides}
+        side={shown}
+        sideHref={sideHref}
+        inert={opened}
+        bioOpen={place.bio}
+        bioHref={place.bio ? home : '/about'}
+        onLight={light}
+      />
+      <div inert={opened}>
+        <Fields
+          fields={fields}
+          disabled={opened}
+          onPeek={(id, amount) => setPoint({ id, amount })}
+        />
+      </div>
+      {fields.map((field) => (
+        <Stage key={field.id} field={field} open={field === active} />
+      ))}
+      <BackButton to={home} active={opened} />
+      {!live && (place.bio || opened) && (
+        <nav data-part="plain">
+          {place.bio &&
+            links.map((link) => (
+              <a key={link.glyph} href={link.href}>
+                {link.label}
+              </a>
+            ))}
+          <Link to={home}>Back</Link>
+        </nav>
+      )}
+    </main>
+  )
+}

@@ -1,0 +1,315 @@
+import * as painter from './paint'
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
+import { profile } from '@app/portfolio/content'
+import { withProjectFields } from '@app/portfolio/domain/fixtures'
+import { renderAt, stubViewport, stubReducedMotion } from './test-site'
+import { vi } from 'vitest'
+
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+beforeEach(() => {
+  vi.useFakeTimers()
+  stubReducedMotion(false)
+  stubViewport(1280, 800)
+})
+const settle = (ms = 4000) =>
+  act(() => {
+    vi.advanceTimersByTime(ms)
+  })
+const lit = (c: HTMLElement) =>
+  [...c.querySelectorAll('[data-link][data-on]')].map((a) =>
+    a.getAttribute('aria-label')
+  )
+test('Review 1: with no animation frames at all, the page still reaches rest', () => {
+  vi.stubGlobal('requestAnimationFrame', () => 0)
+  vi.stubGlobal('cancelAnimationFrame', () => {})
+  const { container } = renderAt('/')
+  settle()
+  expect(
+    container.querySelector<HTMLElement>('[data-part="face"]')?.style.opacity
+  ).toBe('1')
+  expect(
+    container.querySelector('[data-field="waveboard"] path')?.getAttribute('d')
+  ).toMatch(/^M640,400L640\.0,2480\.0/)
+})
+test('activating a field navigates, opens its stage, and moves focus to Back', () => {
+  const r = renderAt('/')
+  fireEvent.click(screen.getByLabelText('Open Waveboard'))
+  settle()
+  expect(r.location()).toBe('/work/waveboard')
+  expect(screen.getByRole('region', { name: 'Waveboard' })).not.toHaveAttribute(
+    'inert'
+  )
+  expect(document.activeElement).toBe(
+    screen.getByRole('link', { name: 'Back to home' })
+  )
+  expect(r.container.querySelector('[data-part="face"]')).toHaveAttribute(
+    'inert'
+  )
+  expect(r.container.querySelector('[data-part="rim"]')).toHaveAttribute(
+    'inert'
+  )
+})
+test('Escape closes the field and returns focus to it', () => {
+  const r = renderAt('/work/kbui')
+  fireEvent.keyDown(window, { key: 'Escape' })
+  settle()
+  expect(r.location()).toBe('/')
+  expect(document.activeElement).toBe(screen.getByLabelText('Open kbui'))
+})
+test('with a field open, clicking the disc goes back', () => {
+  const r = renderAt('/work/kbui')
+  settle()
+  fireEvent.click(r.container.querySelector('[data-part="plate"]')!)
+  settle()
+  expect(r.location()).toBe('/')
+})
+test('Review 2: resizing while open keeps it open and re-lays-out', () => {
+  const r = renderAt('/work/waveboard')
+  settle()
+  stubViewport(375, 812)
+  fireEvent(window, new Event('resize'))
+  settle(100)
+  expect(
+    r.container
+      .querySelector('[data-field="waveboard"] path')
+      ?.getAttribute('d')
+  ).toBe('M0,0H375V812H0Z')
+  expect(
+    r.container
+      .querySelector<HTMLElement>('[data-part="root"]')
+      ?.style.getPropertyValue('--r')
+  ).toBe('243.75px')
+})
+test('Review 5: open, back, open again quickly ends on the URL with nothing stuck inert', () => {
+  const r = renderAt('/')
+  fireEvent.click(screen.getByLabelText('Open Waveboard'))
+  settle(120)
+  fireEvent.keyDown(window, { key: 'Escape' })
+  settle(120)
+  fireEvent.click(screen.getByLabelText('Open kbui'))
+  settle()
+  expect(r.location()).toBe('/work/kbui')
+  expect(screen.getByRole('region', { name: 'kbui' })).not.toHaveAttribute(
+    'inert'
+  )
+  expect(r.container.querySelector('[data-stage="waveboard"]')).toHaveAttribute(
+    'inert'
+  )
+  expect(document.activeElement).toBe(
+    screen.getByRole('link', { name: 'Back to home' })
+  )
+})
+test('the + opens the bio in place: nothing else is disabled and focus stays put', () => {
+  const r = renderAt('/')
+  settle()
+  const more = screen.getByRole('link', { name: 'More about me' })
+  more.focus()
+  fireEvent.click(more)
+  settle()
+  expect(r.location()).toBe('/about')
+  expect(
+    within(screen.getByRole('region', { name: 'About me' })).getAllByText(/./)
+  ).toHaveLength(profile.bio.length)
+  expect(document.activeElement).toBe(
+    screen.getByRole('link', { name: 'Less about me' })
+  )
+  expect(screen.getByLabelText('Open kbui')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Email' })).toBeInTheDocument()
+})
+test('clicking the sentence opens the bio too; Escape and a click on the disc close it', () => {
+  const r = renderAt('/')
+  settle()
+  fireEvent.click(screen.getByText(profile.headline))
+  settle()
+  expect(r.location()).toBe('/about')
+  fireEvent.keyDown(window, { key: 'Escape' })
+  settle()
+  expect(r.location()).toBe('/')
+  fireEvent.click(screen.getByText(profile.headline))
+  settle()
+  fireEvent.click(r.container.querySelector('[data-part="plate"]')!)
+  settle()
+  expect(r.location()).toBe('/')
+  expect(screen.queryByRole('region', { name: 'About me' })).toBeNull()
+})
+test('opening a project from the bio closes the bio', () => {
+  const r = renderAt('/about')
+  settle()
+  fireEvent.click(screen.getByLabelText('Open kbui'))
+  settle()
+  expect(r.location()).toBe('/work/kbui')
+  expect(screen.queryByRole('region', { name: 'About me' })).toBeNull()
+})
+test('pointing at a link lights only that link; leaving clears it', () => {
+  const r = renderAt('/')
+  settle(8000) // past the roll call
+  fireEvent.pointerEnter(screen.getByRole('link', { name: 'GitHub' }))
+  settle(1000)
+  expect(lit(r.container)).toEqual(['GitHub'])
+  fireEvent.pointerLeave(r.container.querySelector('[data-part="rim"]')!)
+  settle(1000)
+  expect(lit(r.container)).toEqual([])
+})
+test('on arrival the links say their names once, in order, then rest', () => {
+  const r = renderAt('/')
+  const seen: string[] = []
+  for (let t = 0; t < 5000; t += 100) {
+    settle(100)
+    for (const n of lit(r.container)) if (!seen.includes(n)) seen.push(n)
+  }
+  expect(seen).toEqual(['Email', 'GitHub', 'LinkedIn', 'Résumé'])
+  expect(lit(r.container)).toEqual([])
+})
+test('reduced motion: end states at once, and nothing plays by itself', () => {
+  stubReducedMotion(true)
+  const r = renderAt('/work/kbui')
+  settle(70)
+  expect(
+    r.container.querySelector('[data-field="kbui"] path')?.getAttribute('d')
+  ).toBe('M0,0H1280V800H0Z')
+  const home = renderAt('/')
+  for (let t = 0; t < 20000; t += 500) {
+    settle(500)
+    expect(lit(home.container)).toEqual([])
+  }
+})
+test('tab order at home: the bio toggle, the four links, then the fields', () => {
+  const r = renderAt('/')
+  settle()
+  expect(
+    [
+      ...r.container.querySelectorAll(
+        '[data-part="line"] a, [data-link], [data-field]'
+      ),
+    ].map((a) => a.getAttribute('aria-label'))
+  ).toEqual([
+    'More about me',
+    'Email',
+    'GitHub',
+    'LinkedIn',
+    'Résumé',
+    'Open Waveboard',
+    'Open kbui',
+  ])
+})
+test('the side switch flips to Studies and deals its fields', () => {
+  const r = renderAt(
+    '/',
+    withProjectFields(['ultra', 'verm'], ['ultra', 'verm'])
+  )
+  fireEvent.click(
+    within(screen.getByRole('group', { name: 'Side' })).getByRole('link', {
+      name: 'Studies',
+    })
+  )
+  settle(279)
+  expect(r.container.querySelector('[data-field="p0"]')).toBeInTheDocument()
+  settle(1)
+  expect(r.location()).toBe('/studies')
+  expect(
+    screen
+      .getAllByRole('link', { name: /^Open / })
+      .map((a) => a.getAttribute('href'))
+  ).toEqual(['/studies/s0', '/studies/s1'])
+})
+test('an unknown path renders the 404 page', () => {
+  renderAt('/work/nope')
+  expect(
+    screen.getByRole('heading', { name: 'There’s nothing at this address.' })
+  ).toBeInTheDocument()
+})
+
+test('browser Back restores focus after the first field returns to its clockwise slot', () => {
+  const r = renderAt('/')
+  fireEvent.click(screen.getByLabelText('Open Waveboard'))
+  settle()
+  act(() => {
+    void r.go(-1)
+  })
+  settle()
+  expect(r.location()).toBe('/')
+  expect(document.activeElement).toBe(screen.getByLabelText('Open Waveboard'))
+  act(() => {
+    void r.go(1)
+  })
+  settle()
+  expect(document.activeElement).toBe(
+    screen.getByRole('link', { name: 'Back to home' })
+  )
+})
+
+test('a deep-linked sixth field opens and the full side still fits the clockwise order', () => {
+  const catalog = withProjectFields([
+    'ultra',
+    'gold',
+    'verm',
+    'bone',
+    'green',
+    'lilac',
+  ])
+  const r = renderAt('/work/p5', catalog)
+  settle()
+  expect(r.container.querySelector('[data-stage="p5"]')).not.toHaveAttribute(
+    'inert'
+  )
+  fireEvent.keyDown(window, { key: 'Escape' })
+  settle()
+  expect(r.container.querySelectorAll('[data-field]')).toHaveLength(6)
+  expect(document.activeElement).toBe(
+    r.container.querySelector('[data-field="p5"]')
+  )
+})
+
+test('the first idle wink plays Waveboard for 900ms and leaves its field closed', () => {
+  const r = renderAt('/')
+  const middle = r.container.querySelectorAll('[data-mark="waveboard"] rect')[2]
+  settle(4199)
+  expect(middle.getAttribute('fill-opacity')).toBe('0')
+  settle(650)
+  expect(Number(middle.getAttribute('fill-opacity'))).toBeGreaterThan(0.9)
+  settle(2000)
+  expect(middle.getAttribute('fill-opacity')).toBe('0')
+  expect(r.location()).toBe('/')
+})
+
+test('Back cancels a pending flip before it swaps the fields', () => {
+  const r = renderAt(
+    '/',
+    withProjectFields(['ultra', 'verm'], ['ultra', 'verm'])
+  )
+  const toggle = within(screen.getByRole('group', { name: 'Side' }))
+  fireEvent.click(toggle.getByRole('link', { name: 'Studies' }))
+  settle(120)
+  act(() => {
+    void r.go(-1)
+  })
+  settle()
+  expect(r.location()).toBe('/')
+  expect(toggle.getByRole('link', { name: 'Work' })).toHaveAttribute(
+    'aria-current',
+    'page'
+  )
+  expect(r.container.querySelector('[data-field="p0"]')).toBeInTheDocument()
+  expect(r.container.querySelector('[data-field="s0"]')).toBeNull()
+})
+
+test('motion reuses text metrics until viewport or content geometry changes', () => {
+  const measure = vi.spyOn(painter, 'measure')
+  try {
+    renderAt('/')
+    const initial = measure.mock.calls.length
+    settle(2200)
+    expect(measure).toHaveBeenCalledTimes(initial)
+    stubViewport(375, 812)
+    fireEvent(window, new Event('resize'))
+    expect(measure).toHaveBeenCalledTimes(initial + 1)
+    settle(2200)
+    expect(measure).toHaveBeenCalledTimes(initial + 1)
+  } finally {
+    measure.mockRestore()
+  }
+})
