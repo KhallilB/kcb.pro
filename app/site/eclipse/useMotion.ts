@@ -49,8 +49,11 @@ export function useMotion(
     const element = root.current
     if (!element) return
     arrival.current ??= Date.now()
-    const group = (length: number, tune: readonly [number, number]) =>
-      Array.from({ length }, () => spring(0, tune))
+    const group = (
+      length: number,
+      tune: readonly [number, number],
+      initial = 0
+    ) => Array.from({ length }, () => spring(initial, tune))
     const fan = spring(
       current.current.about || current.current.open !== null ? 1 : 0,
       TUNING.fan
@@ -62,6 +65,11 @@ export function useMotion(
       peek = group(fieldIds.length, TUNING.lean)
     const wink = group(fieldIds.length, TUNING.wink),
       link = group(4, TUNING.lean)
+    const wipe = group(fieldIds.length, TUNING.wipe, 1)
+    const grow = group(fieldIds.length, TUNING.grow)
+    const moon = group(4, TUNING.moon)
+    const label = spring(1, TUNING.label)
+    const play = spring(0, TUNING.play)
     if (current.current.open !== null) open[current.current.open].x = 1
     const springs = [
       fan,
@@ -72,6 +80,11 @@ export function useMotion(
       ...peek,
       ...wink,
       ...link,
+      ...wipe,
+      ...grow,
+      ...moon,
+      label,
+      play,
     ]
     const media = preference()
     const pulses = new Map<Spring, number>()
@@ -155,6 +168,11 @@ export function useMotion(
           peek: peek.map(value),
           wink: wink.map(value),
           link: link.map(value),
+          wipe: wipe.map(value),
+          grow: grow.map(value),
+          moon: moon.map(value),
+          label: label.x,
+          play: play.x,
         },
         sizes
       )

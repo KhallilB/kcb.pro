@@ -1,6 +1,14 @@
 import { clamp, type Layout, type Room } from './geometry'
 
-export interface Motion {
+interface PhaseMotion {
+  wipe: number[]
+  grow: number[]
+  moon: number[]
+  label: number
+  play: number
+}
+
+export interface Motion extends PhaseMotion {
   fan: number
   about: number
   leanX: number
@@ -11,7 +19,8 @@ export interface Motion {
   link: number[]
 }
 
-export interface Frame {
+export interface Frame extends PhaseMotion {
+  orbitOpacity: number
   discX: number
   discY: number
   discTurn: number
@@ -54,6 +63,12 @@ export function frame(l: Layout, m: Motion, room: Room): Frame {
   const about = clamp(m.about)
   const restRim = 0.86 * l.r
   return {
+    orbitOpacity: clamp(1.6 * mostOpen - 0.6),
+    wipe: m.wipe.map((v) => clamp(v)),
+    grow: m.grow.map((v) => clamp(v)),
+    moon: m.moon.map((v) => clamp(v)),
+    label: clamp(m.label),
+    play: clamp(m.play),
     discX,
     discY,
     discTurn,

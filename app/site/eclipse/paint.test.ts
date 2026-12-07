@@ -47,6 +47,11 @@ const view = { width: 1280, height: 800 },
   ids = ['waveboard', 'kbui']
 const sizes = { rest: 143, full: 565, faceW: 537.92, labels: [47, 62, 74, 70] }
 const rest = {
+  wipe: [1, 1],
+  grow: [0, 0],
+  moon: [0, 0, 0, 0],
+  label: 1,
+  play: 0,
   fan: 1,
   about: 0,
   leanX: 0,

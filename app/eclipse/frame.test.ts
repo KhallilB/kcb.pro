@@ -1,9 +1,15 @@
 import { layout } from './geometry'
 import { frame } from './frame'
+import { TUNING } from './spring'
 
 const l = layout({ width: 1280, height: 800 }, 2),
   room = { height: 419.016, scrolls: true, rimOpen: 347.4, grow: 1.2774 }
 const rest = {
+  wipe: [1, 1],
+  grow: [0, 0],
+  moon: [0, 0, 0, 0],
+  label: 1,
+  play: 0,
   fan: 1,
   about: 0,
   leanX: 0,
@@ -74,4 +80,46 @@ test('springs that overshoot are clamped', () => {
   expect(f.open[0]).toBe(1)
   expect(f.peek[1]).toBe(1.6)
   expect(f.link.slice(0, 2)).toEqual([1.08, 0])
+})
+
+test.each([
+  [0, 0],
+  [0.375, 0],
+  [0.5, 0.2],
+  [1, 1],
+])('the most open field at %s gives orbit opacity %s', (value, opacity) => {
+  const f = frame(l, { ...rest, open: [0, value] }, room)
+  expect(f.orbitOpacity).toBeCloseTo(opacity)
+})
+
+test('phase springs retain intermediate values and clamp overshoot', () => {
+  const f = frame(
+    l,
+    {
+      ...rest,
+      wipe: [1.05, -0.3],
+      grow: [0.4, 1.1],
+      moon: [-0.3, 1.1, 0.4, 0],
+      label: 1.1,
+      play: 0.7,
+    },
+    room
+  )
+  expect(f).toMatchObject({
+    wipe: [1, 0],
+    grow: [0.4, 1],
+    moon: [0, 1, 0.4, 0],
+    label: 1,
+    play: 0.7,
+  })
+})
+
+test('phase motions use the specified spring profiles', () => {
+  expect(TUNING).toMatchObject({
+    wipe: [70, 14],
+    grow: [60, 15.5],
+    moon: [90, 17],
+    label: [120, 20],
+    play: [90, 17],
+  })
 })
