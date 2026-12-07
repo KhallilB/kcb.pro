@@ -180,7 +180,6 @@ export function WaveGame({ launcher, onExit }: Props) {
       tabIndex={-1}
       role="group"
       className="crest-game"
-      data-part="window"
       aria-label="Waveboard. Collect the rings and dodge the triangles. Play starts after the two arrow cues. Tap a wave or use the up and down arrows."
       data-entering={entering || undefined}
       onKeyDown={(e) => {

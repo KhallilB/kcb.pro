@@ -1,5 +1,7 @@
 import type { Project } from '../domain/types'
 
+const waveboardCommunity = 'https://github.com/KhallilB/waveboard-community'
+
 export const projects: Project[] = [
   {
     slug: 'gallery',
@@ -52,12 +54,46 @@ export const projects: Project[] = [
   },
   {
     slug: 'waveboard',
-    field: { colour: 'ultra', mark: 'wave', demo: 'waveboard' },
+    field: { colour: 'ultra', mark: 'wave', demo: 'none' },
     kind: 'endeavor',
     title: 'Waveboard',
+    media: [
+      {
+        kind: 'video',
+        src: '/media/waveboard-walkthrough.webm',
+        poster: '/media/waveboard-board.png',
+        alt: 'A 110-second walkthrough of Waveboard on a sample project: blocked work, waves, a review, a merge, and the next task starting.',
+        width: 1600,
+        height: 900,
+      },
+      {
+        kind: 'image',
+        src: '/media/waveboard-board.png',
+        width: 1600,
+        height: 900,
+        alt: 'Wave 1 tasks marked parallel-safe or locked, with blocked tasks below and release progress on the right.',
+        caption: 'The work board shows which tasks can start together.',
+      },
+      {
+        kind: 'image',
+        src: '/media/waveboard-review-workbench.png',
+        width: 1680,
+        height: 945,
+        alt: 'Acceptance checks for ACME-2 beside review findings and the diff for pull request 14.',
+        caption: 'The review workbench puts findings beside the code they refer to.',
+      },
+      {
+        kind: 'image',
+        src: '/media/waveboard-dependency-graph.png',
+        width: 1600,
+        height: 900,
+        alt: 'Task ACME-5 beside a dependency graph showing its two blockers, ACME-2 and ACME-3.',
+        caption: 'The dependency graph shows what has to finish before a blocked task can start.',
+      },
+    ],
     summary: 'A local board for what’s ready to start and what’s blocked.',
     about:
-      'When several people or coding agents work across Git branches, it’s easy to lose track of what can start safely. Waveboard puts tasks, dependencies, worktrees, and pull requests in one place.',
+      'Waveboard helps people manage software projects when several tasks can move at once. It gives developers and coding agents a shared plan for a release. They can see where an extra pair of hands would help and which decisions are holding up other work.',
     status: 'in-progress',
     startsOn: '2026-11-19',
     order: 1,
@@ -66,36 +102,46 @@ export const projects: Project[] = [
     stack: ['TypeScript', 'Node.js', 'React', 'Git', 'MCP'],
     domain: 'Developer tools, dependency graphs, and local workflows.',
     signature: 'See which tasks can run in parallel and which one is holding up the rest.',
-    links: [],
+    links: [
+      { label: 'Quickstart', href: waveboardCommunity + '#30-second-quick-start' },
+      { label: 'Architecture', href: waveboardCommunity + '/blob/main/docs/architecture.md' },
+      { label: 'Source', href: waveboardCommunity },
+    ],
     brief: [
       {
-        heading: 'The problem',
+        heading: 'In practice',
         body: [
-          'A ticket can look ready while a dependency is still open or someone is already changing the same files. I built Waveboard to make those constraints visible before I hand off work.',
+          'Consider a team adding search and sharing to a notes app. One developer can build the search box while another works on sharing. Deciding which notes belong in the results depends on who has permission to read them. The board makes that dependency visible, so the team can split the work and agree on the sharing rule before the two pieces meet.',
         ],
       },
       {
         heading: 'How it works',
         body: [
-          'Waveboard reads task files from the repository, follows their dependencies, and groups ready work into waves. It shows open worktrees and pull requests alongside the plan. Coding agents can read the same plan and task briefs through an MCP server.',
+          'A team breaks a milestone into tasks and marks which ones depend on others. Waveboard groups the work that can start together into a wave. Finishing a task shows what it unlocks. The team can also see when two ready tasks touch the same part of the project and choose who goes first.',
+          'The plan stays with the project. When someone hands a task to another developer or starts a fresh agent session, the brief still says what needs to happen and how to tell when it is done.',
         ],
       },
       {
-        heading: 'Where I use it',
+        heading: 'What comes next',
         body: [
-          'I use it to plan Waveboard itself and LiveLeague, a basketball simulation project. I’m working on packaging it so other developers can try it.',
+          'The next goal is to help a project lead decide where to step in. If a release is waiting on one task, the board should show who has it, when they last reported progress, and what the rest of the team can do meanwhile.',
         ],
       },
     ],
   },
   {
     slug: 'kbui',
-    field: { colour: 'verm', mark: 'switch', demo: 'kbui' },
+    field: {
+      colour: 'verm',
+      mark: 'switch',
+      demo: 'kbui',
+      playground: 'https://kbui.kcb.pro/playground/?embed=compact',
+    },
     kind: 'endeavor',
     title: 'kbui',
-    summary: 'Shared buttons, forms, and dialogs for my projects.',
+    summary: 'A React library for forms, tables, and dialogs.',
     about:
-      'I kept rebuilding the same buttons and forms for each project. I built kbui so my apps could share how those pieces behave and pick up fixes when I update them.',
+      'kbui is a React component library for building interfaces from shared parts such as buttons, fields, and dialogs. It gives developers and coding agents the same starting point. Each component has a written guide, working examples, and code that shows how to use it.',
     status: 'in-progress',
     startsOn: '2026-10-16',
     order: 2,
@@ -108,7 +154,7 @@ export const projects: Project[] = [
     signature:
       'If a bulk action fails, the shared table keeps your selection so you can try again.',
     links: [
-      { label: 'Components', href: 'https://kbui.kcb.pro' },
+      { label: 'Playground', href: 'https://kbui.kcb.pro/playground/#playground' },
       { label: 'Package', href: 'https://www.npmjs.com/package/@kb.ui/react' },
       { label: 'Source', href: 'https://github.com/KhallilB/kbui' },
     ],
@@ -143,41 +189,22 @@ export const projects: Project[] = [
     ],
     brief: [
       {
-        heading: 'The problem',
+        heading: 'In practice',
         body: [
-          'Say you select a few projects and click Archive. If the request fails, you should be able to try again without finding and selecting those projects all over again. I put that behaviour in kbui’s shared table. Each app decides what archiving means and makes the request. The table keeps the selection on failure and clears only the rows you submitted when it succeeds.',
+          'Suppose a coding agent needs to add a Save button to a form. The button guide names the option for a save in progress and shows how to use it. The agent can use that example to keep the button focused and prevent a second click from submitting the form twice. The same format helps a developer check the result.',
         ],
       },
       {
         heading: 'How it works',
         body: [
-          'I keep shared values like button colours, spacing and text sizes in one file. These named settings are called design tokens.',
-          'The styles are plain CSS. An app can use them with React or supply the same markup itself.',
-          'The React components pair those styles with native controls and Base UI for behaviour like keyboard navigation and focus management.',
-        ],
-      },
-      {
-        heading: 'How it stays consistent',
-        body: [
-          'I test the table with a request that fails and one that succeeds. The tests check that a second click while the request is running can’t send it twice, a failure keeps your selection, and a success clears only the rows you sent.',
-        ],
-      },
-      {
-        heading: 'See it running',
-        body: [
-          'Every component has a page you can open: a live example you can click through its states, the code behind whichever state you picked, and the full list of its properties underneath. The planner on the front page is built the same way, out of the same parts.',
-        ],
-      },
-      {
-        heading: 'Who uses it',
-        body: [
-          'This portfolio and the component site both use it. Each release goes out as packages on npm, so a project can pin the exact version it was built against and upgrade when it suits.',
+          'An app imports the components it needs. kbui supplies their appearance and behavior. The app supplies the meaning. For example, the button handles what happens to the control during a save. The app decides what to save and what message to show if the save fails.',
+          'For a larger task, a recipe shows how to combine those parts. A developer or agent can copy a form, adapt its fields, and connect it to the project’s own data.',
         ],
       },
       {
         heading: 'What comes next',
         body: [
-          'The library now covers most of what an ordinary app asks for, so the next stretch is less about adding components and more about the rules that hold them together: one shared way to lay a page out, and documentation that can’t fall behind the code. Further out, I’d like to describe a screen in plain English and have kbui check it against its own design rules. That last part doesn’t exist yet.',
+          'kbui’s next goal is to help coding agents build screens that look and behave consistently. Short planning guides would start with the task a person needs to complete, then show which components to use and how to put them together. Two agents building different forms could follow the same design rules for where labels go, how much space fields need, and where errors appear.',
         ],
       },
     ],

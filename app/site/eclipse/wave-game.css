@@ -1,18 +1,3 @@
-.wave-slot {
-  display: grid;
-}
-.wave-slot > * {
-  grid-area: 1 / 1;
-  min-width: 0;
-}
-.wave-slot > [inert] {
-  opacity: 0;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .wave-slot > :first-child {
-    transition: opacity 180ms ease-out;
-  }
-}
 .wave-launch {
   min-width: 44px;
   min-height: 44px;
@@ -26,7 +11,9 @@
 }
 .crest-game {
   --wave-catch-duration: 360ms;
-  position: relative;
+  position: absolute;
+  inset: 0;
+  z-index: 4;
   isolation: isolate;
   color: var(--fg);
   background: var(--accent);
@@ -382,11 +369,9 @@
   font-weight: 650;
   letter-spacing: 0.1em;
 }
-@media (orientation: landscape) and (max-height: 480px) {
-  /* The stage normally receives its center from the animated project layout. */
-  [data-stage='waveboard'] {
-    left: 50% !important;
-    top: 50% !important;
-    max-width: min(90vw, 80dvh);
-  }
+[data-part='window']:has(> .crest-game) > [data-layer] {
+  opacity: 0;
+}
+[data-part='root']:has(.crest-game) [data-part='orbit'] {
+  visibility: hidden;
 }

@@ -13,11 +13,14 @@ import {
   contactLinks,
   fieldsFor,
   pathOf,
+  phasePath,
   placeOf,
   sides,
   type Place,
   type Side,
 } from '@app/eclipse/fields'
+import { PHASE_NAME } from '@app/eclipse/phases'
+import { Orbit } from './Orbit'
 import { FIELD } from '@app/eclipse/palette'
 import { useSite } from '../site'
 import { NotFound } from '../pages/NotFound'
@@ -27,7 +30,8 @@ import { Stage } from './Stage'
 import { BackButton } from './BackButton'
 import { useMotion, useReducedMotion } from './useMotion'
 
-const sideHref = (side: Side) => pathOf({ side, open: null, bio: false })
+const sideHref = (side: Side) =>
+  pathOf({ side, open: null, bio: false, phase: null })
 const subscribe = () => () => {}
 
 export function Eclipse() {
@@ -84,6 +88,8 @@ function Scene({ place }: { place: Place }) {
     amount: 0,
   })
   const [link, light] = useState<number | null>(null)
+  const [moon, pointAtMoon] = useState<number | null>(null)
+  const [playing, setPlaying] = useState(false)
   const active = fields.find((field) => field.id === place.open)
   const peek = point.id === null ? -1 : ids.indexOf(point.id)
   const opened = !!active
@@ -93,16 +99,31 @@ function Scene({ place }: { place: Place }) {
     () => ({
       deal: shown,
       open: active ? ids.indexOf(active.id) : null,
+      phase: active && place.phase ? active.phases.indexOf(place.phase) : null,
+      moon,
+      playing: place.phase === 'watch' && playing,
       about: place.bio,
       peek: peek < 0 ? null : peek,
       press: point.amount > 1,
       link,
     }),
-    [shown, active, ids, place.bio, peek, point.amount, link]
+    [
+      shown,
+      active,
+      ids,
+      place.phase,
+      place.bio,
+      peek,
+      point.amount,
+      link,
+      moon,
+      playing,
+    ]
   )
   useMotion(root, ids, targets)
 
   useLayoutEffect(() => {
+    pointAtMoon(null)
     const closed = previous.current
     previous.current = active?.id ?? null
     if (active) {
@@ -116,6 +137,19 @@ function Scene({ place }: { place: Place }) {
         ?.focus({ preventScroll: true })
     }
   }, [active])
+
+  useLayoutEffect(() => {
+    setPlaying(false)
+  }, [active, place.phase])
+
+  function toggleWatch() {
+    const video = root.current?.querySelector<HTMLVideoElement>(
+      '[data-stage]:not([inert]) [data-layer="watch"]:not([inert]) video'
+    )
+    if (!video) return
+    if (video.paused) void video.play().catch(() => {})
+    else video.pause()
+  }
 
   const close = useCallback(() => {
     if (place.open || place.bio) navigate(home)
@@ -169,12 +203,20 @@ function Scene({ place }: { place: Place }) {
         />
       </div>
       <BackButton to={home} active={opened} />
+      <Orbit
+        field={active ?? null}
+        phase={place.phase}
+        onPoint={pointAtMoon}
+        onToggleWatch={toggleWatch}
+      />
       {fields.map((field) => (
         <Stage
           key={field.id}
           field={field}
           open={field === active}
+          phase={field === active ? place.phase : field.phases[0]}
           interactive={live}
+          onPlaying={setPlaying}
         />
       ))}
       {!live && (place.bio || opened) && (
@@ -184,6 +226,18 @@ function Scene({ place }: { place: Place }) {
               <a key={link.glyph} href={link.href}>
                 {link.label}
               </a>
+            ))}
+          {active &&
+            active.phases.length > 1 &&
+            active.phases.map((id) => (
+              <Link
+                key={id}
+                to={phasePath(active, id)}
+                replace
+                aria-current={id === place.phase ? 'page' : undefined}
+              >
+                {PHASE_NAME[id]}
+              </Link>
             ))}
           <Link to={home}>Back</Link>
         </nav>

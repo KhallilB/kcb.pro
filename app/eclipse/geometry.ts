@@ -72,6 +72,55 @@ export function layout({ width, height }: Viewport, count: number): Layout {
   return { tall, cx, cy, r, a0, stageW, moon, slots }
 }
 
+export function phaseWindow(
+  l: Layout,
+  view: Viewport,
+  slot: Slot,
+  below: number
+) {
+  const inset = l.tall ? 8 : 24
+  let left = inset
+  let top = l.tall ? 12 : inset
+  let right = view.width - inset
+  let bottom = view.height - top
+  // Leave the parked disc, its orbit and the gap around the controls clear.
+  const clearance = l.r + l.moon + 30
+  if (Math.abs(slot.dx) >= Math.abs(slot.dy)) {
+    const discX = l.cx + slot.exitX
+    if (slot.dx > 0) right = Math.min(right, discX - clearance)
+    else left = Math.max(left, discX + clearance)
+  } else {
+    const discY = l.cy + slot.exitY
+    if (slot.dy > 0) bottom = Math.min(bottom, discY - clearance)
+    else top = Math.max(top, discY + clearance)
+  }
+  return {
+    x: (left + right) / 2,
+    y: (top + bottom) / 2,
+    width: right - left,
+    height: Math.max(1, bottom - top - below),
+  }
+}
+
+export function theaterLayout(
+  l: Layout,
+  view: Viewport,
+  slot: Slot,
+  below: number,
+  aspect: number | null,
+  controlsHeight = 0
+) {
+  const box = phaseWindow(l, view, slot, below)
+  if (aspect === null) return box
+  const availableHeight = Math.max(1, box.height - controlsHeight)
+  const width = Math.max(1, Math.min(box.width, availableHeight * aspect))
+  return {
+    ...box,
+    width: controlsHeight && l.tall ? box.width : width,
+    height: width / aspect + controlsHeight,
+  }
+}
+
 function seamAngle(
   a0: number,
   j: number,
@@ -257,4 +306,73 @@ export function bioRoom(
     (rimOpen + moon / 2 + 16) / r
   )
   return { height, scrolls: full > most + 1, rimOpen, grow }
+}
+
+interface Point {
+  x: number
+  y: number
+}
+
+export interface Orbit {
+  moons: Point[]
+  label: Point & { anchor: 'middle' | 'end' }
+}
+
+export function orbit(
+  { r, moon }: Layout,
+  { dx, dy }: Slot,
+  discX: number,
+  discY: number,
+  count: number,
+  open: number
+): Orbit {
+  const radius = r + moon / 2 + 12
+  const step = (moon * 1.26) / radius
+  const middle = Math.atan2(-dy, -dx)
+  const sideways = Math.abs(dx) >= Math.abs(dy)
+  const direction = sideways ? -Math.sign(dx) : Math.sign(dy)
+  const swing = 0.9 * (1 - clamp(open))
+  function position(index: number): Point {
+    const angle =
+      middle + direction * ((index - (count - 1) / 2) * step + swing)
+    return {
+      x: discX + radius * Math.cos(angle),
+      y: discY + radius * Math.sin(angle),
+    }
+  }
+  const moons = Array.from({ length: count }, (_, i) => position(i))
+  const label = position(sideways ? -0.92 : 0)
+  return {
+    moons,
+    label: sideways
+      ? { ...label, anchor: 'middle' }
+      : { x: label.x - moon / 2 - 12, y: label.y, anchor: 'end' },
+  }
+}
+
+export function wipeCircle(
+  moon: Point,
+  { left, top, width, height }: Viewport & { left: number; top: number }
+) {
+  const ox = moon.x - left
+  const oy = moon.y - top
+  const r0 = Math.hypot(ox - clamp(ox, width), oy - clamp(oy, height))
+  const r1 = Math.hypot(
+    Math.max(Math.abs(ox), Math.abs(width - ox)),
+    Math.max(Math.abs(oy), Math.abs(height - oy))
+  )
+  return { ox, oy, r0, r1 }
+}
+
+export function readRoom(
+  l: Layout,
+  view: Viewport,
+  slot: Slot,
+  below: number
+): number {
+  if (!l.tall || Math.abs(slot.dx) >= Math.abs(slot.dy)) return 0
+  const discY = l.cy + slot.exitY
+  const toMoons = Math.abs(discY - slot.stageY) - (l.r + l.moon + 12) - 18
+  const toEdge = (slot.dy > 0 ? slot.stageY : view.height - slot.stageY) - 12
+  return Math.max(0, 2 * Math.min(toMoons, toEdge) - below - (l.stageW * 5) / 8)
 }

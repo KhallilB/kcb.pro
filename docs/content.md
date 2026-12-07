@@ -6,7 +6,7 @@ Edit `app/portfolio/content/index.ts` to change the name, headline, bio paragrap
 
 1. Add a project in `projects.ts`, using the `Project` type in `app/portfolio/domain/types.ts` and an existing record as a guide. Choose a slug unique across projects and studies. Give it a short summary and the links you want visitors to use.
 2. Keep the project listed and add a `field`. Choose the colours for the **new total** on the Work side from the table below. Give each visible project one of those colours exactly once.
-3. Choose a mark and demo. For a project without a custom demo, use the `ring` mark and `none` demo. Its project window will show the mark.
+3. Choose a mark and demo. For a project without a custom demo, use the `ring` mark and `none` demo. Its project window shows the mark if there’s no other view.
 4. Run `bun run build` and `bun run preview`. Open `/work/<slug>` directly, then go home and open the same field. Update launch-content and route expectations if the public set changed.
 
 For example, to add a third field alongside Waveboard and kbui, use the following field on the new project.
@@ -26,6 +26,33 @@ Field colours set the clockwise order on each side. The source of truth is `ORDE
 | 6 | `ultra`, `gold`, `verm`, `bone`, `green`, `lilac` |
 
 To keep an entry in the catalog without publishing a field, omit `field`. Setting a project’s `listed` to `false` also hides it. The build validates the overall catalog, including hidden entries.
+
+## Give a project more views
+
+The project window opens on the first view its content supports. When two or more views are available, visitors can switch between them with the moons.
+
+| View | What to add in `projects.ts` |
+| --- | --- |
+| Try | Choose a live demo in `field.demo`. If the project has no other view, `none` shows its mark. |
+| Watch | Add one `video` to `media`. Give it a WebM `src`, a `poster`, descriptive `alt`, and the video's width and height. You can also supply an `mp4` source. |
+| Look | Add `image` entries to `media` in display order. Give each a descriptive `alt` and a short `caption` beneath the image. Visitors can choose thumbnails or open a screenshot at full size. |
+| Read | Add at least one section to `brief`. The write-up opens with `about` and ends with the project's role and stack. |
+
+The views follow the order above. The first uses `/work/<slug>`. The others add their phase name, as in `/work/waveboard/read`. Waveboard opens on its recorded walkthrough. Watch plays muted in a larger window and pauses when you leave. With reduced motion, you start playback yourself. Studies keep their existing demo.
+
+## Write a project’s Read page
+
+Give a first-time visitor the point in the opening paragraph. In `about`, name the project, who uses it, and the job it helps them do. Write in third person. A reader who stops there should still be able to describe the project to a friend.
+
+Use three headings in `brief` so visitors can move between projects easily.
+
+| Heading | What to write |
+| --- | --- |
+| In practice | Show a decision or task the project helps with. Ground it in a documented use or label it as an example. |
+| How it works | Explain what the project provides and what the person using it decides. Introduce a term through what it does. For example, explain which tasks can start together before calling that group a wave. |
+| What comes next | Name one practical goal or open question. Say what someone could observe to tell whether it worked. Use future tense for planned work. |
+
+Check present-tense claims against the running project or its source. This format borrows the news-writing principle of putting the most important information first, then supporting it with specific details. [Purdue OWL’s guide to the inverted pyramid](https://owl.purdue.edu/owl/subject_specific_writing/journalism_and_journalistic_writing/the_inverted_pyramid.html)
 
 ## Add a custom mark or demo
 

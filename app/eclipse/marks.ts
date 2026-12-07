@@ -1,4 +1,4 @@
-import type { GlyphId, MarkId } from '../portfolio/domain/types'
+import type { GlyphId, MarkId, PhaseId } from '../portfolio/domain/types'
 
 export type Shape = 'rect' | 'circle' | 'line' | 'path'
 type Attributes = Record<string, number>
@@ -127,6 +127,43 @@ export const GLYPHS: Record<GlyphId, IconDef> = {
     part('line', { x1: 8.6, y1: 8, x2: 15.4, y2: 8 }),
     part('line', { x1: 8.6, y1: 12, x2: 12, y2: 12 }, { x2: 15.4 }),
     part('line', { x1: 8.6, y1: 16, x2: 9.6, y2: 16 }, { x2: 15.4 })
+  ),
+}
+
+export const PHASE_GLYPHS: Record<PhaseId, IconDef> = {
+  try: glyph(
+    part('circle', { cx: 12, cy: 12, r: 8.5, f: 0 }, { r: 6.6 }),
+    part('circle', { cx: 12, cy: 12, r: 2.2, f: 1 }, { r: 3.5 })
+  ),
+  watch: glyph(
+    part('line', { x1: 8.5, y1: 6.5, x2: 8.5, y2: 17.5 }),
+    part(
+      'line',
+      { x1: 8.5, y1: 6.5, x2: 17.5, y2: 12 },
+      { x1: 15.5, x2: 15.5, y2: 17.5 }
+    ),
+    part(
+      'line',
+      { x1: 8.5, y1: 17.5, x2: 17.5, y2: 12 },
+      { x1: 15.5, x2: 15.5, y2: 6.5 }
+    )
+  ),
+  look: glyph(
+    part(
+      'rect',
+      { x: 4, y: 6, width: 16, height: 12, rx: 2.5, f: 0 },
+      { x: 2.5, y: 8.5 }
+    ),
+    part(
+      'rect',
+      { x: 4, y: 6, width: 16, height: 12, rx: 2.5, f: 0 },
+      { x: 5.5, y: 3.5 }
+    )
+  ),
+  read: glyph(
+    part('line', { x1: 4.5, y1: 7, x2: 19.5, y2: 7 }),
+    part('line', { x1: 4.5, y1: 12, x2: 13, y2: 12 }, { x2: 19.5 }),
+    part('line', { x1: 4.5, y1: 17, x2: 8, y2: 17 }, { x2: 19.5 })
   ),
 }
 

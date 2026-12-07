@@ -66,6 +66,27 @@ describe('validateCatalog', () => {
     expect(errors).toEqual([])
   })
 
+  it('a video without a poster is an error', () => {
+    const video = image({ kind: 'video' })
+    const errors = validateCatalog(
+      catalog([project({ slug: 'waveboard', media: [video] })])
+    )
+    expect(errors).toContain('waveboard shot 1 needs a poster')
+  })
+
+  it('two videos on one project is an error', () => {
+    const video = image({ kind: 'video', poster: '/media/poster.png' })
+    const errors = validateCatalog(
+      catalog([project({ slug: 'waveboard', media: [video, video] })])
+    )
+    expect(errors).toContain('waveboard has more than one video')
+  })
+
+  it('a video with a poster passes', () => {
+    const video = image({ kind: 'video', poster: '/media/poster.png' })
+    expect(validateCatalog(catalog([project({ media: [video] })]))).toEqual([])
+  })
+
   it.each(['', '   '])('refuses media with no alt text: "%s"', (alt) => {
     const errors = validateCatalog(
       catalog([project({ media: [image({ alt })] })])

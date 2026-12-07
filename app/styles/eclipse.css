@@ -267,10 +267,244 @@ input {
   pointer-events: none;
 }
 [data-part='window'] {
+  position: relative;
   aspect-ratio: 8 / 5;
+}
+/* Clip the original Try-only demo surface to preserve its fractional-pixel edges. */
+[data-part='window']:not(:has(> [data-layer='try']:only-child)),
+[data-layer='try']:only-child > .eclipse-demo {
   overflow: hidden;
   clip-path: circle(calc(var(--o, 1) * 76%) at 50% 50%);
 }
+[data-layer] {
+  position: absolute;
+  inset: 0;
+}
+[data-layer][inert] {
+  pointer-events: none;
+  visibility: hidden;
+}
+[data-part='window']:has([data-layer]:nth-child(2)) {
+  width: 100%;
+  container-type: inline-size;
+}
+[data-layer]:not(:only-child) {
+  overflow: hidden;
+  border-radius: clamp(8px, 1.25cqw, 16px);
+}
+[data-playground] iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: var(--bone);
+}
+[data-layer] > .eclipse-demo,
+[data-phase] {
+  width: 100%;
+  height: 100%;
+}
+[data-phase='watch'],
+[data-phase='look'] {
+  background: var(--ink);
+  color: var(--bone);
+}
+[data-phase='watch'] {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+[data-phase='watch'] video,
+[data-phase='look'] figure > img {
+  display: block;
+  place-self: center;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+[data-phase='look'] {
+  display: flex;
+  flex-direction: column;
+}
+[data-phase='look'] figure {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+[data-phase='look'] figure[data-current='false'] {
+  display: none;
+}
+[data-phase='look'] figcaption,
+[data-part='filmstrip'] {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-inline: clamp(10px, 2cqw, 22px);
+  font-size: 14px;
+  line-height: 1.35;
+}
+[data-phase='look'] figcaption {
+  padding-block: 6px;
+  justify-content: space-between;
+}
+[data-phase='look'] figcaption a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  white-space: nowrap;
+  text-underline-offset: 3px;
+}
+[data-part='filmstrip'] {
+  border-top: 1px solid #ffffff30;
+  padding-block: 4px;
+}
+[data-part='filmstrip'] button {
+  min-width: 44px;
+  height: 44px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  outline-offset: -3px;
+}
+[data-part='filmstrip'] > button {
+  font-size: 28px;
+}
+[data-part='filmstrip'] button:hover {
+  background: #ffffff18;
+}
+[data-part='thumbnails'] {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  min-width: 0;
+}
+[data-part='thumbnails'] button {
+  flex: none;
+  width: clamp(44px, 6cqw, 74px);
+  padding: 3px;
+}
+[data-part='thumbnails'] [aria-current] {
+  border: 2px solid var(--bone);
+}
+[data-part='thumbnails'] img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 2px;
+  object-fit: contain;
+}
+[data-part='filmstrip'] [role='status'] {
+  margin-left: auto;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+@container (min-width: 720px) {
+  html[data-js] [data-phase='look'] {
+    display: grid;
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto;
+  }
+  html[data-js] [data-phase='look'] figure[data-current='true'] {
+    display: contents;
+  }
+  [data-phase='look'] figure > img {
+    grid-column: 1 / -1;
+  }
+  [data-part='filmstrip'] {
+    border: 0;
+    padding-left: 0;
+  }
+}
+@container (max-width: 420px) {
+  [data-part='filmstrip'] {
+    gap: 3px;
+  }
+  [data-phase='look'] figcaption {
+    font-size: 13px;
+  }
+}
+[data-phase='read'] {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ink) 30%, transparent) transparent;
+  outline-offset: -3px;
+  background: var(--bone);
+  color: var(--ink);
+}
+[data-phase='read'][data-more]::after {
+  content: '';
+  position: sticky;
+  bottom: 0;
+  display: block;
+  height: 44px;
+  margin-top: -44px;
+  background: linear-gradient(transparent, var(--bone));
+  pointer-events: none;
+}
+[data-part='story'] {
+  margin-inline: auto;
+  max-width: 36em;
+  padding: clamp(18px, 5%, 40px);
+  font-size: clamp(15px, 1.25vw, 17px);
+  line-height: 1.5;
+}
+[data-part='lead'] {
+  font-size: 1.18em;
+  line-height: 1.38;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+[data-part='story'] h3 {
+  margin: 1.4em 0 0;
+  font-size: 1em;
+  font-weight: 650;
+}
+[data-part='story'] :is(h3 + p, p + p) {
+  margin-top: 0.45em;
+}
+[data-part='credit'] {
+  margin-top: 1.6em;
+  padding-top: 0.9em;
+  border-top: 1.5px solid color-mix(in srgb, var(--ink) 16%, transparent);
+  font-size: 0.88em;
+  opacity: 0.76;
+}
+[data-part='orbit'] {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  color: var(--fg);
+}
+[data-part='orbit'] svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+[data-moon] {
+  pointer-events: auto;
+  cursor: pointer;
+  outline: none;
+}
+[data-moon]:focus-visible [data-part='ring'] {
+  stroke-width: 3.5px;
+  stroke-opacity: 1;
+}
+[data-part='phase-name'] {
+  font-size: clamp(15px, calc(0.056 * var(--r)), 19px);
+  font-weight: 650;
+  fill: currentColor;
+}
+[data-part='root']:not([data-live]) [data-part='orbit'] {
+  display: none;
+}
+
 [data-stage] h2 {
   margin-top: clamp(12px, 3vh, 22px);
   font-size: clamp(26px, 3.2vw, 40px);
@@ -357,7 +591,7 @@ html:not([data-js])
   [data-stage]:not([inert]) {
   position: relative;
   transform: none;
-  width: min(100%, 42rem);
+  width: min(100%, var(--stage-max, 42rem));
   visibility: visible;
   opacity: 1;
 }
@@ -393,6 +627,51 @@ html:not([data-js])
   height: auto;
   max-width: 31em;
 }
+html:not([data-js])
+  [data-part='window']:has(
+    [data-layer]:not([inert]):is([data-layer='look'], [data-layer='read'])
+  ) {
+  aspect-ratio: auto;
+  clip-path: none;
+}
+html:not([data-js])
+  [data-stage]:not([inert]):has(
+    :is([data-layer='watch'], [data-layer='look']):not([inert])
+  ) {
+  --stage-max: 76rem;
+}
+html:not([data-js])
+  [data-part='window']:has([data-layer='watch']:not([inert])) {
+  aspect-ratio: auto;
+}
+html:not([data-js]) [data-layer='watch']:not([inert]) {
+  position: static;
+}
+html:not([data-js]) [data-phase='watch'] video {
+  height: auto;
+}
+html:not([data-js]) [data-layer][inert],
+html:not([data-js]) [data-part='filmstrip'] {
+  display: none;
+}
+html:not([data-js])
+  [data-layer]:not([inert]):is([data-layer='look'], [data-layer='read']),
+html:not([data-js]) [data-phase='look'] figure {
+  position: static;
+  visibility: inherit;
+  opacity: 1;
+}
+html:not([data-js]) [data-phase='look'] figure {
+  display: block;
+}
+html:not([data-js]) [data-phase='look'] img {
+  height: auto;
+}
+html:not([data-js]) [data-phase='look'] figcaption {
+  height: auto;
+  padding: 0.75em 1em;
+}
+
 /* Script on its way: hold the frame the app will paint, not the no-script page. */
 html[data-js] [data-part='root']:not([data-live])[data-place='field'] {
   background: var(--bg);

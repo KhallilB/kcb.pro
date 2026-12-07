@@ -1,27 +1,61 @@
-import { useId, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import type { Field } from '@app/eclipse/fields'
 import { MARKS } from '@app/eclipse/marks'
 import { FIELD } from '@app/eclipse/palette'
+import type { PhaseId } from '@app/portfolio/domain/types'
+import { Watch } from './phases/Watch'
+import { Look } from './phases/Look'
+import { Read } from './phases/Read'
 import { Demo } from './demos'
 import { Icon } from './Icon'
 import { countGame } from './game-cookies'
 import { WaveGame } from './WaveGame'
 
-export function Stage({
-  field,
-  open,
-  interactive = true,
-}: {
+interface Props {
   field: Field
   open: boolean
   interactive?: boolean
+  phase?: PhaseId | null
+  onPlaying?(playing: boolean): void
+}
+
+function Playground({
+  src,
+  name,
+  active,
+}: {
+  src: string
+  name: string
+  active: boolean
 }) {
+  const [visited, setVisited] = useState(active)
+  useEffect(() => {
+    if (active) setVisited(true)
+  }, [active])
+  return active || visited ? (
+    <iframe
+      title={name + ' playground'}
+      src={src}
+      loading="lazy"
+      referrerPolicy="no-referrer"
+    />
+  ) : null
+}
+
+export function Stage({
+  field,
+  open,
+  phase = field.phases[0],
+  interactive = true,
+  onPlaying = () => {},
+}: Props) {
   const title = useId()
-  const [playing, setPlaying] = useState(false)
+  const [gamePhase, setGamePhase] = useState<PhaseId | null>(null)
+  const playing = open && gamePhase !== null && gamePhase === phase
+  if (gamePhase !== null && !playing) setGamePhase(null)
   const launcher = useRef<HTMLButtonElement>(null)
-  if (!open && playing) setPlaying(false)
   function returnToBoard() {
-    setPlaying(false)
+    setGamePhase(null)
     launcher.current?.focus()
   }
   const colour = FIELD[field.colour]
@@ -38,14 +72,49 @@ export function Stage({
       aria-labelledby={title}
       style={style}
     >
-      <div className="wave-slot">
-        <div inert={playing} aria-hidden={playing || undefined}>
-          <Demo id={field.demo} mark={field.mark} />
-        </div>
+      <div data-part="window">
+        {field.phases.map((id) => {
+          const active = open && id === phase && !playing
+          const media = id === 'watch' && field.video
+          return (
+            <div
+              key={id}
+              data-layer={id}
+              data-playground={
+                id === 'try' && field.playground ? true : undefined
+              }
+              data-aspect={media ? media.width / media.height : undefined}
+              inert={!active}
+              aria-hidden={!active}
+            >
+              {id === 'try' &&
+                (field.playground ? (
+                  <Playground
+                    src={field.playground}
+                    name={field.name}
+                    active={active}
+                  />
+                ) : (
+                  <Demo id={field.demo} mark={field.mark} />
+                ))}
+              {id === 'watch' && field.video && (
+                <Watch
+                  video={field.video}
+                  active={active}
+                  onPlaying={onPlaying}
+                />
+              )}
+              {id === 'look' && <Look shots={field.shots} />}
+              {id === 'read' && field.story && (
+                <Read story={field.story} name={field.name} />
+              )}
+            </div>
+          )
+        })}
         {playing && <WaveGame launcher={launcher} onExit={returnToBoard} />}
       </div>
       <h2 aria-label={field.name}>
-        {field.demo === 'waveboard' && interactive ? (
+        {field.id === 'waveboard' && interactive ? (
           <button
             ref={launcher}
             type="button"
@@ -56,7 +125,8 @@ export function Stage({
               const source =
                 event.detail === 0 ? 'open-keyboard' : 'open-pointer'
               countGame(source)
-              setPlaying(true)
+              onPlaying(false)
+              setGamePhase(phase)
             }}
           >
             <svg viewBox="0 0 520 380" aria-hidden="true">

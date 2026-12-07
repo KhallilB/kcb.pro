@@ -21,7 +21,6 @@ export function KbuiDemo() {
   } as CSSProperties
   return (
     <div
-      data-part="window"
       className="eclipse-demo demo-kbui"
       data-theme={dark ? 'dark' : 'light'}
       style={style}
