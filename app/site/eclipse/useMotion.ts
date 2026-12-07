@@ -37,8 +37,8 @@ export function useReducedMotion() {
 // First arrival: a beat, a slow fan, then each link names itself alone.
 const INTRO_HOLD = 250
 const ROLL_START = 1750
-const ROLL_STEP = 1100
-const ROLL_HOLD = 560
+const ROLL_STEP = 1400
+const ROLL_HOLD = 800
 
 export function useMotion(
   root: RefObject<HTMLElement | null>,
