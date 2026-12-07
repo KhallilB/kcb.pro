@@ -82,10 +82,11 @@ test('Waveboard keeps one window with only its requested phase interactive', () 
   ]
   expect(layers.map((layer) => layer.dataset.layer)).toEqual([
     'watch',
+    'look',
     'read',
   ])
   expect(layers.filter((layer) => !layer.hasAttribute('inert'))).toEqual([
-    layers[1],
+    layers[2],
   ])
   expect(windows[0].nextElementSibling).toHaveTextContent(wave.name)
   expect(windows[0].nextElementSibling?.nextElementSibling).toHaveTextContent(

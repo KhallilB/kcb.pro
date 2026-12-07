@@ -61,35 +61,41 @@ test('native controls remain available when autoplay is blocked', () => {
   expect(screen.getByLabelText(video.alt)).toHaveAttribute('controls')
 })
 
-test('Look shows each shot and caption, wraps in both directions, and marks the current dot', () => {
+test('Look lets visitors pick a thumbnail, step with arrows, and open the current original', () => {
   const { container } = render(<Look shots={kbui.shots} />)
-  const figures = [...container.querySelectorAll('figure')]
-  const dots = [...container.querySelectorAll('[data-part="dots"] > *')]
-  expect(dots).toHaveLength(kbui.shots.length)
-  figures.forEach((figure, index) => {
-    expect(within(figure).getByAltText(kbui.shots[index].alt)).toHaveAttribute(
-      'loading',
-      'lazy'
-    )
+  const picks = screen.getAllByRole('button', { name: /Show screenshot/ })
+  expect(picks).toHaveLength(3)
+  const check = (i: number) => {
+    const figure = container.querySelector('figure[data-current="true"]')!
+    expect(
+      within(figure as HTMLElement).getByAltText(kbui.shots[i].alt)
+    ).toHaveAttribute('src', kbui.shots[i].src)
     expect(figure.querySelector('figcaption')).toHaveTextContent(
-      kbui.shots[index].caption!
+      kbui.shots[i].caption!
     )
-  })
-  const expectShot = (index: number) => {
     expect(
-      figures.filter((figure) => figure.dataset.current === 'true')
-    ).toEqual([figures[index]])
+      within(figure as HTMLElement).getByRole('link', { name: /Full size/ })
+    ).toHaveAttribute('href', kbui.shots[i].src)
     expect(
-      dots.filter((dot) => dot.getAttribute('aria-current') === 'true')
-    ).toEqual([dots[index]])
+      picks.filter((p) => p.getAttribute('aria-current') === 'true')
+    ).toEqual([picks[i]])
   }
-  expectShot(0)
+  check(0)
+  fireEvent.click(picks[2])
+  check(2)
+  fireEvent.click(screen.getByRole('button', { name: 'Next shot' }))
+  check(0)
   fireEvent.click(screen.getByRole('button', { name: 'Previous shot' }))
-  expectShot(kbui.shots.length - 1)
-  fireEvent.click(screen.getByRole('button', { name: 'Next shot' }))
-  expectShot(0)
-  fireEvent.click(screen.getByRole('button', { name: 'Next shot' }))
-  expectShot(1)
+  check(2)
+})
+
+test('a single screenshot has a full-size link and no paging controls', () => {
+  render(<Look shots={[kbui.shots[0]]} />)
+  expect(screen.getByRole('link', { name: /Full size/ })).toHaveAttribute(
+    'href',
+    kbui.shots[0].src
+  )
+  expect(screen.queryByRole('button')).toBeNull()
 })
 
 test('Read presents the project lead, ordered brief, and credit', () => {

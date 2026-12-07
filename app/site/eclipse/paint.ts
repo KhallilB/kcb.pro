@@ -232,13 +232,12 @@ function paintWindow(
   const slot = l.slots[i]
   const current = i === selected.field ? selected.current : 0
   const layer = layers[current]
-  const player =
-    i === selected.field && layer?.dataset.layer === 'watch'
-      ? layer.querySelector('video')
-      : null
+  const aspect = i === selected.field && Number(layer?.dataset.aspect)
   const below = sizes.below?.[i] ?? 0
-  const theater = player
-    ? theaterLayout(l, view, slot, below, player.width / player.height)
+  // Keep room for the caption and thumbnail controls beneath the image.
+  const controls = layer?.dataset.layer === 'look' ? 112 : 0
+  const theater = aspect
+    ? theaterLayout(l, view, slot, below, aspect, controls)
     : null
   style(stage, 'left', `${theater?.x ?? slot.stageX}px`)
   style(stage, 'top', `${theater?.y ?? slot.stageY}px`)

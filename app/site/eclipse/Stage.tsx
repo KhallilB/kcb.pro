@@ -40,8 +40,20 @@ export function Stage({
       <div data-part="window">
         {field.phases.map((id) => {
           const active = open && id === phase
+          const media =
+            id === 'watch'
+              ? field.video
+              : id === 'look'
+                ? field.shots[0]
+                : undefined
           return (
-            <div key={id} data-layer={id} inert={!active} aria-hidden={!active}>
+            <div
+              key={id}
+              data-layer={id}
+              data-aspect={media && media.width / media.height}
+              inert={!active}
+              aria-hidden={!active}
+            >
               {id === 'try' && <Demo id={field.demo} mark={field.mark} />}
               {id === 'watch' && field.video && (
                 <Watch

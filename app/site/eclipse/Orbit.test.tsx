@@ -16,14 +16,17 @@ test('Waveboard links to each available view and marks Watch current', () => {
   ).getAllByRole('link')
   expect(links.map((link) => link.getAttribute('aria-label'))).toEqual([
     'Watch',
+    'Look',
     'Read',
   ])
   expect(links.map((link) => link.getAttribute('href'))).toEqual([
     '/work/waveboard',
+    '/work/waveboard/look',
     '/work/waveboard/read',
   ])
   expect(links.map((link) => link.getAttribute('aria-current'))).toEqual([
     'page',
+    null,
     null,
   ])
 })
@@ -51,11 +54,11 @@ test('keyboard focus and pointing light the named moon', () => {
   })
   const read = screen.getByRole('link', { name: 'Read' })
   fireEvent.pointerEnter(read)
-  expect(onPoint).toHaveBeenLastCalledWith(1)
+  expect(onPoint).toHaveBeenLastCalledWith(2)
   fireEvent.pointerLeave(read)
   expect(onPoint).toHaveBeenLastCalledWith(null)
   fireEvent.focus(read)
-  expect(onPoint).toHaveBeenLastCalledWith(1)
+  expect(onPoint).toHaveBeenLastCalledWith(2)
   fireEvent.blur(read)
   expect(onPoint).toHaveBeenLastCalledWith(null)
 })

@@ -77,7 +77,8 @@ export function theaterLayout(
   view: Viewport,
   slot: Slot,
   below: number,
-  aspect: number
+  aspect: number,
+  controlsHeight = 0
 ) {
   const inset = l.tall ? 8 : 24
   let left = inset
@@ -97,13 +98,13 @@ export function theaterLayout(
   }
   const width = Math.max(
     1,
-    Math.min(right - left, (bottom - top - below) * aspect)
+    Math.min(right - left, (bottom - top - below - controlsHeight) * aspect)
   )
   return {
     x: (left + right) / 2,
     y: (top + bottom) / 2,
-    width,
-    height: width / aspect,
+    width: controlsHeight && l.tall ? right - left : width,
+    height: width / aspect + controlsHeight,
   }
 }
 

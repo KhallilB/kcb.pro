@@ -3,6 +3,7 @@ import type { Media } from '@app/portfolio/domain/types'
 
 export function Look({ shots }: { shots: Media[] }) {
   const [current, setCurrent] = useState(0)
+  const multiple = shots.length > 1
   function step(by: number) {
     setCurrent((index) => (index + by + shots.length) % shots.length)
   }
@@ -17,30 +18,53 @@ export function Look({ shots }: { shots: Media[] }) {
             height={shot.height}
             loading="lazy"
           />
-          {shot.caption && <figcaption>{shot.caption}</figcaption>}
+          <figcaption>
+            <span>{shot.caption}</span>
+            <a
+              href={shot.src}
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Full size (opens in a new tab)"
+            >
+              Full size ↗
+            </a>
+          </figcaption>
         </figure>
       ))}
-      {shots.length > 1 && (
-        <>
+      {multiple && (
+        <div
+          data-part="filmstrip"
+          role="group"
+          aria-label="Choose a screenshot"
+        >
           <button
             type="button"
             aria-label="Previous shot"
-            data-step="previous"
             onClick={() => step(-1)}
-          />
-          <button
-            type="button"
-            aria-label="Next shot"
-            data-step="next"
-            onClick={() => step(1)}
-          />
-        </>
+          >
+            ‹
+          </button>
+          <div data-part="thumbnails">
+            {shots.map((shot, i) => (
+              <button
+                key={shot.src}
+                type="button"
+                aria-label={`Show screenshot ${i + 1} of ${shots.length}. ${shot.caption ?? shot.alt}`}
+                aria-current={i === current || undefined}
+                onClick={() => setCurrent(i)}
+              >
+                <img src={shot.src} loading="lazy" alt="" />
+              </button>
+            ))}
+          </div>
+          <button type="button" aria-label="Next shot" onClick={() => step(1)}>
+            ›
+          </button>
+          <span role="status">
+            {current + 1} / {shots.length}
+          </span>
+        </div>
       )}
-      <div data-part="dots" aria-hidden="true">
-        {shots.map((shot, index) => (
-          <i key={shot.src} aria-current={index === current || undefined} />
-        ))}
-      </div>
     </div>
   )
 }

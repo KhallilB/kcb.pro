@@ -307,80 +307,102 @@ input {
   height: 100%;
   object-fit: contain;
 }
-[data-layer='watch']:not(:only-child) {
+:is([data-layer='watch'], [data-layer='look']):not(:only-child) {
   border-radius: clamp(8px, 1.25cqw, 16px);
 }
+[data-phase='look'] {
+  display: flex;
+  flex-direction: column;
+}
 [data-phase='look'] figure {
-  position: absolute;
-  inset: 0;
+  flex: 1;
+  min-height: 0;
   margin: 0;
-  visibility: hidden;
-  opacity: 0;
-  transition:
-    opacity 0.3s ease,
-    visibility 0s 0.3s;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
 }
-[data-phase='look'] figure[data-current='true'] {
-  opacity: 1;
-  visibility: inherit;
-  transition-delay: 0s;
+[data-phase='look'] figure[data-current='false'] {
+  display: none;
 }
-[data-phase='look'] img {
-  display: block;
+[data-phase='look'] figure > img {
   width: 100%;
-  height: calc(100% - 44px);
+  height: 100%;
   object-fit: contain;
 }
-[data-phase='look'] figcaption {
+[data-phase='look'] figcaption,
+[data-part='filmstrip'] {
   display: flex;
   align-items: center;
+  gap: 12px;
+  padding-inline: clamp(10px, 2cqw, 22px);
+  font-size: 14px;
+  line-height: 1.35;
+}
+[data-phase='look'] figcaption {
+  padding-block: 6px;
+  justify-content: space-between;
+}
+[data-phase='look'] figcaption a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  white-space: nowrap;
+  text-underline-offset: 3px;
+}
+[data-part='filmstrip'] {
+  border-top: 1px solid #ffffff30;
+  padding-block: 4px;
+}
+[data-part='filmstrip'] button {
+  min-width: 44px;
   height: 44px;
-  padding: 0 72px 0 16px;
-  font-size: 13.5px;
-  line-height: 1.25;
-  color: color-mix(in srgb, var(--bone) 86%, transparent);
-}
-@container (max-width: 360px) {
-  [data-phase='look'] figcaption {
-    padding-inline: 10px 58px;
-    font-size: 12px;
-    line-height: 1.15;
-  }
-}
-[data-step] {
-  position: absolute;
-  top: 0;
-  bottom: 44px;
-  width: 50%;
-  background: none;
-  border: 0;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
   outline-offset: -3px;
 }
-[data-step='previous'] {
-  left: 0;
-  cursor: w-resize;
+[data-part='filmstrip'] > button {
+  font-size: 28px;
 }
-[data-step='next'] {
-  right: 0;
-  cursor: e-resize;
+[data-part='filmstrip'] button:hover {
+  background: #ffffff18;
 }
-[data-part='dots'] {
-  position: absolute;
-  right: 16px;
-  bottom: 0;
+[data-part='thumbnails'] {
   display: flex;
-  align-items: center;
-  gap: 7px;
-  height: 44px;
+  gap: 4px;
+  overflow-x: auto;
+  min-width: 0;
 }
-[data-part='dots'] i {
-  width: 7px;
-  height: 7px;
-  border: 1.5px solid var(--bone);
-  border-radius: 50%;
+[data-part='thumbnails'] button {
+  flex: none;
+  width: clamp(44px, 6cqw, 74px);
+  padding: 3px;
 }
-[data-part='dots'] [aria-current] {
-  background: var(--bone);
+[data-part='thumbnails'] [aria-current] {
+  border: 2px solid var(--bone);
+}
+[data-part='thumbnails'] img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 2px;
+  object-fit: contain;
+}
+[data-part='filmstrip'] [role='status'] {
+  margin-left: auto;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+@container (max-width: 420px) {
+  [data-part='filmstrip'] {
+    gap: 3px;
+  }
+  [data-phase='look'] figcaption {
+    font-size: 13px;
+  }
 }
 [data-phase='read'] {
   overflow-y: auto;
@@ -456,11 +478,6 @@ input {
 }
 [data-part='root']:not([data-live]) [data-part='orbit'] {
   display: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  [data-phase='look'] figure {
-    transition: none;
-  }
 }
 
 [data-stage] h2 {
@@ -593,7 +610,9 @@ html:not([data-js])
   clip-path: none;
 }
 html:not([data-js])
-  [data-stage]:not([inert]):has([data-layer='watch']:not([inert])) {
+  [data-stage]:not([inert]):has(
+    :is([data-layer='watch'], [data-layer='look']):not([inert])
+  ) {
   --stage-max: 76rem;
 }
 html:not([data-js])
@@ -607,7 +626,7 @@ html:not([data-js]) [data-phase='watch'] video {
   height: auto;
 }
 html:not([data-js]) [data-layer][inert],
-html:not([data-js]) [data-phase='look'] :is([data-step], [data-part='dots']) {
+html:not([data-js]) [data-part='filmstrip'] {
   display: none;
 }
 html:not([data-js])
@@ -616,6 +635,9 @@ html:not([data-js]) [data-phase='look'] figure {
   position: static;
   visibility: inherit;
   opacity: 1;
+}
+html:not([data-js]) [data-phase='look'] figure {
+  display: block;
 }
 html:not([data-js]) [data-phase='look'] img {
   height: auto;

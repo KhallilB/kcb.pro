@@ -336,7 +336,7 @@ test.each(['waveboard', 'kbui'])(
     expect(stops[0]).toBe(back)
     const moons = Array.from(r.container.querySelectorAll('[data-moon]'))
     expect(moons.map((a) => a.getAttribute('data-moon'))).toEqual(
-      slug === 'waveboard' ? ['watch', 'read'] : ['try', 'look', 'read']
+      slug === 'waveboard' ? ['watch', 'look', 'read'] : ['try', 'look', 'read']
     )
     expect(stops.slice(1, 1 + moons.length)).toEqual(moons)
     expect(stage.contains(stops[1 + moons.length])).toBe(true)

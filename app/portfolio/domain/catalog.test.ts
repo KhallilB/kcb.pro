@@ -60,6 +60,7 @@ describe('catalog', () => {
     expect(sitePaths(content)).toEqual([
       '/',
       '/work/waveboard',
+      '/work/waveboard/look',
       '/work/waveboard/read',
       '/work/kbui',
       '/work/kbui/look',

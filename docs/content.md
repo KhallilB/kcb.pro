@@ -35,7 +35,7 @@ The project window opens on the first view its content supports. When two or mor
 | --- | --- |
 | Try | Choose a live demo in `field.demo`. If the project has no other view, `none` shows its mark. |
 | Watch | Add one `video` to `media`. Give it a WebM `src`, a `poster`, descriptive `alt`, and the video's width and height. You can also supply an `mp4` source. |
-| Look | Add `image` entries to `media` in display order. Give each a descriptive `alt` and a short `caption` for the strip below the shot. |
+| Look | Add `image` entries to `media` in display order. Give each a descriptive `alt` and a short `caption` beneath the image. Visitors can choose thumbnails or open a screenshot at full size. |
 | Read | Add at least one section to `brief`. The write-up opens with `about` and ends with the project's role and stack. |
 
 The views follow the order above. The first uses `/work/<slug>`. The others add their phase name, as in `/work/waveboard/read`. Waveboard opens on its recorded walkthrough. Watch plays muted in a larger window and pauses when you leave. With reduced motion, you start playback yourself. Studies keep their existing demo.

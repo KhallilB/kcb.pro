@@ -290,6 +290,8 @@ test('the moons replace the phase and Back leaves the project', async ({
   await page.keyboard.press('Tab')
   await expect(views.getByRole('link', { name: 'Watch' })).toBeFocused()
   await page.keyboard.press('Tab')
+  await expect(views.getByRole('link', { name: 'Look' })).toBeFocused()
+  await page.keyboard.press('Tab')
   const read = views.getByRole('link', { name: 'Read' })
   await expect(read).toBeFocused()
   await page.keyboard.press('Enter')
@@ -364,10 +366,51 @@ test('a phase a project lacks and the default phase suffix are 404', async ({
   }
 })
 
+test('Watch opens its screenshot theater and resumes from Look', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/work/waveboard')
+  await expect(page.locator('video')).toHaveJSProperty('paused', false)
+  await page
+    .getByRole('link', { name: 'Look', exact: true })
+    .click({ timeout: 3000 })
+  await expect(page).toHaveURL(/\/work\/waveboard\/look$/)
+  await expect(page.locator('video')).toHaveJSProperty('paused', true)
+  const stage = page.getByRole('region', { name: 'Waveboard', exact: true })
+  const picks = stage.getByRole('button', { name: /Show screenshot/ })
+  await expect(picks).toHaveCount(3)
+  await picks.nth(1).press('Enter')
+  const shot = stage.locator('figure[data-current="true"]')
+  await expect(shot.getByRole('img')).toHaveAttribute(
+    'src',
+    '/media/waveboard-review-workbench.png'
+  )
+  await expect(shot.getByRole('link', { name: /Full size/ })).toHaveAttribute(
+    'href',
+    '/media/waveboard-review-workbench.png'
+  )
+  expect((await stage.boundingBox())!.width).toBeGreaterThan(900)
+  await page.getByRole('link', { name: 'Watch', exact: true }).click()
+  await expect(page.locator('video')).toHaveJSProperty('paused', false)
+})
+
+test('all three thumbnails fit at 320px without scrolling the strip', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('/work/kbui/look')
+  const strip = page
+    .getByRole('group', { name: 'Choose a screenshot' })
+    .locator('[data-part="thumbnails"]')
+  await expect(strip).toBeVisible()
+  expect(await strip.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+})
+
 test('kbui shots step and wrap', async ({ page }) => {
   await page.goto('/work/kbui/look')
   const image = page
-    .locator('[data-phase="look"] figure[data-current="true"]')
+    .locator('[data-stage="kbui"] figure[data-current="true"]')
     .getByRole('img')
   await expect(image).toHaveAttribute('src', '/media/kbui-overview.webp')
   await page.getByRole('button', { name: 'Previous shot' }).click()
