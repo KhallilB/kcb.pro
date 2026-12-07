@@ -1,0 +1,67 @@
+import { render, screen, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
+import { expect, test } from 'vitest'
+import { fieldsFor } from '@app/eclipse/fields'
+import { content } from '@app/portfolio/content'
+import { Stage } from './Stage'
+import { BackButton } from './BackButton'
+
+const [wave, kbui] = fieldsFor(content, 'work')
+
+test('a stage shows the demo window, name, one line and project links', () => {
+  render(
+    <MemoryRouter>
+      <Stage field={kbui} open />
+    </MemoryRouter>
+  )
+  const stage = screen.getByRole('region', { name: 'kbui' })
+  expect(
+    within(stage).getByText(
+      'Shared buttons, forms, and dialogs for my projects.'
+    )
+  ).toBeVisible()
+  expect(
+    within(stage)
+      .getAllByRole('link')
+      .map((a) => a.textContent)
+  ).toEqual(['Components', 'Package', 'Source'])
+  expect(stage.querySelector('[data-part="window"]')).toBeInTheDocument()
+  expect(stage.querySelector('h2 [data-icon] circle')).toHaveAttribute(
+    'cx',
+    '390'
+  )
+})
+
+test('a closed stage is inert and hidden from assistive technology', () => {
+  const { container } = render(
+    <MemoryRouter>
+      <Stage field={wave} open={false} />
+    </MemoryRouter>
+  )
+  expect(container.querySelector('[data-stage="waveboard"]')).toHaveAttribute(
+    'inert'
+  )
+  expect(screen.queryByRole('region', { name: wave.name })).toBeNull()
+})
+
+test('Back links to the side home and is removed from tab order when inactive', () => {
+  const { rerender, container } = render(
+    <MemoryRouter>
+      <BackButton to="/studies" />
+    </MemoryRouter>
+  )
+  expect(screen.getByRole('link', { name: 'Back to home' })).toHaveAttribute(
+    'href',
+    '/studies'
+  )
+  rerender(
+    <MemoryRouter>
+      <BackButton to="/" active={false} />
+    </MemoryRouter>
+  )
+  expect(screen.queryByRole('link')).toBeNull()
+  expect(container.querySelector('[data-part="back"]')).toHaveAttribute(
+    'tabindex',
+    '-1'
+  )
+})

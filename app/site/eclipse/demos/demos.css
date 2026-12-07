@@ -1,0 +1,222 @@
+.eclipse-demo {
+  --paper: #f4f0e8;
+  --pen: #111114;
+  --line: color-mix(in srgb, var(--pen) 34%, var(--paper));
+  --demo-accent: var(--accent, #1f2dcb);
+  background: var(--paper);
+  color: var(--pen);
+  container-type: inline-size;
+  font:
+    550 1rem/1.2 'Inter Variable',
+    Inter,
+    system-ui,
+    sans-serif;
+}
+.demo-mark {
+  display: grid;
+  place-items: center;
+}
+.demo-mark svg {
+  width: 42%;
+}
+
+.demo-board {
+  display: grid;
+  align-content: center;
+}
+.demo-waves {
+  padding: 2cqw 4cqw;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3cqw;
+}
+.demo-wave {
+  display: grid;
+  align-content: start;
+  gap: 1.4cqw;
+}
+.demo-wave h3 {
+  margin: 0 0 0.6cqw;
+  font-size: clamp(0.7rem, 2.6cqw, 1.05rem);
+  font-weight: 550;
+}
+.demo-wave button,
+.demo-board-foot button {
+  min-height: 44px;
+  padding: 0 max(3px, 1.5cqw);
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.demo-wave button {
+  display: flex;
+  align-items: center;
+  gap: 1.2cqw;
+  font-size: clamp(0.73rem, 3cqw, 1.2rem);
+  text-align: start;
+}
+.demo-wave button[data-state='blocked'] {
+  border-style: dashed;
+}
+.demo-wave button[data-holding],
+.demo-wave button:focus-visible {
+  outline: 2px solid var(--demo-accent);
+  outline-offset: 1px;
+}
+.task-dot {
+  width: clamp(8px, 2cqw, 13px);
+  height: clamp(8px, 2cqw, 13px);
+  border-radius: 100%;
+  border: 1px solid currentColor;
+  display: grid;
+  place-content: center;
+}
+[data-state='ready'] .task-dot {
+  background: var(--demo-accent);
+  border-color: var(--demo-accent);
+}
+[data-state='done'] .task-dot {
+  border: 0;
+}
+.demo-board-foot {
+  min-height: 46px;
+  margin: 1.8cqw 4cqw 0;
+  padding-top: 1cqw;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 2cqw;
+  font-size: clamp(0.73rem, 2.3cqw, 1rem);
+}
+.demo-count {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.demo-board-foot [role='status'] {
+  flex: 1;
+}
+.demo-board-foot button {
+  min-width: 44px;
+  border: 0;
+  text-decoration: underline;
+}
+
+.demo-kbui {
+  display: grid;
+  place-items: center;
+  --kb-color-fg: var(--pen);
+  --kb-color-ring: var(--pen);
+  --kb-color-accent: var(--demo-accent);
+  --kb-input-height-md: 44px;
+  --kb-button-touch-min: 44px;
+  --kb-switch-width: 44px;
+  --kb-switch-height: 26px;
+  --kb-switch-inset: 3px;
+  --kb-switch-radius: var(--demo-radius);
+  --kb-switch-track-border: var(--pen);
+  --kb-switch-track-background: var(--paper);
+  --kb-switch-thumb-background: var(--pen);
+  --kb-switch-thumb-border: transparent;
+  --kb-numberfield-radius: var(--demo-radius);
+  --kb-numberfield-border: var(--line);
+  --kb-numberfield-border-width: 1px;
+  --kb-numberfield-step-width: 44px;
+  --kb-numberfield-height-md: 46px;
+  --kb-numberfield-color: var(--pen);
+  --kb-numberfield-background: var(--paper);
+}
+.demo-kbui[data-theme='dark'] {
+  --paper: #202024;
+  --pen: #f4f0e8;
+  color-scheme: dark;
+}
+.demo-settings {
+  width: 86%;
+  padding-inline: 3cqw;
+  border: 1px solid var(--line);
+  border-radius: var(--demo-radius);
+  border-top: 3px solid var(--demo-accent);
+  font-size: clamp(0.88rem, 3cqw, 1.15rem);
+}
+.demo-settings > * + * {
+  border-top: 1px solid var(--line);
+}
+.demo-settings :is(.kb-switch-field, .kb-radiogroup, .kb-numberfield) {
+  min-height: max(46px, 9cqw);
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+.demo-settings .kb-switch-field {
+  flex-direction: row-reverse;
+}
+.demo-settings .kb-switch-control:checked + .kb-switch-track {
+  background: var(--demo-accent);
+}
+.demo-settings .kb-switch-control:checked + .kb-switch-track .kb-switch-thumb {
+  background: #fff;
+}
+.demo-settings .kb-radiogroup-options {
+  display: flex;
+  flex-direction: row;
+  gap: 2px;
+}
+.demo-settings .kb-radiogroup-item {
+  padding: 0;
+}
+.demo-settings .kb-radiogroup-control {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  border-radius: var(--demo-radius);
+}
+.demo-settings .kb-radiogroup-control::after {
+  content: '';
+  width: 19px;
+  height: 19px;
+  border-radius: var(--demo-radius);
+  background: var(--swatch);
+}
+.demo-settings .kb-radiogroup-control[data-checked]::after {
+  outline: 2px solid var(--pen);
+  outline-offset: 3px;
+}
+.demo-settings .kb-radiogroup-control:focus-visible {
+  outline: 2px dashed var(--pen);
+}
+.demo-settings .kb-radiogroup-indicator,
+.demo-settings .kb-radiogroup-content {
+  display: none;
+}
+.demo-settings .kb-numberfield-editor {
+  width: 136px;
+}
+.demo-settings .kb-numberfield-input {
+  font: inherit;
+}
+.demo-settings .kb-numberfield-group :focus-visible {
+  outline-offset: -3px;
+}
+@container (max-width: 320px) {
+  .demo-waves {
+    padding: 1cqw 2.5cqw;
+    gap: 2cqw;
+  }
+  .demo-wave {
+    gap: 2px;
+  }
+  .demo-wave h3 {
+    margin: 0;
+  }
+  .demo-board-foot {
+    margin-top: 1cqw;
+  }
+  .demo-settings {
+    width: 94%;
+  }
+}
