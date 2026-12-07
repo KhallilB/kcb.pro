@@ -64,6 +64,19 @@ test('four links, named for assistive technology, drawn as icons', () => {
       ?.getAttribute('d')
   ).toBe(rimArc(0.86, m.c0, m.c1))
 })
+test('each prerendered moon has a nonzero arc for its round hit stroke', () => {
+  const { container } = render(
+    <MemoryRouter>
+      <Disc {...p} sides={['work']} />
+    </MemoryRouter>
+  )
+  for (const path of container.querySelectorAll('[data-part="hit"]')) {
+    const arc = path.getAttribute('d')!
+    const start = arc.slice(1, arc.indexOf('A'))
+    const end = arc.slice(arc.lastIndexOf(' ') + 1)
+    expect(start).not.toBe(end)
+  }
+})
 test('pointing at or focusing a link lights it; blur clears', () => {
   const onLight = vi.fn()
   render(

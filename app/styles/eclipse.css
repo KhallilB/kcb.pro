@@ -198,6 +198,28 @@ input {
   display: block;
   overflow: visible;
 }
+[data-part='root']:not([data-live]) [data-part='rim'] svg {
+  /* Keep adjacent 44px targets apart while anchoring the row to the disc. */
+  --static-rim-size: max(var(--r), 248px);
+  position: absolute;
+  left: 50%;
+  bottom: calc(0.14 * (var(--r) - var(--static-rim-size)));
+  width: calc(2 * var(--static-rim-size));
+  height: calc(2 * var(--static-rim-size));
+  transform: translateX(-50%);
+}
+[data-part='root']:not([data-live]) [data-part='hit'] {
+  stroke-width: max(44px, calc(0.175 * var(--r)));
+  vector-effect: non-scaling-stroke;
+}
+[data-part='root']:not([data-live]) [data-link]:focus-visible {
+  color: var(--ink);
+}
+[data-part='root']:not([data-live])
+  [data-link]:focus-visible
+  [data-part='core'] {
+  stroke: var(--bone);
+}
 [data-link] {
   outline: none;
   color: var(--bone);

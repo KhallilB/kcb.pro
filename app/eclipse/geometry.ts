@@ -145,9 +145,10 @@ export function rimPoint(rim: number, x: number): [number, number] {
 }
 
 export function rimArc(rim: number, from: number, to: number): string {
+  const precision = rim < 1 ? 4 : 2
   const point = (x: number) =>
     rimPoint(rim, x)
-      .map((n) => n.toFixed(2))
+      .map((n) => n.toFixed(precision))
       .join(',')
   const radius = rim.toFixed(2)
   return `M${point(from)}A${radius},${radius} 0 0 0 ${point(to)}`
