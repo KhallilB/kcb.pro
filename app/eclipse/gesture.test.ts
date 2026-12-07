@@ -48,13 +48,13 @@ describe('gesture recognizer', () => {
 
   it('commits past 0.35 when slow', () => {
     const g = startGesture(spec(), at(0, 0, 0))
-    const t = drag(g, 40, 2000)
+    const t = drag(g, 40, 400)
     expect(g.release(t)).toMatchObject({ kind: 'released', commit: true })
   })
 
   it('cancels under 0.35 when slow', () => {
     const g = startGesture(spec(), at(0, 0, 0))
-    const t = drag(g, 30, 2000)
+    const t = drag(g, 30, 400)
     expect(g.release(t)).toMatchObject({ kind: 'released', commit: false })
   })
 
@@ -65,7 +65,7 @@ describe('gesture recognizer', () => {
     for (let i = 1; i <= 5; i++) g.move(at(0, 12 + 4 * i, 200 + 8 * i))
     const r = g.release(240)
     expect(r).toMatchObject({ kind: 'released', commit: true })
-    if (r.kind === 'released') expect(r.velocity).toBeGreaterThan(0.5)
+    if (r.kind === 'released') expect(r.velocity).toBeGreaterThan(1.5)
   })
 
   it('a backward flick cancels however far', () => {
@@ -94,7 +94,7 @@ describe('gesture recognizer', () => {
 
   it('stays released after release', () => {
     const g = startGesture(spec(), at(0, 0, 0))
-    const t = drag(g, 40, 2000)
+    const t = drag(g, 40, 400)
     const r = g.release(t)
     expect(g.move(at(0, 90, t + 8))).toEqual(r)
   })

@@ -24,7 +24,8 @@ export interface Gesture {
 export const DEFAULT_SLOP = 10
 const LOCK_RATIO = 1.2
 const WINDOW_MS = 100
-const COMMIT_VELOCITY = 0.5
+const COMMIT_VELOCITY = 1.5
+const CANCEL_VELOCITY = -0.5
 const COMMIT_DISTANCE = 0.35
 
 export function startGesture(spec: GestureSpec, first: Sample): Gesture {
@@ -82,7 +83,7 @@ export function startGesture(spec: GestureSpec, first: Sample): Gesture {
       const v = velocity(t)
       const commit =
         v > COMMIT_VELOCITY ||
-        (v >= -COMMIT_VELOCITY && progress > COMMIT_DISTANCE)
+        (v >= CANCEL_VELOCITY && progress > COMMIT_DISTANCE)
       return (state = { kind: 'released', commit, velocity: v })
     },
   }

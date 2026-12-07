@@ -145,7 +145,7 @@ type GestureState =
 - **Axis lock:** the axis whose movement is at least 1.2 times the other's wins. The axis never changes after that. If the winning axis is not the gesture's axis, the state is `rejected` and the surface stops preventing default.
 - **Progress:** movement along the axis, times `direction`, divided by `travel`, clamped to `[0, 1]`. There is no rubber-banding. **My call:** `about` and `wipe` are clamped in `frame.ts`, and there is no neighbouring phase to show past the ends, so overshoot would have nothing to draw.
 - **Velocity:** a least-squares fit over the last 100 ms of samples, in progress per second.
-- **Decision on release:** commit if velocity is greater than 0.5. A flick in the other direction (velocity less than −0.5) cancels, however far the finger went. Otherwise commit if progress is greater than 0.35.
+- **Decision on release:** commit if velocity is greater than 1.5. A flick in the other direction (velocity less than −0.5) cancels, however far the finger went. Otherwise commit if progress is greater than 0.35.
 
 ### The motion loop's scrub input
 
