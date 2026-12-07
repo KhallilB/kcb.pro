@@ -12,8 +12,7 @@ import { Orbit } from './Orbit'
 import { Stage } from './Stage'
 import { BackButton } from './BackButton'
 
-function homeDom() {
-  const fields = fieldsFor(content, 'work')
+function homeDom(fields = fieldsFor(content, 'work')) {
   return render(
     h(
       MemoryRouter,
@@ -289,4 +288,12 @@ test('on a phone Read grows into the room above the moons', () => {
   expect(
     parseFloat(q(root, '[data-part="window"]').style.height)
   ).toBeGreaterThan(layoutPhone.stageW * 0.625)
+})
+
+test('a Try-only window keeps its native aspect ratio at fractional pixel widths', () => {
+  const fields = fieldsFor(content, 'work')
+  fields[0] = { ...fields[0], phases: ['try'] }
+  const root = homeDom(fields)
+  paint(root, view, l, ids, opened, sizes, onTry)
+  expect(q(root, '[data-part="window"]').style.height).toBe('')
 })

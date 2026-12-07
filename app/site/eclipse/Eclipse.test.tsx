@@ -334,7 +334,12 @@ test.each(['waveboard', 'kbui'])(
     )
     expect(document.activeElement).toBe(back)
     expect(stops[0]).toBe(back)
-    expect(stage.contains(stops[1])).toBe(true)
+    const moons = Array.from(r.container.querySelectorAll('[data-moon]'))
+    expect(moons.map((a) => a.getAttribute('data-moon'))).toEqual(
+      slug === 'waveboard' ? ['try', 'watch', 'read'] : ['try', 'look', 'read']
+    )
+    expect(stops.slice(1, 1 + moons.length)).toEqual(moons)
+    expect(stage.contains(stops[1 + moons.length])).toBe(true)
   }
 )
 
@@ -357,4 +362,73 @@ test('idle motion stays quiet through focus changes as the stage becomes inert',
   )
   expect(document.activeElement).toBe(screen.getByLabelText('Open Waveboard'))
   expect(lit(r.container)).toEqual([])
+})
+
+test('a direct Watch address selects the layer and current moon', () => {
+  const { container } = renderAt('/work/waveboard/watch')
+  const nav = screen.getByRole('navigation', { name: 'Waveboard views' })
+  expect(within(nav).getByRole('link', { name: 'Watch' })).toHaveAttribute(
+    'aria-current',
+    'page'
+  )
+  const stage = container.querySelector('[data-stage="waveboard"]')!
+  expect(stage.querySelector('[data-layer="watch"]')).not.toHaveAttribute(
+    'inert'
+  )
+  expect(stage.querySelector('[data-layer="try"]')).toHaveAttribute('inert')
+})
+
+test('a phase replaces the project history entry and preserves moon focus', () => {
+  const r = renderAt('/')
+  fireEvent.click(screen.getByLabelText('Open Waveboard'))
+  settle()
+  const watch = screen.getByRole('link', { name: 'Watch' })
+  act(() => watch.focus())
+  fireEvent.click(watch)
+  expect(r.location()).toBe('/work/waveboard/watch')
+  expect(watch).toHaveFocus()
+  act(() => {
+    void r.go(-1)
+  })
+  expect(r.location()).toBe('/')
+})
+
+test('activating the current Watch moon toggles playback', () => {
+  const play = vi
+    .spyOn(HTMLMediaElement.prototype, 'play')
+    .mockResolvedValue(undefined)
+  const pause = vi
+    .spyOn(HTMLMediaElement.prototype, 'pause')
+    .mockImplementation(() => {})
+  try {
+    const r = renderAt('/work/waveboard/watch')
+    const video = r.container.querySelector('video')!
+    const watch = screen.getByRole('link', { name: 'Watch' })
+    fireEvent.click(watch)
+    expect(play).toHaveBeenCalledOnce()
+    Object.defineProperty(video, 'paused', { configurable: true, value: false })
+    pause.mockClear()
+    fireEvent.click(watch)
+    expect(pause).toHaveBeenCalledOnce()
+    expect(r.location()).toBe('/work/waveboard/watch')
+  } finally {
+    play.mockRestore()
+    pause.mockRestore()
+  }
+})
+
+test('a Try-only project keeps its demo and direct URL without view navigation', () => {
+  const catalog = withProjectFields(['ultra', 'verm'])
+  const project = catalog.projects[0]
+  project.brief = []
+  project.field = { colour: 'ultra', mark: 'wave', demo: 'waveboard' }
+  const r = renderAt('/work/p0', catalog)
+  expect(screen.queryByRole('navigation', { name: /views$/ })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Tokens, ready' }))
+  expect(
+    screen.getByRole('button', { name: 'Tokens, done' })
+  ).toBeInTheDocument()
+  expect(r.location()).toBe('/work/p0')
+  fireEvent.keyDown(window, { key: 'Escape' })
+  expect(r.location()).toBe('/')
 })

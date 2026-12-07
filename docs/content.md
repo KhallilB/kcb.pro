@@ -6,7 +6,7 @@ Edit `app/portfolio/content/index.ts` to change the name, headline, bio paragrap
 
 1. Add a project in `projects.ts`, using the `Project` type in `app/portfolio/domain/types.ts` and an existing record as a guide. Choose a slug unique across projects and studies. Give it a short summary and the links you want visitors to use.
 2. Keep the project listed and add a `field`. Choose the colours for the **new total** on the Work side from the table below. Give each visible project one of those colours exactly once.
-3. Choose a mark and demo. For a project without a custom demo, use the `ring` mark and `none` demo. Its project window will show the mark.
+3. Choose a mark and demo. For a project without a custom demo, use the `ring` mark and `none` demo. Its project window shows the mark if there’s no other view.
 4. Run `bun run build` and `bun run preview`. Open `/work/<slug>` directly, then go home and open the same field. Update launch-content and route expectations if the public set changed.
 
 For example, to add a third field alongside Waveboard and kbui, use the following field on the new project.
@@ -26,6 +26,19 @@ Field colours set the clockwise order on each side. The source of truth is `ORDE
 | 6 | `ultra`, `gold`, `verm`, `bone`, `green`, `lilac` |
 
 To keep an entry in the catalog without publishing a field, omit `field`. Setting a project’s `listed` to `false` also hides it. The build validates the overall catalog, including hidden entries.
+
+## Give a project more views
+
+The project window opens on the first view its content supports. When two or more views are available, visitors can switch between them with the moons.
+
+| View | What to add in `projects.ts` |
+| --- | --- |
+| Try | Choose a live demo in `field.demo`. If the project has no other view, `none` shows its mark. |
+| Watch | Add one `video` to `media`. Give it a WebM `src`, a `poster`, descriptive `alt`, and the video's width and height. You can also supply an `mp4` source. |
+| Look | Add `image` entries to `media` in display order. Give each a descriptive `alt` and a short `caption` for the strip below the shot. |
+| Read | Add at least one section to `brief`. The write-up opens with `about` and ends with the project's role and stack. |
+
+The views follow the order above. The first uses `/work/<slug>`. The others add their phase name, as in `/work/waveboard/watch`. Studies keep their existing demo.
 
 ## Add a custom mark or demo
 

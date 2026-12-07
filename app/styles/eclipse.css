@@ -267,10 +267,220 @@ input {
   pointer-events: none;
 }
 [data-part='window'] {
+  position: relative;
   aspect-ratio: 8 / 5;
+}
+/* Clip the original Try-only demo surface to preserve its fractional-pixel edges. */
+[data-part='window']:not(:has(> [data-layer='try']:only-child)),
+[data-layer='try']:only-child > .eclipse-demo {
   overflow: hidden;
   clip-path: circle(calc(var(--o, 1) * 76%) at 50% 50%);
 }
+[data-layer] {
+  position: absolute;
+  inset: 0;
+}
+[data-layer][inert] {
+  visibility: hidden;
+}
+[data-part='window']:has([data-layer]:nth-child(2)) {
+  width: 100%;
+  container-type: inline-size;
+}
+[data-layer]:not(:only-child) {
+  overflow: hidden;
+  border-radius: 2.75cqw;
+}
+[data-layer] > .eclipse-demo,
+[data-phase] {
+  width: 100%;
+  height: 100%;
+}
+[data-phase='watch'],
+[data-phase='look'] {
+  background: var(--ink);
+  color: var(--bone);
+}
+[data-phase='watch'] video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+[data-part='play'] {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: clamp(56px, 12%, 84px);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bone);
+  color: var(--ink);
+  cursor: pointer;
+}
+[data-part='play'] svg {
+  width: 40%;
+  height: 40%;
+  margin-left: 7%;
+}
+[data-phase='look'] figure {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.3s ease,
+    visibility 0s 0.3s;
+}
+[data-phase='look'] figure[data-current='true'] {
+  opacity: 1;
+  visibility: inherit;
+  transition-delay: 0s;
+}
+[data-phase='look'] img {
+  display: block;
+  width: 100%;
+  height: calc(100% - 44px);
+  object-fit: contain;
+}
+[data-phase='look'] figcaption {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 72px 0 16px;
+  font-size: 13.5px;
+  line-height: 1.25;
+  color: color-mix(in srgb, var(--bone) 86%, transparent);
+}
+@container (max-width: 360px) {
+  [data-phase='look'] figcaption {
+    padding-inline: 10px 58px;
+    font-size: 12px;
+    line-height: 1.15;
+  }
+}
+[data-step] {
+  position: absolute;
+  top: 0;
+  bottom: 44px;
+  width: 50%;
+  background: none;
+  border: 0;
+  outline-offset: -3px;
+}
+[data-step='previous'] {
+  left: 0;
+  cursor: w-resize;
+}
+[data-step='next'] {
+  right: 0;
+  cursor: e-resize;
+}
+[data-part='dots'] {
+  position: absolute;
+  right: 16px;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 44px;
+}
+[data-part='dots'] i {
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid var(--bone);
+  border-radius: 50%;
+}
+[data-part='dots'] [aria-current] {
+  background: var(--bone);
+}
+[data-phase='read'] {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ink) 30%, transparent) transparent;
+  outline-offset: -3px;
+  background: var(--bone);
+  color: var(--ink);
+}
+[data-phase='read'][data-more]::after {
+  content: '';
+  position: sticky;
+  bottom: 0;
+  display: block;
+  height: 44px;
+  margin-top: -44px;
+  background: linear-gradient(transparent, var(--bone));
+  pointer-events: none;
+}
+[data-part='story'] {
+  max-width: 36em;
+  padding: clamp(18px, 5%, 40px);
+  font-size: clamp(15px, 1.25vw, 17px);
+  line-height: 1.5;
+}
+[data-part='lead'] {
+  font-size: 1.18em;
+  line-height: 1.38;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+[data-part='story'] h3 {
+  margin: 1.4em 0 0;
+  font-size: 1em;
+  font-weight: 650;
+}
+[data-part='story'] :is(h3 + p, p + p) {
+  margin-top: 0.45em;
+}
+[data-part='credit'] {
+  margin-top: 1.6em;
+  padding-top: 0.9em;
+  border-top: 1.5px solid color-mix(in srgb, var(--ink) 16%, transparent);
+  font-size: 0.88em;
+  opacity: 0.76;
+}
+[data-part='orbit'] {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  color: var(--fg);
+}
+[data-part='orbit'] svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+[data-moon] {
+  pointer-events: auto;
+  cursor: pointer;
+  outline: none;
+}
+[data-moon]:focus-visible [data-part='ring'] {
+  stroke-width: 3.5px;
+  stroke-opacity: 1;
+}
+[data-part='phase-name'] {
+  font-size: clamp(15px, calc(0.056 * var(--r)), 19px);
+  font-weight: 650;
+  fill: currentColor;
+}
+[data-part='root']:not([data-live]) [data-part='orbit'] {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-phase='look'] figure {
+    transition: none;
+  }
+}
+
 [data-stage] h2 {
   margin-top: clamp(12px, 3vh, 22px);
   font-size: clamp(26px, 3.2vw, 40px);
@@ -393,6 +603,32 @@ html:not([data-js])
   height: auto;
   max-width: 31em;
 }
+html:not([data-js])
+  [data-part='window']:has(
+    [data-layer]:not([inert]):is([data-layer='look'], [data-layer='read'])
+  ) {
+  aspect-ratio: auto;
+  clip-path: none;
+}
+html:not([data-js]) [data-layer][inert],
+html:not([data-js]) [data-phase='look'] :is([data-step], [data-part='dots']) {
+  display: none;
+}
+html:not([data-js])
+  [data-layer]:not([inert]):is([data-layer='look'], [data-layer='read']),
+html:not([data-js]) [data-phase='look'] figure {
+  position: static;
+  visibility: inherit;
+  opacity: 1;
+}
+html:not([data-js]) [data-phase='look'] img {
+  height: auto;
+}
+html:not([data-js]) [data-phase='look'] figcaption {
+  height: auto;
+  padding: 0.75em 1em;
+}
+
 /* Script on its way: hold the frame the app will paint, not the no-script page. */
 html[data-js] [data-part='root']:not([data-live])[data-place='field'] {
   background: var(--bg);

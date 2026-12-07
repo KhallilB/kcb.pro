@@ -278,3 +278,173 @@ test('Cloudflare is told not to rewrite email links in the app', async ({
   expect(html).toMatch(/<!--email_off-->\s*<div id="root">/)
   expect(html).toMatch(/<\/div>\s*<!--\/email_off-->/)
 })
+
+test('the moons replace the phase and Back leaves the project', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.getByLabel('Open Waveboard').focus()
+  await page.keyboard.press('Enter')
+  const views = page.getByRole('navigation', { name: 'Waveboard views' })
+  await expect(page.getByRole('link', { name: 'Back to home' })).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(views.getByRole('link', { name: 'Try' })).toBeFocused()
+  await page.keyboard.press('Tab')
+  const watch = views.getByRole('link', { name: 'Watch' })
+  await expect(watch).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/\/work\/waveboard\/watch$/)
+  await expect(watch).toBeFocused()
+  await expect(
+    page.getByRole('button', { name: 'Play the Waveboard walkthrough' })
+  ).toBeVisible()
+  await views.getByRole('link', { name: 'Read' }).click()
+  await expect(page.getByRole('heading', { name: 'The problem' })).toBeVisible()
+  await page.goBack()
+  await expect(page).toHaveURL(/\/$/)
+})
+
+test('Watch fetches video only after play and pauses on every exit', async ({
+  page,
+}) => {
+  const requests: string[] = []
+  page.on('request', (request) => {
+    if (/waveboard-walkthrough\.(webm|mp4)/.test(request.url()))
+      requests.push(request.url())
+  })
+  await page.goto('/')
+  await page.getByLabel('Open Waveboard').focus()
+  await page.keyboard.press('Enter')
+  const watch = page.getByRole('link', { name: 'Watch', exact: true })
+  await watch.click()
+  const video = page.locator('[data-stage="waveboard"] video')
+  await expect(
+    page.getByRole('button', { name: 'Play the Waveboard walkthrough' })
+  ).toBeVisible()
+  await expect(video).toHaveJSProperty('readyState', 0)
+  expect(requests).toEqual([])
+  await page
+    .getByRole('button', { name: 'Play the Waveboard walkthrough' })
+    .click()
+  await expect.poll(() => requests.length).toBeGreaterThan(0)
+  await expect(video).toHaveJSProperty('paused', false)
+  await page.getByRole('link', { name: 'Read', exact: true }).click()
+  await expect(video).toHaveJSProperty('paused', true)
+  await watch.click()
+  await watch.click()
+  await expect(video).toHaveJSProperty('paused', false)
+  await page.goBack()
+  await expect(page).toHaveURL(/\/$/)
+  await expect(video).toHaveJSProperty('paused', true)
+  await page.getByLabel('Open Waveboard').focus()
+  await page.keyboard.press('Enter')
+  await watch.click()
+  await watch.click()
+  await expect(video).toHaveJSProperty('paused', false)
+  await page.keyboard.press('Escape')
+  await expect(video).toHaveJSProperty('paused', true)
+})
+
+test('direct Watch loads no video until the current moon starts playback', async ({
+  page,
+}) => {
+  const requests: string[] = []
+  page.on('request', (request) => {
+    if (request.url().includes('/waveboard-walkthrough.'))
+      requests.push(request.url())
+  })
+  await page.goto('/work/waveboard/watch')
+  const video = page.locator('[data-stage="waveboard"] video')
+  const watch = page.getByRole('link', { name: 'Watch', exact: true })
+  await expect(watch).toHaveAttribute('aria-current', 'page')
+  await expect(video).toHaveJSProperty('readyState', 0)
+  expect(requests).toEqual([])
+  await watch.click()
+  await expect.poll(() => requests.length).toBeGreaterThan(0)
+  await expect(video).toHaveJSProperty('paused', false)
+  await watch.click()
+  await expect(video).toHaveJSProperty('paused', true)
+  await expect(page).toHaveURL(/\/work\/waveboard\/watch$/)
+})
+
+test('a phase a project lacks and the default phase suffix are 404', async ({
+  request,
+}) => {
+  for (const path of ['/work/kbui/watch', '/work/waveboard/try']) {
+    expect((await request.get(path)).status()).toBe(404)
+  }
+})
+
+test('kbui shots step and wrap', async ({ page }) => {
+  await page.goto('/work/kbui/look')
+  const image = page
+    .locator('[data-phase="look"] figure[data-current="true"]')
+    .getByRole('img')
+  await expect(image).toHaveAttribute('src', '/media/kbui-overview.webp')
+  await page.getByRole('button', { name: 'Previous shot' }).click()
+  await expect(image).toHaveAttribute('src', '/media/kbui-example.webp')
+  await page.getByRole('button', { name: 'Next shot' }).click()
+  await expect(image).toHaveAttribute('src', '/media/kbui-overview.webp')
+})
+
+for (const size of [
+  { width: 375, height: 812 },
+  { width: 320, height: 568 },
+])
+  test(`Read fits above the moons at ${size.width} × ${size.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/work/waveboard')
+    await page.getByRole('link', { name: 'Read', exact: true }).click()
+    const stage = page.getByRole('region', { name: 'Waveboard', exact: true })
+    const box = (await stage.locator('[data-part="window"]').boundingBox())!
+    expect(box.x + box.width).toBeLessThanOrEqual(size.width)
+    expect(box.height).toBeGreaterThan(box.width * 0.625)
+    const full = (await stage.boundingBox())!
+    expect(full.y).toBeGreaterThanOrEqual(11.9)
+    const moons = await page
+      .locator('[data-moon] [data-part="ring"]')
+      .evaluateAll((rings) =>
+        rings.map((ring) => ring.getBoundingClientRect().top)
+      )
+    expect(Math.min(...moons) - full.y - full.height).toBeGreaterThanOrEqual(
+      17.9
+    )
+    await expect(stage.locator('[data-layer="read"]')).toHaveCSS(
+      'clip-path',
+      'none'
+    )
+  })
+
+test.describe('phase pages without JavaScript', () => {
+  test.use({ javaScriptEnabled: false })
+  test('Watch has native controls and links and Look has all three shots', async ({
+    page,
+  }) => {
+    await page.goto('/work/waveboard/watch')
+    await expect(page.locator('video[controls]')).toBeVisible()
+    await expect(
+      page.getByRole('link', { name: 'Try', exact: true })
+    ).toHaveAttribute('href', '/work/waveboard')
+    await expect(
+      page.getByRole('link', { name: 'Read', exact: true })
+    ).toHaveAttribute('href', '/work/waveboard/read')
+    await page.goto('/work/kbui/look')
+    const images = page.getByRole('img')
+    await expect(images).toHaveCount(3)
+    for (const image of await images.all()) await expect(image).toBeVisible()
+  })
+})
+
+test('Watch holds the field colour before hydration', async ({ page }) => {
+  await page.clock.install()
+  await page.route('**/assets/*.js', (route) => route.abort())
+  await page.goto('/work/waveboard/watch')
+  await expect(page.locator('[data-part="root"]')).toHaveCSS(
+    'background-color',
+    'rgb(31, 45, 203)'
+  )
+  await expect(page.locator('video')).toBeHidden()
+})

@@ -167,11 +167,6 @@ function paintOrbit(
   if (!nav) return
   const visible = f.top !== null && selected.field === f.top
   style(nav, 'opacity', visible ? f.orbitOpacity : 0)
-  style(
-    nav,
-    'visibility',
-    visible && f.open[f.top!] > 0.02 ? 'visible' : 'hidden'
-  )
   if (!visible || f.top === null) return
 
   const moons = nav.querySelectorAll<SVGAElement>('[data-moon]')
@@ -236,7 +231,8 @@ function paintWindow(
   const height =
     l.stageW * 0.625 +
     f.grow[i] * readRoom(l, view, l.slots[i], sizes.below?.[i] ?? 0)
-  style(win, 'height', `${height}px`)
+  const tryOnly = layers.length === 1 && layers[0].dataset.layer === 'try'
+  style(win, 'height', tryOnly ? '' : `${height}px`)
   const current = i === selected.field ? selected.current : 0
   const source = positions?.moons[current]
   let clip = ''

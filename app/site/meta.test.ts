@@ -81,3 +81,7 @@ describe('escapeAttr', () => {
     )
   })
 })
+
+test('a phase shares its project title and description', () => {
+  expect(pageMeta('/work/waveboard/read')).toEqual(pageMeta('/work/waveboard'))
+})
