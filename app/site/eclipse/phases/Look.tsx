@@ -8,6 +8,10 @@ export function Look({ shots }: { shots: Media[] }) {
   // Index a button press is scrolling to; scroll-derived updates wait for it.
   const pending = useRef<number | null>(null)
   const count = shots.length
+  const currentRef = useRef(current)
+  currentRef.current = current
+  const reduced = () =>
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
   function goTo(index: number, wrap = false) {
     setCurrent(index)
@@ -16,7 +20,7 @@ export function Look({ shots }: { shots: Media[] }) {
     pending.current = index
     strip.scrollTo({
       left: index * strip.clientWidth,
-      behavior: wrap ? 'instant' : 'smooth',
+      behavior: wrap || reduced() ? 'instant' : 'smooth',
     })
   }
   function step(by: number) {
@@ -31,6 +35,21 @@ export function Look({ shots }: { shots: Media[] }) {
       pending.current = null
     }
     strip.addEventListener('touchstart', release, { passive: true })
+    // Back in layout after display: contents: scroll to the shot `current` names.
+    let width = strip.clientWidth
+    const resize =
+      typeof ResizeObserver === 'undefined'
+        ? undefined
+        : new ResizeObserver(() => {
+            const was = width
+            width = strip.clientWidth
+            if (!was && width)
+              strip.scrollTo({
+                left: currentRef.current * width,
+                behavior: 'instant',
+              })
+          })
+    resize?.observe(strip)
     let cleanup = () => {}
     if ('onscrollend' in window) {
       const onEnd = () => {
@@ -45,7 +64,7 @@ export function Look({ shots }: { shots: Media[] }) {
       const observer = new IntersectionObserver(
         (entries) => {
           for (const entry of entries) {
-            if (!entry.isIntersecting) continue
+            if (entry.intersectionRatio < 0.6) continue
             const index = figures.indexOf(entry.target)
             if (pending.current !== null && index !== pending.current) continue
             release()
@@ -59,6 +78,7 @@ export function Look({ shots }: { shots: Media[] }) {
     }
     return () => {
       strip.removeEventListener('touchstart', release)
+      resize?.disconnect()
       cleanup()
     }
   }, [count])

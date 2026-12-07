@@ -101,6 +101,33 @@ test('figures sit in one strip and keep their captions', () => {
   )
 })
 
+test('the strip returns to the current shot after it was out of layout', () => {
+  let observed: (() => void) | undefined
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(cb: () => void) {
+        observed = cb
+      }
+      observe() {}
+      disconnect() {}
+    }
+  )
+  const { container } = render(<Look shots={kbui.shots} />)
+  const strip = container.querySelector<HTMLElement>("[data-part='strip']")!
+  const scrollTo = vi.fn()
+  strip.scrollTo = scrollTo
+  fireEvent.click(screen.getAllByRole('button', { name: /Show screenshot/ })[2])
+  Object.defineProperty(strip, 'clientWidth', {
+    value: 300,
+    configurable: true,
+  })
+  observed!()
+  expect(scrollTo).toHaveBeenLastCalledWith({ left: 600, behavior: 'instant' })
+  expect(screen.getByRole('status')).toHaveTextContent('3 / 3')
+  vi.unstubAllGlobals()
+})
+
 test('a single screenshot has a full-size link and no paging controls', () => {
   render(<Look shots={[kbui.shots[0]]} />)
   expect(screen.getByRole('link', { name: /Full size/ })).toHaveAttribute(
