@@ -16,6 +16,7 @@ export function WaveTransfer({ launcher, water, onFinish }: Props) {
     color: string
   } | null>(null)
   const copy = useRef<SVGSVGElement>(null)
+  const strokes = useRef<Animation[]>([])
   const visible = frame !== null
   useLayoutEffect(() => {
     if (!visible) return
@@ -24,12 +25,20 @@ export function WaveTransfer({ launcher, water, onFinish }: Props) {
       const stroke = source?.[index]
       if (!stroke) return
       const transform = getComputedStyle(stroke).transform
-      if (transform !== 'none')
-        path.animate([{ transform }, { transform: 'none' }], {
-          duration: 180,
-          easing: 'ease-out',
-        })
+      if (transform === 'none') return
+      const motion = path.animate([{ transform }, { transform: 'none' }], {
+        duration: 180,
+        easing: 'ease-out',
+        fill: 'both',
+      })
+      motion.pause()
+      motion.currentTime = 0
+      strokes.current.push(motion)
     })
+    return () => {
+      for (const motion of strokes.current) motion.cancel()
+      strokes.current = []
+    }
   }, [launcher, visible])
   useLayoutEffect(() => {
     const icon = launcher.current?.querySelector('svg')
@@ -49,6 +58,7 @@ export function WaveTransfer({ launcher, water, onFinish }: Props) {
         onFinish()
         return
       }
+      for (const motion of strokes.current) motion.currentTime = now - start
       const u = Math.max(0, (t - 0.08) / 0.92)
       const eased = u * u * (3 - 2 * u)
       const mix = (a: number, b: number) => a + (b - a) * eased
