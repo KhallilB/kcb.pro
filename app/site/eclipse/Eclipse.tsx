@@ -215,6 +215,7 @@ function Scene({ place }: { place: Place }) {
           field={field}
           open={field === active}
           phase={field === active ? place.phase : field.phases[0]}
+          interactive={live}
           onPlaying={setPlaying}
         />
       ))}

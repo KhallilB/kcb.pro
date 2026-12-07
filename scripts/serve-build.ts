@@ -1,6 +1,7 @@
 // Serves build/ the way Cloudflare Pages does: file, then <path>.html, then a 308 to <path>/
 // for a folder index, else 404.html with 404.
 import { join, normalize } from 'node:path'
+import { localGameEvent } from './local-game-events'
 
 const root = join(process.cwd(), 'build')
 const port = Number(process.env.PORT ?? 4173)
@@ -25,6 +26,7 @@ Bun.serve({
   port,
   async fetch(request) {
     const { pathname } = new URL(request.url)
+    if (pathname === '/api/game-events') return localGameEvent(request)
     const redirect = redirects.get(pathname)
     if (redirect)
       return new Response(null, {

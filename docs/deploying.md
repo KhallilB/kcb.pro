@@ -61,3 +61,19 @@ bunx playwright install chromium
 bunx wrangler login
 bun run check && bun run deploy
 ```
+
+## Hidden-game counts
+
+In the `kcb-pro` Pages project's **Settings → Bindings**, add an Analytics Engine binding named `GAME_EVENTS`. Use `kcb_game_events` for production and a separate dataset for previews. Redeploy after setting the bindings. The build includes the Pages worker and limits its route to `/api/game-events`. [Cloudflare Pages bindings](https://developers.cloudflare.com/pages/functions/bindings/#analytics-engine)
+
+A shared event contains the game name and the interaction. Scores stay in the player's browser. To see how often people find the game and keep playing, run this query through the Analytics Engine SQL API.
+
+```sql
+SELECT blob1 AS game, blob2 AS interaction, SUM(_sample_interval) AS events
+FROM kcb_game_events
+WHERE timestamp >= NOW() - INTERVAL '7' DAY
+GROUP BY game, interaction
+ORDER BY events DESC
+```
+
+The local build preview prints accepted events in its terminal. A deployed endpoint returns 204 for an accepted event and 503 if its dataset binding is missing.

@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type CSSProperties } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import type { Field } from '@app/eclipse/fields'
 import { MARKS } from '@app/eclipse/marks'
 import { FIELD } from '@app/eclipse/palette'
@@ -8,10 +8,13 @@ import { Look } from './phases/Look'
 import { Read } from './phases/Read'
 import { Demo } from './demos'
 import { Icon } from './Icon'
+import { countGame } from './game-cookies'
+import { WaveGame } from './WaveGame'
 
 interface Props {
   field: Field
   open: boolean
+  interactive?: boolean
   phase?: PhaseId | null
   onPlaying?(playing: boolean): void
 }
@@ -43,9 +46,18 @@ export function Stage({
   field,
   open,
   phase = field.phases[0],
+  interactive = true,
   onPlaying = () => {},
 }: Props) {
   const title = useId()
+  const [gamePhase, setGamePhase] = useState<PhaseId | null>(null)
+  const playing = open && gamePhase !== null && gamePhase === phase
+  if (gamePhase !== null && !playing) setGamePhase(null)
+  const launcher = useRef<HTMLButtonElement>(null)
+  function returnToBoard() {
+    setGamePhase(null)
+    launcher.current?.focus()
+  }
   const colour = FIELD[field.colour]
   const style = {
     '--fg': colour.text,
@@ -62,7 +74,7 @@ export function Stage({
     >
       <div data-part="window">
         {field.phases.map((id) => {
-          const active = open && id === phase
+          const active = open && id === phase && !playing
           const media = id === 'watch' && field.video
           return (
             <div
@@ -99,12 +111,37 @@ export function Stage({
             </div>
           )
         })}
+        {playing && <WaveGame launcher={launcher} onExit={returnToBoard} />}
       </div>
-      <h2 id={title}>
-        <svg viewBox="0 0 520 380" aria-hidden="true">
-          <Icon def={MARKS[field.mark]} pose={1} />
-        </svg>
-        {field.name}
+      <h2 aria-label={field.name}>
+        {field.id === 'waveboard' && interactive ? (
+          <button
+            ref={launcher}
+            type="button"
+            className="wave-launch"
+            aria-label={playing ? 'Close wave game' : 'Ride the waves'}
+            onClick={(event) => {
+              if (playing) return returnToBoard()
+              const source =
+                event.detail === 0 ? 'open-keyboard' : 'open-pointer'
+              countGame(source)
+              onPlaying(false)
+              setGamePhase(phase)
+            }}
+          >
+            <svg viewBox="0 0 520 380" aria-hidden="true">
+              <Icon def={MARKS[field.mark]} pose={0} />
+            </svg>
+          </button>
+        ) : (
+          <svg viewBox="0 0 520 380" aria-hidden="true">
+            <Icon
+              def={MARKS[field.mark]}
+              pose={field.mark === 'wave' ? 0 : 1}
+            />
+          </svg>
+        )}
+        <span id={title}>{field.name}</span>
       </h2>
       <p>{field.line}</p>
       {field.links.length > 0 && (

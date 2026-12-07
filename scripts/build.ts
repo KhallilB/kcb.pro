@@ -15,6 +15,13 @@ const STEPS = [
     'build-ssr',
   ],
   ['bun', 'scripts/prerender.ts'],
+  [
+    'bun',
+    'build',
+    'server/game-events.ts',
+    '--target=browser',
+    '--outfile=build/_worker.js',
+  ],
 ]
 
 for (const cmd of STEPS) {
