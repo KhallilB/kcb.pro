@@ -17,18 +17,17 @@ describe('pageMeta', () => {
   it('titles a project page with its name and summary', () => {
     expect(pageMeta('/work/kbui')).toEqual({
       title: 'kbui · Khallil Bailey',
-      description:
-        'Shared buttons, forms, and dialogs for my projects.',
+      description: 'Shared buttons, forms, and dialogs for my projects.',
       status: 200,
     })
   })
 
-  it('titles a study page with the study', () => {
-    expect(pageMeta('/studies/safe-fixes').title).toBe(
-      'How Clippy and ESLint decide which fixes are safe to apply · Khallil Bailey'
-    )
-  })
-
+  it.each(['/studies/safe-fixes', '/studies', '/work/gallery', '/work'])(
+    'reports %s as retired',
+    (path) => {
+      expect(pageMeta(path).status).toBe(404)
+    }
+  )
   it('reports a missing page as 404', () => {
     expect(pageMeta('/work/ghost')).toMatchObject({
       title: 'Not found · Khallil Bailey',
@@ -38,7 +37,7 @@ describe('pageMeta', () => {
   })
 
   it('ignores a trailing slash', () => {
-    expect(pageMeta('/work/').title).toBe('Work · Khallil Bailey')
+    expect(pageMeta('/work/kbui/').title).toBe('kbui · Khallil Bailey')
   })
 })
 
@@ -46,7 +45,7 @@ describe('socialTags', () => {
   const tag = (html: string, key: string) =>
     html.match(new RegExp(`<meta property="${key}" content="([^"]*)" />`))?.[1]
 
-  it('previews a project page as the book, under its own title', () => {
+  it('previews a project page as Eclipse, under its own title', () => {
     const html = socialTags('/work/kbui')
     expect(tag(html, 'og:title')).toBe('kbui · Khallil Bailey')
     expect(tag(html, 'og:description')).toBe(
@@ -65,7 +64,9 @@ describe('socialTags', () => {
 
   it('points home at the bare domain and drops a trailing slash', () => {
     expect(tag(socialTags('/'), 'og:url')).toBe('https://kcb.pro/')
-    expect(tag(socialTags('/work/'), 'og:url')).toBe('https://kcb.pro/work')
+    expect(tag(socialTags('/work/kbui/'), 'og:url')).toBe(
+      'https://kcb.pro/work/kbui'
+    )
   })
 
   it('gives a missing page nothing to share', () => {

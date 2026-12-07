@@ -6,7 +6,7 @@ import { SiteProvider } from './site/site-context'
 import type { PublicProgress } from './portfolio/domain/progress'
 import type { IsoDay } from './portfolio/domain/types'
 
-export { sitePaths } from './portfolio/domain/catalog'
+export { sitePaths } from './eclipse/fields'
 export { validateCatalog } from './portfolio/domain/validate'
 export { catalog, content } from './portfolio/content'
 export { builtProgress } from './site/progress-data'

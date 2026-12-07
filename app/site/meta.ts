@@ -1,5 +1,5 @@
 import { content, profile } from '@app/portfolio/content'
-import { findProject } from '@app/portfolio/domain/catalog'
+import { fieldsFor, placeOf } from '@app/eclipse/fields'
 
 export interface PageMeta {
   title: string
@@ -21,7 +21,7 @@ const ORIGIN = 'https://kcb.pro'
 // public/og.png, captured by scripts/capture-og.ts.
 const SHARE_IMAGE = { path: '/og.png', width: 1200, height: 630 }
 const SHARE_ALT =
-  'An open book floating in pale clouds: a title page for Khallil Bailey, frontend engineer, and a contents page with coloured ribbons.'
+  'A black disc reading Khallil Bailey, frontend engineer, on a field split between ultramarine and vermilion.'
 
 // Open Graph only: link previews in chat apps and email read it; no site is posted to.
 export function socialTags(path: string): string {
@@ -39,36 +39,28 @@ export function socialTags(path: string): string {
     ['og:image:alt', SHARE_ALT],
   ]
   return tags
-    .map(([key, value]) => `<meta property="${key}" content="${escapeAttr(String(value))}" />`)
+    .map(
+      ([key, value]) =>
+        `<meta property="${key}" content="${escapeAttr(String(value))}" />`
+    )
     .join('\n    ')
 }
 
 export function pageMeta(path: string): PageMeta {
-  const clean = withoutTrailingSlash(path)
-  const [, section, slug, ...rest] = clean.split('/')
-  const ok = (title: string, description = DEFAULT_DESCRIPTION): PageMeta => ({
-    title,
-    description,
+  const place = placeOf(path, content)
+  if (!place)
+    return {
+      title: titled('Not found'),
+      description: DEFAULT_DESCRIPTION,
+      status: 404,
+    }
+  const field = fieldsFor(content, place.side).find((f) => f.id === place.open)
+  const name =
+    field?.name ??
+    (place.bio ? 'About' : place.side === 'studies' ? 'Studies' : '')
+  return {
+    title: name ? titled(name) : profile.name,
+    description: field?.line ?? DEFAULT_DESCRIPTION,
     status: 200,
-  })
-  const notFound: PageMeta = {
-    title: titled('Not found'),
-    description: DEFAULT_DESCRIPTION,
-    status: 404,
   }
-  if (rest.length > 0) return notFound
-
-  if (clean === '/') return ok(profile.name)
-  if (section === 'about' && !slug) return ok(titled('About'))
-  if (section === 'work') {
-    if (!slug) return ok(titled('Work'))
-    const project = findProject(content.projects, slug)
-    return project ? ok(titled(project.title), project.summary) : notFound
-  }
-  if (section === 'studies') {
-    if (!slug) return ok(titled('Work studies'))
-    const study = content.studies.find((s) => s.slug === slug)
-    return study ? ok(titled(study.title), study.question) : notFound
-  }
-  return notFound
 }

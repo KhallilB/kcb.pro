@@ -3,6 +3,7 @@ import type { Project } from '../domain/types'
 export const projects: Project[] = [
   {
     slug: 'gallery',
+    listed: false,
     kind: 'site',
     title: 'The Gallery',
     summary: 'This site. My work as a simple list, or as a 3D book drawn in code.',

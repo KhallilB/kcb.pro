@@ -91,3 +91,14 @@ export function contactLinks(p: {
     { label: 'Résumé', href: p.resume, glyph: 'resume' },
   ]
 }
+
+export function sitePaths(catalog: Catalog): string[] {
+  const work = fieldsFor(catalog, 'work')
+  const studies = fieldsFor(catalog, 'studies')
+  return [
+    '/',
+    ...work.map((f) => f.href),
+    ...(studies.length ? ['/studies', ...studies.map((f) => f.href)] : []),
+    '/about',
+  ]
+}

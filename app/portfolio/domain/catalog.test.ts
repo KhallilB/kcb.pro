@@ -4,10 +4,11 @@ import {
   nowBuilding,
   published,
   registered,
-  sitePaths,
   workIndex,
 } from './catalog'
-import { catalog, project, study } from './fixtures'
+import { sitePaths } from '../../eclipse/fields'
+import { content } from '../content'
+import { catalog, project, study, withProjectFields } from './fixtures'
 
 describe('catalog', () => {
   const site = project({
@@ -68,17 +69,24 @@ describe('catalog', () => {
     ).toEqual(['site', 'building', 'next', 'later', 'done'])
   })
 
-  it('lists every page the site must prerender', () => {
-    const paths = sitePaths(
-      catalog([building, next], [study({ slug: 'labels' })])
-    )
-    expect(paths).toEqual([
+  it('prerenders four launch places', () => {
+    expect(sitePaths(content)).toEqual([
       '/',
-      '/work',
-      '/work/building',
-      '/work/next',
+      '/work/waveboard',
+      '/work/kbui',
+      '/about',
+    ])
+  })
+  it('prerenders a populated Studies side', () => {
+    expect(
+      sitePaths(withProjectFields(['ultra', 'verm'], ['ultra', 'verm']))
+    ).toEqual([
+      '/',
+      '/work/p0',
+      '/work/p1',
       '/studies',
-      '/studies/labels',
+      '/studies/s0',
+      '/studies/s1',
       '/about',
     ])
   })
@@ -99,6 +107,9 @@ describe('catalog', () => {
       study({ slug: 'started', status: 'in-progress' }),
       study({ slug: 'newer', status: 'shipped', shippedOn: '2026-12-13' }),
     ]
-    expect(finishedStudies(studies).map((s) => s.slug)).toEqual(['newer', 'older'])
+    expect(finishedStudies(studies).map((s) => s.slug)).toEqual([
+      'newer',
+      'older',
+    ])
   })
 })

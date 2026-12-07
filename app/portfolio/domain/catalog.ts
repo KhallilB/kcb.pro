@@ -61,14 +61,3 @@ export function finishedStudies(studies: Study[]): Study[] {
 export function findProject(projects: Project[], slug: string) {
   return projects.find((p) => p.slug === slug)
 }
-
-export function sitePaths(catalog: Catalog): string[] {
-  return [
-    '/',
-    '/work',
-    ...workIndex(catalog.projects).map((p) => `/work/${p.slug}`),
-    '/studies',
-    ...catalog.studies.map((s) => `/studies/${s.slug}`),
-    '/about',
-  ]
-}

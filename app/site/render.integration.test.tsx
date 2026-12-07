@@ -1,28 +1,31 @@
 import { renderPage } from '../entry-server'
-import { fixtureProgress } from '../portfolio/progress/fixture-progress'
-
-describe('renderPage', () => {
-  it('renders a project route to HTML with its title', () => {
-    const page = renderPage('/work/waveboard', '2026-10-21', {})
-    expect(page.status).toBe(200)
-    expect(page.title).toBe('Waveboard · Khallil Bailey')
-    expect(page.html).toContain('<h1')
-    expect(page.html).toContain('Waveboard')
-    expect(page.html).toContain('as of 21 Oct 2026')
-  })
-
-  it('renders the journey card and a closed record with every entry anchored', () => {
-    const page = renderPage('/work/kbui', '2026-10-21', fixtureProgress)
-    expect(page.html).toContain('id="progress"')
-    expect(page.html).toContain('<h2 id="progress" class="h2">Progress</h2>')
-    expect(page.html).toContain('<details id="record" class="record">')
-    expect(page.html).toContain('id="2026-10-16-first-components"')
-    expect(page.html).not.toContain('Filter entries')
-  })
-
-  it('renders the not-found page with a 404 status', () => {
-    const page = renderPage('/missing', '2026-10-21', {})
-    expect(page.status).toBe(404)
-    expect(page.html).toContain('There’s nothing at this address.')
-  })
+import { profile } from '../portfolio/content'
+test('home HTML is complete without scripts', () => {
+  const { html } = renderPage('/', '2026-12-06', {})
+  expect(html).toContain('Khallil Bailey')
+  expect(html).toContain('href="/work/waveboard"')
+  expect(html).toMatch(
+    /href="mailto:hi@kcb\.pro"[^>]*aria-label="Email"|aria-label="Email"[^>]*href="mailto:hi@kcb\.pro"/
+  )
+  expect(html).toContain('<title>GitHub</title>')
+  expect(html).toMatch(/viewBox="-1 -1 2 2"/)
+  expect(html).not.toMatch(/20\d\d–/)
+})
+test('a project path HTML carries its stage and a way back', () => {
+  const { html } = renderPage('/work/kbui', '2026-12-06', {})
+  expect(html).toContain('Shared buttons, forms, and dialogs for my projects.')
+  expect(html).toContain('href="https://kbui.kcb.pro"')
+  expect(html).toMatch(/href="\/"[^>]*>Back/)
+})
+test('the about path HTML carries every bio paragraph, the links as words, and a way back', () => {
+  const { html } = renderPage('/about', '2026-12-06', {})
+  for (const para of profile.bio) expect(html).toContain(para)
+  for (const word of ['Email', 'GitHub', 'LinkedIn', 'Résumé'])
+    expect(html).toMatch(new RegExp(`>${word}</a>`))
+  expect(html).toMatch(/href="\/"[^>]*>Back/)
+})
+it('renders the not-found page with a 404 status', () => {
+  const page = renderPage('/missing', '2026-10-21', {})
+  expect(page.status).toBe(404)
+  expect(page.html).toContain('There’s nothing at this address.')
 })
