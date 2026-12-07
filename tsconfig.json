@@ -26,6 +26,6 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true
   },
-  "include": ["app"],
+  "include": ["app", "server"],
   "exclude": ["archive", "app/**/*.test.ts", "app/**/*.test.tsx", "tests", "playwright.config.ts", "vitest.config.ts"]
 }

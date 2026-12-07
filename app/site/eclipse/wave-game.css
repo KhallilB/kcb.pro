@@ -1,0 +1,392 @@
+.wave-slot {
+  display: grid;
+}
+.wave-slot > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.wave-slot > [inert] {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wave-slot > :first-child {
+    transition: opacity 180ms ease-out;
+  }
+}
+.wave-launch {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  vertical-align: middle;
+  line-height: 0;
+  cursor: pointer;
+}
+.crest-game {
+  --wave-catch-duration: 360ms;
+  position: relative;
+  isolation: isolate;
+  color: var(--fg);
+  background: var(--accent);
+  container-type: inline-size;
+  outline: none;
+}
+.crest-water {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.crest-transfer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 520px;
+  height: 380px;
+  transform-origin: top left;
+  pointer-events: none;
+  z-index: 5;
+  overflow: visible;
+}
+.crest-game[data-entering] .crest-water,
+[data-stage]:has(.crest-game[data-entering]) .wave-launch svg {
+  visibility: hidden;
+}
+.crest-game[data-entering] {
+  background: transparent;
+}
+
+.wave-hud {
+  position: absolute;
+  inset: 0 1.5% auto;
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: start;
+  pointer-events: none;
+}
+.wave-control {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: inherit;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.wave-control svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wave-count {
+  grid-column: 3;
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 1.8cqw, 14px);
+  justify-self: end;
+  margin: 0.08em 0.06em 0 0;
+  min-width: 2ch;
+  text-align: right;
+  font:
+    570 clamp(32px, 7cqw, 66px)/1.1 'Inter Variable',
+    sans-serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -0.05em;
+}
+.wave-digits {
+  position: relative;
+  display: block;
+  overflow: hidden;
+}
+.wave-current {
+  display: block;
+}
+.wave-previous {
+  display: none;
+}
+.wave-cues {
+  position: absolute;
+  inset: 6px max(14px, 3%) auto auto;
+  height: max(57px, 28%);
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 2cqw, 16px);
+  justify-content: center;
+  pointer-events: none;
+}
+.wave-cues .wave-control {
+  width: clamp(44px, 8cqw, 64px);
+  height: clamp(44px, 8cqw, 64px);
+}
+.wave-cues svg {
+  width: clamp(16px, 3.8cqw, 28px);
+  height: clamp(16px, 3.8cqw, 28px);
+  box-sizing: content-box;
+  padding: 5px;
+  border: 1.5px solid currentColor;
+  border-radius: 7px;
+}
+.wave-cues[data-cue='up'] button:first-child svg,
+.wave-cues[data-cue='down'] button:last-child svg {
+  color: var(--accent);
+  background: var(--fg);
+  border-color: var(--fg);
+}
+.sea-hit {
+  fill: transparent;
+  cursor: pointer;
+}
+.sea-hit:focus-visible {
+  outline: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-dasharray: 6 8;
+}
+.wave-control:focus-visible {
+  outline-offset: -3px;
+}
+.wave-reader {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wave-cues svg {
+    transition:
+      background-color 140ms ease,
+      color 140ms ease,
+      border-color 140ms ease;
+  }
+  .wave-cues[data-cue='up'] {
+    animation: wave-cues-enter 80ms ease-out both;
+  }
+  .wave-cues[data-cue='down'] {
+    --cue-travel: 2px;
+    animation: wave-cues-leave var(--wave-cue-duration) ease-in forwards;
+  }
+  .wave-cues[data-cue='up'] button:first-child svg,
+  .wave-cues[data-cue='down'] button:last-child svg {
+    animation: wave-cue-emphasis var(--wave-cue-duration)
+      cubic-bezier(0.33, 0, 0.2, 1) both;
+  }
+  .wave-count {
+    transform-origin: right center;
+    animation: wave-score-enter 280ms ease-out both;
+  }
+  .wave-hud:has(.wave-count) > button:nth-child(2) {
+    animation: wave-cues-enter 200ms ease-out both;
+  }
+  .wave-digits[data-increment] .wave-current {
+    transform-origin: right center;
+    animation: wave-tick-in var(--wave-catch-duration) ease-out both;
+  }
+  .wave-digits[data-increment] .wave-previous {
+    display: block;
+    position: absolute;
+    inset: 0;
+    animation: wave-tick-out 190ms ease-in both;
+  }
+  .wave-previous::before {
+    content: attr(data-digit);
+  }
+  @keyframes wave-cue-emphasis {
+    0%,
+    100% {
+      transform: none;
+    }
+    28% {
+      transform: translateY(var(--cue-travel, -2px)) scale(2.05) rotate(-3deg);
+    }
+    45% {
+      transform: translateY(var(--cue-travel, -2px)) scale(2) rotate(3deg);
+    }
+    70% {
+      transform: translateY(var(--cue-travel, -2px)) scale(1.92);
+    }
+  }
+  @keyframes wave-cues-enter {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes wave-cues-leave {
+    0%,
+    80% {
+      opacity: 1;
+      transform: none;
+    }
+    to {
+      opacity: 0;
+      transform: scale(0.88);
+    }
+  }
+  @keyframes wave-score-enter {
+    from {
+      opacity: 0;
+      transform: scale(0.8);
+    }
+    70% {
+      opacity: 1;
+      transform: scale(1.06);
+    }
+    to {
+      transform: none;
+    }
+  }
+  @keyframes wave-tick-in {
+    0%,
+    18% {
+      transform: translateY(90%);
+      opacity: 0;
+    }
+    70% {
+      transform: translateY(-4%) scale(1.05);
+      opacity: 1;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+  @keyframes wave-tick-out {
+    to {
+      transform: translateY(-85%);
+      opacity: 0;
+    }
+  }
+}
+
+.crest-water [data-leaving],
+.wave-ring[data-caught] {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wave-ring[data-caught],
+  .wave-rider[data-fed],
+  .crest-water [data-leaving] {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .wave-ring[data-caught] {
+    animation: wave-swallow var(--wave-catch-duration) ease-in-out both;
+  }
+  .wave-rider[data-fed]:not([data-hit]) {
+    animation: wave-fed var(--wave-catch-duration) ease-out both;
+  }
+  .wave-rider[data-hit] {
+    transform-box: fill-box;
+    transform-origin: right center;
+    animation: wave-impact 620ms ease-out both;
+  }
+  .wave-reef[data-struck] {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    animation: wave-reef-settle 600ms ease-out both;
+  }
+  @keyframes wave-impact {
+    0% {
+      transform: none;
+    }
+    14% {
+      transform: scale(0.64, 1.24);
+    }
+    43% {
+      transform: translate(-8px, -5px) scale(1.05, 0.96);
+    }
+    100% {
+      transform: translate(-10px, 4px) scale(0.08);
+      opacity: 0;
+    }
+  }
+  @keyframes wave-reef-settle {
+    0% {
+      transform: none;
+    }
+    23% {
+      transform: rotate(8deg);
+    }
+    48% {
+      transform: rotate(-2deg);
+      opacity: 1;
+    }
+    100% {
+      transform: scale(0.08);
+      opacity: 0;
+    }
+  }
+  @keyframes wave-swallow {
+    from {
+      opacity: 1;
+      transform: scale(1);
+    }
+    32% {
+      opacity: 1;
+      fill-opacity: 0;
+      transform: scale(1.55);
+    }
+    to {
+      opacity: 0;
+      fill-opacity: 0;
+      transform: scale(0.08);
+    }
+  }
+  @keyframes wave-fed {
+    0%,
+    32%,
+    100% {
+      transform: none;
+    }
+    65% {
+      transform: scale(1.2, 0.9);
+    }
+  }
+  .crest-water [data-leaving] {
+    animation: wave-item-out 220ms cubic-bezier(0.3, 0, 0.4, 1) both;
+  }
+  @keyframes wave-item-out {
+    from {
+      opacity: 1;
+      transform: scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: scale(0.06);
+    }
+  }
+}
+.wave-best {
+  display: grid;
+  justify-items: end;
+  gap: 1px;
+  font-size: clamp(14px, 3cqw, 24px);
+  line-height: 1;
+  letter-spacing: -0.025em;
+}
+.wave-best small {
+  font-size: clamp(9px, 1.5cqw, 11px);
+  font-weight: 650;
+  letter-spacing: 0.1em;
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  /* The stage normally receives its center from the animated project layout. */
+  [data-stage='waveboard'] {
+    left: 50% !important;
+    top: 50% !important;
+    max-width: min(90vw, 80dvh);
+  }
+}

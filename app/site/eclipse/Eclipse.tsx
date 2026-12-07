@@ -170,7 +170,12 @@ function Scene({ place }: { place: Place }) {
       </div>
       <BackButton to={home} active={opened} />
       {fields.map((field) => (
-        <Stage key={field.id} field={field} open={field === active} />
+        <Stage
+          key={field.id}
+          field={field}
+          open={field === active}
+          interactive={live}
+        />
       ))}
       {!live && (place.bio || opened) && (
         <nav data-part="plain">

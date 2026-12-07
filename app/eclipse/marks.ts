@@ -29,32 +29,66 @@ function glyph(...parts: Part[]): IconDef {
   return { grid: [24, 24], weight: 2.25, round: true, parts }
 }
 
-function ripple(baseline: number, phase: number): Part {
-  function path(progress: number) {
-    const amplitude = 31 + 9 * progress
-    const angle = phase - Math.PI * progress
-    const step = Math.PI / 2
-    const y = (t: number) => baseline + amplitude * Math.sin(t)
-    const tangent = (t: number) => (amplitude * Math.cos(t) * step) / 3
-    const point = (x: number, y: number) => `${x.toFixed(2)},${y.toFixed(2)}`
-    let d = `M${point(20, y(angle))}`
-    // Each cubic spans a quarter wavelength and shares its end tangent with the next.
-    for (let i = 0; i < 6; i++) {
-      const x = 20 + 80 * i
-      const from = angle + i * step
-      const to = from + step
-      const control1 = point(x + 80 / 3, y(from) + tangent(from))
-      const control2 = point(x + 160 / 3, y(to) - tangent(to))
-      d += `C${control1} ${control2} ${point(x + 80, y(to))}`
-    }
-    return d
+export const waveLanes = [
+  { baseline: 78, phase: 0 },
+  { baseline: 190, phase: -0.45 },
+  { baseline: 302, phase: -0.9 },
+]
+
+type WaveLane = (typeof waveLanes)[number]
+
+export function waveCurve(
+  { baseline, phase }: WaveLane,
+  pose = 0,
+  travel = 0,
+  strength = 1
+) {
+  const quarter = Math.PI / 2
+  const angle = phase - Math.PI * pose
+  // A small travelling sine rides on the original mark and cancels exactly at rest.
+  const sine = 31 + 9 * pose + 3.5 * strength * (Math.cos(travel) - 1)
+  const cosine = 3.5 * strength * Math.sin(travel)
+  const height = (t: number) =>
+    baseline + sine * Math.sin(t) + cosine * Math.cos(t)
+  const tangent = (t: number) =>
+    ((sine * Math.cos(t) - cosine * Math.sin(t)) * quarter) / 3
+  const point = (x: number, y: number) => `${x.toFixed(2)},${y.toFixed(2)}`
+  const segments: (readonly [number, number, number, number])[] = []
+  let path = `M${point(20, height(angle))}`
+  for (let i = 0; i < 6; i++) {
+    const x = 20 + 80 * i
+    const from = angle + i * quarter
+    const to = from + quarter
+    const start = height(from)
+    const end = height(to)
+    const control1 = start + tangent(from)
+    const control2 = end - tangent(to)
+    segments.push([start, control1, control2, end] as const)
+    path += `C${point(x + 80 / 3, control1)} ${point(x + 160 / 3, control2)} ${point(x + 80, end)}`
   }
-  return { shape: 'path', d: path, a: {}, b: {} }
+  function heightAt(x: number) {
+    const position = Math.max(0, Math.min(6, (x - 20) / 80))
+    const segment = Math.min(5, Math.floor(position))
+    const t = position - segment
+    const u = 1 - t
+    const [a, b, c, d] = segments[segment]
+    return u ** 3 * a + 3 * u * u * t * b + 3 * u * t * t * c + t ** 3 * d
+  }
+  return { path, heightAt }
+}
+
+function ripple(lane: WaveLane): Part {
+  return {
+    shape: 'path',
+    d: (pose) => waveCurve(lane, pose).path,
+    a: {},
+    b: {},
+  }
 }
 
 export const MARKS: Record<MarkId, IconDef> = {
   wave: {
-    ...mark(ripple(78, 0), ripple(190, -0.45), ripple(302, -0.9)),
+    ...mark(...waveLanes.map(ripple)),
     round: true,
   },
   switch: mark(
