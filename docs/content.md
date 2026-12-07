@@ -40,6 +40,20 @@ The project window opens on the first view its content supports. When two or mor
 
 The views follow the order above. The first uses `/work/<slug>`. The others add their phase name, as in `/work/waveboard/read`. Waveboard opens on its recorded walkthrough. Watch plays muted in a larger window and pauses when you leave. With reduced motion, you start playback yourself. Studies keep their existing demo.
 
+## Write a project’s Read page
+
+Give a first-time visitor the point in the opening paragraph. In `about`, name the project, who uses it, and the job it helps them do. Write in third person. A reader who stops there should still be able to describe the project to a friend.
+
+Use three headings in `brief` so visitors can move between projects easily.
+
+| Heading | What to write |
+| --- | --- |
+| In practice | Follow one real task from an action to a visible result. Choose something a visitor can find in the demo, walkthrough, or screenshots. |
+| How it works | Explain the technical decision behind that result. Introduce a term through what it does. For example, explain which tasks can start together before calling that group a wave. |
+| What comes next | Name one practical goal or open question. Say what someone could observe to tell whether it worked. Use future tense for planned work. |
+
+Check present-tense claims against the running project or its source. This format borrows the news-writing principle of putting the most important information first, then supporting it with specific details. [Purdue OWL’s guide to the inverted pyramid](https://owl.purdue.edu/owl/subject_specific_writing/journalism_and_journalistic_writing/the_inverted_pyramid.html)
+
 ## Add a custom mark or demo
 
 A project mark uses up to three rectangles, circles or curved paths on a 520 × 380 grid. Add its ID to `MarkId` in `app/portfolio/domain/types.ts`. Define its parts and two poses in `MARKS` in `app/eclipse/marks.ts`. The field animates between those poses and the project heading shows the second pose.

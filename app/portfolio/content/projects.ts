@@ -93,7 +93,7 @@ export const projects: Project[] = [
     ],
     summary: 'A local board for what’s ready to start and what’s blocked.',
     about:
-      'Waveboard helps a team plan a release and decide which tasks can run in parallel. It shows what can start today and which unfinished task is holding up the rest.',
+      'Waveboard is a project board for software teams. When several people are working toward a release, it shows which tasks can start together and which ones are waiting on someone else’s work.',
     status: 'in-progress',
     startsOn: '2026-11-19',
     order: 1,
@@ -109,27 +109,22 @@ export const projects: Project[] = [
     ],
     brief: [
       {
-        heading: 'Plan the work',
+        heading: 'In practice',
         body: [
-          'Each task records what needs to change, how the team will know it’s done, and what has to happen first. The plan lives alongside the code in Git. A developer can read it on the board, and a coding agent can pick up the same brief when work changes hands.',
+          'The walkthrough follows a team building a notes app. Work on search can start while someone finishes sharing links. One part of search depends on sharing, though. Before that task can start, the team needs to check that turning off a link really stops it from opening the note.',
         ],
       },
       {
-        heading: 'Run tasks in parallel',
+        heading: 'How it works',
         body: [
-          'In the walkthrough, work on search can start while someone finishes sharing links. The search API has to wait for sharing to land. Waveboard groups independent tasks into waves and flags planned changes that touch the same files, so the team can decide where to split the work.',
+          'Each task lists what has to finish first and how to tell when the task is done. Waveboard reads those links and groups ready tasks into batches called waves. If two tasks are marked as changing the same part of the code, it shows which should go first.',
+          'The plan lives with the code in Git. A developer reading the board and a coding agent picking up a task both get the same brief.',
         ],
       },
       {
-        heading: 'Follow a release through review',
+        heading: 'What comes next',
         body: [
-          'A reviewer can open a blocked task and trace it back to the change it needs. For note sharing, that means checking whether a revoked link still opens a note. Once the fix lands and the task is marked done, the board shows which work is ready next.',
-        ],
-      },
-      {
-        heading: 'Where Waveboard is headed',
-        body: [
-          'The longer-term goal is to help one person oversee several streams of work. Before approving the next wave, a project lead should be able to see who owns each task, when its status last changed, and which decisions still need a person.',
+          'The next goal is to make handoffs easier to judge. A project lead should be able to see who owns a task, when its status last changed, and whether someone needs to step in before the next wave starts.',
         ],
       },
     ],
@@ -146,7 +141,7 @@ export const projects: Project[] = [
     title: 'kbui',
     summary: 'A React library for forms, tables, and dialogs.',
     about:
-      'kbui is the design library Khallil uses to build and try out interfaces for his projects. It gives him a familiar set of React buttons, fields, and dialogs to start with when he wants to test how a screen should work.',
+      'kbui is the design library Khallil uses to try out interfaces for his projects. Starting with working buttons, fields, and dialogs lets him test a whole task, such as adding an activity to a planner.',
     status: 'in-progress',
     startsOn: '2026-10-16',
     order: 2,
@@ -194,21 +189,22 @@ export const projects: Project[] = [
     ],
     brief: [
       {
-        heading: 'A small app made with kbui',
+        heading: 'In practice',
         body: [
-          'The day planner on the kbui site uses the library itself. Adding an activity opens a dialog with a text field and a save button. An empty field shows “Enter an activity.” Saving a name adds it to the plan as a checked item and updates the count.',
+          'On the kbui site, adding an activity to the day planner opens a form. Leaving the name blank shows “Enter an activity.” Saving a name adds a checked item to the list and updates the activity count.',
         ],
       },
       {
-        heading: 'Trying one control at a time',
+        heading: 'How it works',
         body: [
-          'This portfolio’s Try view opens the kbui playground. Selecting Input shows the same field with help text, with an error, or disabled. The full catalog includes the code for each example, so the next project can start with a field that already works.',
+          'The planner decides what counts as a valid activity. It gives the field an error message, and the kbui field connects that message to its input so a screen reader can identify the problem. Another app can reuse the field and supply its own rule and wording.',
+          'This portfolio’s Try view lets visitors inspect the field on its own. Choosing Input and then With Error shows the same interaction outside the planner.',
         ],
       },
       {
-        heading: 'The next test',
+        heading: 'What comes next',
         body: [
-          'A useful next step is to take a form into a separate app and try saving it over a slow connection. If saving fails, does the draft stay in the field? Is it clear how to try again? Testing that small task gives Khallil a concrete reason to change a control, improve its example, or leave the decision to the app.',
+          'The next useful test is to put a form in a separate app and interrupt a save. Can someone see what failed, keep what they typed, and try again? The result would show where the library or its examples need work.',
         ],
       },
     ],
