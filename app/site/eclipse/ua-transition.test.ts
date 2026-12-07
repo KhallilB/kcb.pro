@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import { takeUATransition, watchUATransitions } from './ua-transition'
+import { isUATransition, watchUATransitions } from './ua-transition'
 
 function popstate(animated?: boolean) {
   const event = new PopStateEvent('popstate')
@@ -11,22 +11,31 @@ function popstate(animated?: boolean) {
 beforeAll(() => watchUATransitions(window))
 beforeEach(() => vi.useFakeTimers())
 afterEach(() => {
-  takeUATransition()
+  popstate()
   vi.useRealTimers()
 })
 
-test('a popstate with a UA transition is taken once', () => {
+test('a popstate with a UA transition holds for its own path, read by every consumer', () => {
   popstate(true)
-  expect(takeUATransition()).toBe(true)
-  expect(takeUATransition()).toBe(false)
+  expect(isUATransition(window.location.pathname)).toBe(true)
+  expect(isUATransition(window.location.pathname)).toBe(true)
 })
-test('the flag clears on the next task', () => {
+test('another path is not a UA transition', () => {
   popstate(true)
-  vi.runAllTimers()
-  expect(takeUATransition()).toBe(false)
+  expect(isUATransition('/elsewhere')).toBe(false)
 })
-test('a plain popstate sets nothing', () => {
+test('the flag lapses after 500 ms', () => {
+  popstate(true)
+  vi.advanceTimersByTime(499)
+  expect(isUATransition(window.location.pathname)).toBe(true)
+  vi.advanceTimersByTime(1)
+  expect(isUATransition(window.location.pathname)).toBe(false)
+})
+test('a plain popstate clears it', () => {
+  popstate(true)
   popstate()
+  expect(isUATransition(window.location.pathname)).toBe(false)
+  popstate(true)
   popstate(false)
-  expect(takeUATransition()).toBe(false)
+  expect(isUATransition(window.location.pathname)).toBe(false)
 })

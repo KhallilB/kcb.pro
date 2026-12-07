@@ -1,19 +1,17 @@
-let pending = false
+const WINDOW_MS = 500
+let seen: { path: string; at: number } | null = null
 
-// Records popstates the browser already animated; clears after the task.
+// Records the destination of a popstate the browser already animated.
 export function watchUATransitions(target: Window): void {
   target.addEventListener('popstate', (event) => {
-    if ('hasUAVisualTransition' in event && event.hasUAVisualTransition) {
-      pending = true
-      setTimeout(() => {
-        pending = false
-      }, 0)
-    }
+    seen =
+      'hasUAVisualTransition' in event && event.hasUAVisualTransition
+        ? { path: target.location.pathname, at: performance.now() }
+        : null
   })
 }
 
-export function takeUATransition(): boolean {
-  const was = pending
-  pending = false
-  return was
+// Read-only: the router commits in a transition, so every consumer must see it.
+export function isUATransition(path: string): boolean {
+  return !!seen && seen.path === path && performance.now() - seen.at < WINDOW_MS
 }

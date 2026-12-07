@@ -29,7 +29,7 @@ import { Fields } from './Fields'
 import { Stage } from './Stage'
 import { BackButton } from './BackButton'
 import { useMotion, useReducedMotion } from './useMotion'
-import { takeUATransition } from './ua-transition'
+import { isUATransition } from './ua-transition'
 
 const sideHref = (side: Side) =>
   pathOf({ side, open: null, bio: false, phase: null })
@@ -60,7 +60,7 @@ function Scene({ place }: { place: Place }) {
       visibleSide.current = place.side
       setShown(place.side)
     }
-    if (reduced || takeUATransition()) {
+    if (reduced || isUATransition(window.location.pathname)) {
       swap()
       return
     }

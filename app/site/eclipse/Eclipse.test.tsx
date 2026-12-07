@@ -4,7 +4,7 @@ import { profile } from '@app/portfolio/content'
 import { withProjectFields } from '@app/portfolio/domain/fixtures'
 import { renderAt, stubViewport, stubReducedMotion } from './test-site'
 import { vi } from 'vitest'
-import { takeUATransition, watchUATransitions } from './ua-transition'
+import { watchUATransitions } from './ua-transition'
 
 afterEach(() => {
   cleanup()
@@ -560,7 +560,7 @@ test('Waveboard names its tabs even while the walkthrough plays', () => {
 describe('browser back gestures', () => {
   beforeAll(() => watchUATransitions(window))
   afterEach(() => {
-    takeUATransition()
+    window.dispatchEvent(new PopStateEvent('popstate'))
   })
   const stageOpen = (c: HTMLElement) =>
     Number(
@@ -568,6 +568,11 @@ describe('browser back gestures', () => {
         .querySelector<HTMLElement>('[data-stage="kbui"]')
         ?.style.getPropertyValue('--o') ?? NaN
     )
+  const flaggedPopstate = (animated: boolean) => {
+    const event = new PopStateEvent('popstate')
+    Object.defineProperty(event, 'hasUAVisualTransition', { value: animated })
+    window.dispatchEvent(event)
+  }
   function back(animated: boolean) {
     const r = renderAt('/')
     settle()
@@ -575,11 +580,7 @@ describe('browser back gestures', () => {
     settle()
     expect(stageOpen(r.container)).toBe(1)
     act(() => {
-      const event = new PopStateEvent('popstate')
-      Object.defineProperty(event, 'hasUAVisualTransition', {
-        value: animated,
-      })
-      window.dispatchEvent(event)
+      flaggedPopstate(animated)
       r.go(-1)
     })
     settle(60)
@@ -591,5 +592,25 @@ describe('browser back gestures', () => {
   })
   test('without the browser animation the close still eases', () => {
     expect(back(false)).toBeGreaterThan(0)
+  })
+  test('a flagged back that changes side swaps the fields at once', () => {
+    const r = renderAt(
+      '/',
+      withProjectFields(['ultra', 'verm'], ['ultra', 'verm'])
+    )
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Side' })).getByRole('link', {
+        name: 'Studies',
+      })
+    )
+    settle()
+    expect(r.container.querySelector('[data-field="s0"]')).toBeInTheDocument()
+    act(() => {
+      flaggedPopstate(true)
+      r.go(-1)
+    })
+    expect(r.location()).toBe('/')
+    expect(r.container.querySelector('[data-field="p0"]')).toBeInTheDocument()
+    expect(r.container.querySelector('[data-field="s0"]')).toBeNull()
   })
 })

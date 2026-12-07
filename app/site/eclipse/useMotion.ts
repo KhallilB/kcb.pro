@@ -7,7 +7,7 @@ import {
 import { layout } from '@app/eclipse/geometry'
 import { advance, spring, TUNING, type Spring } from '@app/eclipse/spring'
 import { measure, paint, type PhaseDisplay } from './paint'
-import { takeUATransition } from './ua-transition'
+import { isUATransition } from './ua-transition'
 
 export interface Targets {
   deal: string
@@ -281,7 +281,8 @@ export function useMotion(
         s.target = Number(t.open === null && (t.link === i || pulses.has(s)))
       })
       const key = routeKey(t)
-      const browserAnimated = key !== routed && takeUATransition()
+      const browserAnimated =
+        key !== routed && isUATransition(window.location.pathname)
       routed = key
       const moving = advance(
         springs,
