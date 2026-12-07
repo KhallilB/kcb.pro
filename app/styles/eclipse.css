@@ -58,10 +58,17 @@ input {
 }
 [data-field]:focus-visible path {
   stroke: var(--bone);
+  stroke-width: 8px;
+  vector-effect: non-scaling-stroke;
+}
+[data-part='seams'] {
+  fill: none;
+  stroke: var(--bone);
   stroke-width: 6px;
   stroke-dasharray: 2 12;
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
+  pointer-events: none;
 }
 [data-field][aria-hidden='true'] {
   pointer-events: none;
@@ -318,7 +325,8 @@ input {
   display: none;
 }
 
-[data-part='root']:not([data-live]):is(
+html:not([data-js])
+  [data-part='root']:not([data-live]):is(
     [data-place='bio'],
     [data-place='field']
   ) {
@@ -327,18 +335,25 @@ input {
   overflow: visible;
   padding: clamp(24px, 7vw, 80px);
 }
-[data-part='root']:not([data-live])[data-place='field'] {
+html:not([data-js]) [data-part='root']:not([data-live])[data-place='field'] {
   background: var(--bg);
   color: var(--fg);
 }
-[data-part='root']:not([data-live]):is([data-place='field'], [data-place='bio'])
+html:not([data-js])
+  [data-part='root']:not([data-live]):is(
+    [data-place='field'],
+    [data-place='bio']
+  )
   :is([data-part='fields'], [data-part='back']) {
   display: none;
 }
-[data-part='root']:not([data-live])[data-place='field'] [data-part='disc'] {
+html:not([data-js])
+  [data-part='root']:not([data-live])[data-place='field']
+  [data-part='disc'] {
   display: none;
 }
-[data-part='root']:not([data-live])[data-place='field']
+html:not([data-js])
+  [data-part='root']:not([data-live])[data-place='field']
   [data-stage]:not([inert]) {
   position: relative;
   transform: none;
@@ -346,14 +361,19 @@ input {
   visibility: visible;
   opacity: 1;
 }
-[data-part='root']:not([data-live]):is([data-place='bio'], [data-place='field'])
+html:not([data-js])
+  [data-part='root']:not([data-live]):is(
+    [data-place='bio'],
+    [data-place='field']
+  )
   [data-part='plain'] {
   display: flex;
   gap: 1.2rem;
   flex-wrap: wrap;
   margin-top: 2rem;
 }
-[data-part='root']:not([data-live])[data-place='bio']
+html:not([data-js])
+  [data-part='root']:not([data-live])[data-place='bio']
   :is([data-part='disc'], [data-part='coin'], [data-part='face']) {
   position: static;
   transform: none;
@@ -362,13 +382,26 @@ input {
   align-items: start;
   text-align: left;
 }
-[data-part='root']:not([data-live])[data-place='bio']
+html:not([data-js])
+  [data-part='root']:not([data-live])[data-place='bio']
   :is([data-part='plate'], [data-part='rim']) {
   display: none;
 }
-[data-part='root']:not([data-live])[data-place='bio'] [data-part='bio'] {
+html:not([data-js])
+  [data-part='root']:not([data-live])[data-place='bio']
+  [data-part='bio'] {
   height: auto;
   max-width: 31em;
+}
+/* Script on its way: hold the frame the app will paint, not the no-script page. */
+html[data-js] [data-part='root']:not([data-live])[data-place='field'] {
+  background: var(--bg);
+}
+html[data-js] [data-part='root']:not([data-live])[data-place='field'] > *,
+html[data-js]
+  [data-part='root']:not([data-live])[data-place='bio']
+  :is([data-part='face'], [data-part='rim']) {
+  visibility: hidden;
 }
 @media (max-aspect-ratio: 9/10), (max-width: 719px) {
   [data-part='root'] {
@@ -378,7 +411,8 @@ input {
     --r: min(55vw, 36vh);
     --static-sector-turn: 108deg;
   }
-  [data-part='root']:not([data-live]) [data-part='sectors'] {
+  [data-part='root']:not([data-live])
+    :is([data-part='sectors'], [data-part='seams']) {
     transform: rotate(var(--static-sector-turn, 90deg));
   }
 }

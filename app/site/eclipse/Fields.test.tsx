@@ -90,3 +90,14 @@ test('a focused field keeps its peek when the pointer leaves another field', () 
   fireEvent.pointerLeave(kbui)
   expect(onPeek).toHaveBeenLastCalledWith('waveboard', 1)
 })
+
+test('the seams between fields are drawn before the app starts', () => {
+  const { container } = render(
+    <MemoryRouter>
+      <Fields fields={work} disabled={false} onPeek={() => {}} />
+    </MemoryRouter>
+  )
+  expect(
+    container.querySelector('[data-part="seams"]')?.getAttribute('d')
+  ).toMatch(/^M0,0L-?0\.0,3\.0M0,0L-?0\.0,-3\.0$/)
+})

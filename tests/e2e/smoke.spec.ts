@@ -66,6 +66,20 @@ test('keyboard only: Tab to a field, Enter, Escape', async ({ page }) => {
   await page.keyboard.press('Escape')
   await expect(page.getByLabel('Open kbui')).toBeFocused()
 })
+test('a dotted seam separates the projects and the focused field gets a solid edge', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const seams = page.locator('[data-part="seams"]')
+  await expect(seams).toHaveAttribute('d', /^M/)
+  await expect(seams).toHaveCSS('stroke-dasharray', '2px, 12px')
+  await expect(seams).toHaveCSS('opacity', '1')
+  const focused = page.locator('[data-field]:focus-visible path')
+  for (let i = 0; i < 10 && (await focused.count()) === 0; i++)
+    await page.keyboard.press('Tab')
+  await expect(focused).toHaveCSS('stroke-dasharray', 'none')
+  await expect(focused).toHaveCSS('stroke-width', '8px')
+})
 test('the + opens the bio in place and the same control closes it', async ({
   page,
 }) => {
@@ -162,6 +176,10 @@ test.describe('with JavaScript off', () => {
       'href',
       '/work/waveboard'
     )
+    await expect(page.locator('[data-part="seams"]')).toHaveCSS(
+      'stroke-dasharray',
+      '2px, 12px'
+    )
     await expect(page.getByRole('link', { name: 'Email' })).toHaveAttribute(
       'href',
       'mailto:hi@kcb.pro'
@@ -215,4 +233,44 @@ test('retired work links keep their Pages redirect destinations', async ({
     expect(response.status()).toBe(302)
     expect(response.headers().location).toBe(to)
   }
+})
+
+test.describe('before the app script runs', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.clock.install()
+    await page.route('**/assets/*.js', (route) => route.abort())
+  })
+  const plainBack = { name: 'Back', exact: true }
+  test('a project page holds its colour, then falls back if the script never arrives', async ({
+    page,
+  }) => {
+    await page.goto('/work/waveboard')
+    await expect(page.locator('[data-part="root"]')).toHaveCSS(
+      'background-color',
+      'rgb(31, 45, 203)'
+    )
+    await expect(page.getByRole('link', plainBack)).toBeHidden()
+    await expect(page.getByRole('region', { name: 'Waveboard' })).toBeHidden()
+    await page.clock.fastForward(5000)
+    await expect(page.getByRole('link', plainBack)).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Waveboard' })).toBeVisible()
+  })
+  test('the bio page keeps the disc and colours, without the plain text', async ({
+    page,
+  }) => {
+    await page.goto('/about')
+    await expect(page.getByLabel('Open Waveboard')).toBeVisible()
+    await expect(page.getByRole('link', plainBack)).toBeHidden()
+    await expect(page.getByRole('heading', { level: 1 })).toBeHidden()
+    await page.clock.fastForward(5000)
+    await expect(page.getByRole('link', plainBack)).toBeVisible()
+  })
+})
+
+test('Cloudflare is told not to rewrite email links in the app', async ({
+  request,
+}) => {
+  const html = await (await request.get('/')).text()
+  expect(html).toMatch(/<!--email_off-->\s*<div id="root">/)
+  expect(html).toMatch(/<\/div>\s*<!--\/email_off-->/)
 })

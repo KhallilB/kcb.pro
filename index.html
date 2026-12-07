@@ -10,9 +10,19 @@
       content="Frontend engineer in Los Angeles with more than five years of building product interfaces."
     />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script>
+      // Marks script support for first paint; gives the plain page back if the app never starts.
+      document.documentElement.dataset.js = ''
+      setTimeout(function () {
+        if (!document.querySelector('[data-live]'))
+          delete document.documentElement.dataset.js
+      }, 5000)
+    </script>
   </head>
   <body>
+    <!--email_off-->
     <div id="root"><!--app--></div>
+    <!--/email_off-->
     <script type="module" src="/app/main.tsx"></script>
   </body>
 </html>

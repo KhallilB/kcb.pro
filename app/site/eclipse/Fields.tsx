@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import type { Field } from '@app/eclipse/fields'
-import { layout, sectorPath } from '@app/eclipse/geometry'
+import { layout, seamPath, sectorPath } from '@app/eclipse/geometry'
 import { FIELD } from '@app/eclipse/palette'
 import { MARKS } from '@app/eclipse/marks'
 import { Icon } from './Icon'
@@ -50,6 +50,11 @@ export function Fields({ fields, disabled, onPeek }: Props) {
           </Link>
         ))}
       </g>
+      <path
+        data-part="seams"
+        aria-hidden="true"
+        d={seamPath(unit, initial, count, 1, still)}
+      />
       {fields.map((field) => (
         <g
           key={field.id}
