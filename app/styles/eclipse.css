@@ -682,6 +682,18 @@ html[data-js]
   :is([data-part='face'], [data-part='rim']) {
   visibility: hidden;
 }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-js]
+    [data-part='root']:not([data-live])[data-place='home']
+    :is(
+      [data-part='sectors'],
+      [data-part='seams'],
+      [data-part='face'],
+      [data-part='rim']
+    ) {
+    visibility: hidden;
+  }
+}
 @media (max-aspect-ratio: 9/10), (max-width: 719px) {
   [data-part='root'] {
     --r: min(65vw, 36vh);
