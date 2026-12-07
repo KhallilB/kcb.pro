@@ -204,7 +204,7 @@ export const projects: Project[] = [
       {
         heading: 'What comes next',
         body: [
-          'The next test is to give a coding agent the guides and ask it to build an edit form in another project. Can someone change a record, recover from a failed save, and keep what they typed? Where the agent has to guess, the library needs a clearer example or a better component.',
+          'kbui’s next goal is to help coding agents build screens that look and behave consistently. Short planning guides would start with the task a person needs to complete, then show which components to use and how to put them together. Two agents building different forms could follow the same design rules for where labels go, how much space fields need, and where errors appear.',
         ],
       },
     ],
