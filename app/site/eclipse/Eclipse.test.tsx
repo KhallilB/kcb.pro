@@ -290,7 +290,7 @@ test('the first idle wink waits out the roll call, plays Waveboard slowly, and l
   const r = renderAt('/')
   const crest = r.container.querySelector('[data-mark="waveboard"] path')!
   const rest = crest.getAttribute('d')
-  settle(8399)
+  settle(9999)
   expect(crest.getAttribute('d')).toBe(rest)
   settle(650)
   expect(crest.getAttribute('d')).not.toBe(rest)
@@ -367,13 +367,13 @@ test.each(['waveboard', 'kbui'])(
   }
 )
 
-// Counts idle beats: a link or field mark starting to move after 1 s still.
+// Times idle beats: a link or field mark starting to move after 1 s still.
 function idleBeats(c: HTMLElement, from: number, to: number) {
   settle(from)
   const marks = [...c.querySelectorAll<HTMLElement>('[data-mark]')]
   const rest = marks.map((m) => m.innerHTML)
   const lastActive = new Map<string, number>()
-  let beats = 0
+  const beats: number[] = []
   for (let t = from; t < to; t += 50) {
     settle(50)
     const active = [
@@ -383,7 +383,7 @@ function idleBeats(c: HTMLElement, from: number, to: number) {
         .map((m) => m.dataset.mark!),
     ]
     for (const name of active) {
-      if (t - (lastActive.get(name) ?? -Infinity) > 1000) beats++
+      if (t - (lastActive.get(name) ?? -Infinity) > 1000) beats.push(t)
       lastActive.set(name, t)
     }
   }
@@ -392,7 +392,7 @@ function idleBeats(c: HTMLElement, from: number, to: number) {
 test('idle winks keep playing while the pointer rests on a field', () => {
   const r = renderAt('/')
   fireEvent.pointerEnter(screen.getByLabelText('Open kbui'))
-  expect(idleBeats(r.container, 8000, 20000)).toBeGreaterThanOrEqual(2)
+  expect(idleBeats(r.container, 8000, 22000).length).toBeGreaterThanOrEqual(2)
 })
 test('after the roll call the links stay still', () => {
   const r = renderAt('/')
@@ -402,9 +402,14 @@ test('after the roll call the links stay still', () => {
     expect(lit(r.container)).toEqual([])
   }
 })
-test('idle motion comes round about every three seconds', () => {
+test('idle winks come about five seconds apart', () => {
   const r = renderAt('/')
-  expect(idleBeats(r.container, 8000, 20000)).toBeGreaterThanOrEqual(5)
+  const beats = idleBeats(r.container, 8000, 31000)
+  expect(beats.length).toBeGreaterThanOrEqual(4)
+  beats.slice(1).forEach((t, i) => {
+    expect(t - beats[i]).toBeGreaterThan(4800)
+    expect(t - beats[i]).toBeLessThan(5200)
+  })
 })
 
 test('idle motion stays quiet through focus changes as the stage becomes inert', () => {
