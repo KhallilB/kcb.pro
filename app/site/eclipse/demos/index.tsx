@@ -9,7 +9,7 @@ export function Demo({ id, mark }: { id: DemoId; mark: MarkId }) {
   if (id === 'waveboard') return <WaveboardDemo />
   if (id === 'kbui') return <KbuiDemo />
   return (
-    <div data-part="window" className="eclipse-demo demo-mark">
+    <div className="eclipse-demo demo-mark">
       <svg viewBox="0 0 520 380" aria-hidden="true">
         <Icon def={MARKS[mark]} pose={1} />
       </svg>

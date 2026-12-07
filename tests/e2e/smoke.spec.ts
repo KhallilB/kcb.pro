@@ -278,3 +278,228 @@ test('Cloudflare is told not to rewrite email links in the app', async ({
   expect(html).toMatch(/<!--email_off-->\s*<div id="root">/)
   expect(html).toMatch(/<\/div>\s*<!--\/email_off-->/)
 })
+
+test('the moons replace the phase and Back leaves the project', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.getByLabel('Open Waveboard').focus()
+  await page.keyboard.press('Enter')
+  const views = page.getByRole('navigation', { name: 'Waveboard views' })
+  await expect(page.getByRole('link', { name: 'Back to home' })).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(views.getByRole('link', { name: 'Watch' })).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(views.getByRole('link', { name: 'Look' })).toBeFocused()
+  await page.keyboard.press('Tab')
+  const read = views.getByRole('link', { name: 'Read' })
+  await expect(read).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/\/work\/waveboard\/read$/)
+  await expect(read).toBeFocused()
+  await expect(page.getByRole('heading', { name: 'In practice' })).toBeVisible()
+  await page.goBack()
+  await expect(page).toHaveURL(/\/$/)
+})
+
+test('Waveboard opens a muted theater and pauses playback on exit', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  const media: string[] = []
+  page.on('request', (request) => {
+    if (request.url().includes('waveboard-walkthrough.'))
+      media.push(request.url())
+  })
+  await page.goto('/')
+  await expect(page.locator('[data-live]')).toBeAttached()
+  expect(media).toEqual([])
+  await page.getByLabel('Open Waveboard').focus()
+  await page.keyboard.press('Enter')
+  const video = page.locator('[data-stage="waveboard"] video')
+  const watch = page.getByRole('link', { name: 'Watch', exact: true })
+  await expect(video).toHaveJSProperty('paused', false)
+  await expect
+    .poll(() => video.evaluate((v) => (v as HTMLVideoElement).currentTime))
+    .toBeGreaterThan(0)
+  await expect(video).toHaveJSProperty('muted', true)
+  expect(media.length).toBeGreaterThan(0)
+  const box = (await video.boundingBox())!
+  expect(box.width).toBeGreaterThan(1000)
+  expect(box.width / box.height).toBeCloseTo(16 / 9, 1)
+  await watch.click()
+  await expect(video).toHaveJSProperty('paused', true)
+  await watch.click()
+  await expect(video).toHaveJSProperty('paused', false)
+  await page.getByRole('link', { name: 'Read', exact: true }).click()
+  await expect(video).toHaveJSProperty('paused', true)
+  await watch.click()
+  await expect(video).toHaveJSProperty('paused', false)
+  await page.goBack()
+  await expect(page).toHaveURL(/\/$/)
+  await expect(video).toHaveJSProperty('paused', true)
+})
+
+test('the phone theater uses the available width and respects reduced motion', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/work/waveboard/watch')
+  await expect(page).toHaveURL(/\/work\/waveboard$/)
+  const video = page.locator('video')
+  await expect(video).toBeVisible()
+  await expect(video).toHaveJSProperty('paused', true)
+  await expect(video).toHaveJSProperty('readyState', 0)
+  expect((await video.boundingBox())!.width).toBeGreaterThan(350)
+  await page.getByRole('link', { name: 'Watch', exact: true }).click()
+  await expect(video).toHaveJSProperty('paused', false)
+  await page.keyboard.press('Escape')
+  await expect(video).toHaveJSProperty('paused', true)
+})
+
+test('a phase a project lacks and the default phase suffix are 404', async ({
+  request,
+}) => {
+  for (const path of ['/work/kbui/watch', '/work/waveboard/try']) {
+    expect((await request.get(path)).status()).toBe(404)
+  }
+})
+
+test('Watch opens its screenshot theater and resumes from Look', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/work/waveboard')
+  await expect(page.locator('video')).toHaveJSProperty('paused', false)
+  await page
+    .getByRole('link', { name: 'Look', exact: true })
+    .click({ timeout: 3000 })
+  await expect(page).toHaveURL(/\/work\/waveboard\/look$/)
+  await expect(page.locator('video')).toHaveJSProperty('paused', true)
+  const stage = page.getByRole('region', { name: 'Waveboard', exact: true })
+  const picks = stage.getByRole('button', { name: /Show screenshot/ })
+  await expect(picks).toHaveCount(3)
+  await picks.nth(1).press('Enter')
+  const shot = stage.locator('figure[data-current="true"]')
+  await expect(shot.getByRole('img')).toHaveAttribute(
+    'src',
+    '/media/waveboard-review-workbench.png'
+  )
+  await expect(shot.getByRole('link', { name: /Full size/ })).toHaveAttribute(
+    'href',
+    '/media/waveboard-review-workbench.png'
+  )
+  expect((await stage.boundingBox())!.width).toBeGreaterThan(900)
+  await page.getByRole('link', { name: 'Watch', exact: true }).click()
+  await expect(page.locator('video')).toHaveJSProperty('paused', false)
+})
+
+test('all three thumbnails fit at 320px without scrolling the strip', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('/work/kbui/look')
+  const strip = page
+    .getByRole('group', { name: 'Choose a screenshot' })
+    .locator('[data-part="thumbnails"]')
+  await expect(strip).toBeVisible()
+  expect(await strip.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+})
+
+test('the gallery fits the selected screenshot when its proportions change', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/work/kbui/look')
+  await page.getByRole('button', { name: /Show screenshot 3/ }).click()
+  const image = page.locator(
+    '[data-stage="kbui"] figure[data-current="true"] img'
+  )
+  await image.evaluate((img: HTMLImageElement) => img.decode())
+  await expect
+    .poll(() =>
+      image.evaluate((img: HTMLImageElement) => {
+        const box = img.getBoundingClientRect()
+        return Math.abs(
+          box.height - (box.width * img.naturalHeight) / img.naturalWidth
+        )
+      })
+    )
+    .toBeLessThan(4)
+})
+
+test('kbui shots step and wrap', async ({ page }) => {
+  await page.goto('/work/kbui/look')
+  const image = page
+    .locator('[data-stage="kbui"] figure[data-current="true"]')
+    .getByRole('img')
+  await expect(image).toHaveAttribute('src', '/media/kbui-overview.webp')
+  await page.getByRole('button', { name: 'Previous shot' }).click()
+  await expect(image).toHaveAttribute('src', '/media/kbui-example.webp')
+  await page.getByRole('button', { name: 'Next shot' }).click()
+  await expect(image).toHaveAttribute('src', '/media/kbui-overview.webp')
+})
+
+for (const size of [
+  { width: 375, height: 812 },
+  { width: 320, height: 568 },
+])
+  test(`Read fits above the moons at ${size.width} × ${size.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/work/waveboard')
+    await page.getByRole('link', { name: 'Read', exact: true }).click()
+    const stage = page.getByRole('region', { name: 'Waveboard', exact: true })
+    const box = (await stage.locator('[data-part="window"]').boundingBox())!
+    expect(box.x + box.width).toBeLessThanOrEqual(size.width)
+    expect(box.height).toBeGreaterThan(box.width * 0.625)
+    const full = (await stage.boundingBox())!
+    expect(full.y).toBeGreaterThanOrEqual(11.9)
+    const moons = await page
+      .locator('[data-moon] [data-part="ring"]')
+      .evaluateAll((rings) =>
+        rings.map((ring) => ring.getBoundingClientRect().top)
+      )
+    expect(Math.min(...moons) - full.y - full.height).toBeGreaterThanOrEqual(
+      17.9
+    )
+    await expect(stage.locator('[data-layer="read"]')).toHaveCSS(
+      'clip-path',
+      'none'
+    )
+  })
+
+test.describe('phase pages without JavaScript', () => {
+  test.use({ javaScriptEnabled: false })
+  test('Watch has native controls and links and Look has all three shots', async ({
+    page,
+  }) => {
+    await page.goto('/work/waveboard/watch')
+    await expect(page.locator('video[controls]')).toBeVisible()
+    await expect(
+      page.getByRole('link', { name: 'Watch', exact: true })
+    ).toHaveAttribute('href', '/work/waveboard')
+    await expect(
+      page.getByRole('link', { name: 'Read', exact: true })
+    ).toHaveAttribute('href', '/work/waveboard/read')
+    await page.goto('/work/kbui/look')
+    const images = page.getByRole('img')
+    await expect(images).toHaveCount(3)
+    for (const image of await images.all()) await expect(image).toBeVisible()
+  })
+})
+
+test('Watch holds the field colour before hydration', async ({ page }) => {
+  await page.clock.install()
+  await page.route('**/assets/*.js', (route) => route.abort())
+  await page.goto('/work/waveboard/watch')
+  await expect(page.locator('[data-part="root"]')).toHaveCSS(
+    'background-color',
+    'rgb(31, 45, 203)'
+  )
+  await expect(page.locator('video')).toBeHidden()
+})

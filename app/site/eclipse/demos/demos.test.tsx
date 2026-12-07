@@ -29,7 +29,7 @@ test('finishing Tokens frees Controls and offers Reset', () => {
 test('kbui controls change the theme, accent and corners inside their window', () => {
   vi.stubGlobal('PointerEvent', MouseEvent)
   const { container } = render(<Demo id="kbui" mark="switch" />)
-  const panel = container.querySelector<HTMLElement>('[data-part="window"]')!
+  const panel = container.querySelector<HTMLElement>('.demo-kbui')!
   fireEvent.click(screen.getByRole('switch', { name: 'Dark' }))
   expect(panel).toHaveAttribute('data-theme', 'dark')
   expect(document.documentElement).not.toHaveAttribute('data-theme')

@@ -8,11 +8,21 @@ import { contactLinks, fieldsFor } from '@app/eclipse/fields'
 import { content, profile } from '@app/portfolio/content'
 import { Fields } from './Fields'
 import { Disc } from './Disc'
+import { Orbit } from './Orbit'
 import { Stage } from './Stage'
 import { BackButton } from './BackButton'
 
-function homeDom() {
+function demoFields() {
   const fields = fieldsFor(content, 'work')
+  fields[0] = {
+    ...fields[0],
+    demo: 'waveboard',
+    phases: ['try', 'watch', 'read'],
+  }
+  return fields
+}
+
+function homeDom(fields = demoFields()) {
   return render(
     h(
       MemoryRouter,
@@ -34,6 +44,7 @@ function homeDom() {
           sideHref: () => '/',
           onLight: () => {},
         }),
+        h(Orbit, { field: fields[0], phase: 'try', onPoint: () => {} }),
         ...fields.map((field) =>
           h(Stage, { field, key: field.id, open: false })
         ),
@@ -47,6 +58,11 @@ const view = { width: 1280, height: 800 },
   ids = ['waveboard', 'kbui']
 const sizes = { rest: 143, full: 565, faceW: 537.92, labels: [47, 62, 74, 70] }
 const rest = {
+  wipe: [1, 1],
+  grow: [0, 0],
+  moon: [0, 0, 0, 0],
+  label: 1,
+  play: 0,
   fan: 1,
   about: 0,
   leanX: 0,
@@ -168,8 +184,10 @@ test('a short bio is whole and not a tab stop', () => {
   expect(bio.tabIndex).toBe(-1)
 })
 
-test('the stage centre is in viewport coordinates', () => {
-  const root = homeDom()
+test('the native Try-only stage centre is in viewport coordinates', () => {
+  const fields = demoFields()
+  fields[0] = { ...fields[0], phases: ['try'] }
+  const root = homeDom(fields)
   paint(root, view, l, ids, rest, sizes)
   const stage = q(root, '[data-stage="waveboard"]')
   expect(parseFloat(stage.style.left)).toBeCloseTo(577.68, 2)
@@ -204,6 +222,7 @@ test('measure reads untransformed content and full labels even before the arc is
       full: 565,
       faceW: 538,
       labels: [50, 60, 80, 60],
+      below: [0, 0],
     })
     expect(root.querySelectorAll('[data-link] text')).toHaveLength(4)
   } finally {
@@ -215,4 +234,160 @@ test('measure reads untransformed content and full labels even before the arc is
       )
     else Reflect.deleteProperty(SVGElement.prototype, 'getComputedTextLength')
   }
+})
+
+const onTry = { field: 0, current: 0, previous: 0, name: 0 }
+const opened = { ...rest, open: [1, 0], moon: [1, 0, 0, 0] }
+
+test('an open orbit lights and names Try, with no reveal at rest', () => {
+  const root = homeDom()
+  paint(root, view, l, ids, opened, sizes, onTry)
+  expect(
+    [...root.querySelectorAll('[data-moon] [data-part="fill"]')].map((fill) =>
+      fill.getAttribute('opacity')
+    )
+  ).toEqual(['1', '0', '0'])
+  expect(q(root, '[data-part="phase-name"]').textContent).toBe('Try')
+  expect(q(root, '[data-part="orbit"]').style.opacity).toBe('1')
+  expect(q(root, '[data-moon="try"]').getAttribute('transform')).toMatch(
+    /^translate\(/
+  )
+  expect(q(root, '[data-layer="try"]').style.clipPath).toBe('')
+})
+
+test('the moon reveals Watch above Try until the wipe finishes', () => {
+  const root = homeDom()
+  const onWatch = { ...onTry, current: 1, name: 1 }
+  const win = q(root, '[data-part="window"]')
+  const box = vi.spyOn(win, 'getBoundingClientRect')
+  paint(root, view, l, ids, { ...opened, wipe: [0.5, 1] }, sizes, onWatch)
+  const watch = q(root, '[data-layer="watch"]')
+  const demo = q(root, '[data-layer="try"]')
+  expect(watch.style.clipPath).toMatch(
+    /^circle\([\d.]+px at [-\d.]+px [-\d.]+px\)$/
+  )
+  expect(Number(watch.style.zIndex)).toBeGreaterThan(Number(demo.style.zIndex))
+  expect(demo.style.visibility).toBe('visible')
+  expect(q(root, '[data-part="phase-name"]').textContent).toBe('Watch')
+  paint(root, view, l, ids, { ...opened, wipe: [0.75, 1] }, sizes, onWatch)
+  expect(box).not.toHaveBeenCalled()
+  paint(root, view, l, ids, opened, sizes, onWatch)
+  expect(demo.style.visibility).toBe('hidden')
+  expect(watch.style.clipPath).toBe('')
+})
+
+test('nothing open leaves the orbit dark', () => {
+  const root = homeDom()
+  paint(root, view, l, ids, rest, sizes)
+  expect(q(root, '[data-part="orbit"]').style.opacity).toBe('0')
+})
+
+test('on a phone Read grows into the room above the moons', () => {
+  const root = homeDom()
+  const phone = { width: 375, height: 812 }
+  const layoutPhone = layout(phone, 2)
+  paint(
+    root,
+    phone,
+    layoutPhone,
+    ids,
+    { ...opened, grow: [1, 0] },
+    { ...sizes, below: [100, 100] },
+    { ...onTry, current: 2 }
+  )
+  expect(
+    parseFloat(q(root, '[data-part="window"]').style.height)
+  ).toBeGreaterThan(layoutPhone.stageW * 0.625)
+})
+
+test('a Try-only window keeps its native aspect ratio at fractional pixel widths', () => {
+  const fields = fieldsFor(content, 'work')
+  fields[0] = { ...fields[0], phases: ['try'] }
+  const root = homeDom(fields)
+  paint(root, view, l, ids, opened, sizes, onTry)
+  expect(q(root, '[data-part="window"]').style.height).toBe('')
+})
+
+test.each([
+  { width: 1280, height: 800 },
+  { width: 1024, height: 768 },
+  { width: 375, height: 812 },
+  { width: 320, height: 568 },
+])(
+  'both projects keep the same window size through every phase at $width × $height',
+  (view) => {
+    const fields = fieldsFor(content, 'work')
+    const root = homeDom(fields)
+    const layoutView = layout(view, fields.length)
+    let sharedSize: number[] | undefined
+    fields.forEach((field, i) => {
+      const stage = q(root, `[data-stage="${field.id}"]`)
+      const win = q(stage, '[data-part="window"]')
+      let position: string[] | undefined
+      field.phases.forEach((_, current) => {
+        for (const progress of [0, 0.4, 1]) {
+          const motion = {
+            ...opened,
+            open: fields.map((_, j) => Number(j === i)),
+            wipe: fields.map(() => progress),
+          }
+          paint(
+            root,
+            view,
+            layoutView,
+            ids,
+            motion,
+            { ...sizes, below: [140, 120] },
+            {
+              field: i,
+              current,
+              previous: Math.max(0, current - 1),
+              name: current,
+            }
+          )
+          const size = [
+            parseFloat(stage.style.width),
+            parseFloat(win.style.height),
+          ]
+          sharedSize ??= size
+          expect(size).toEqual(sharedSize)
+          const at = [stage.style.left, stage.style.top]
+          position ??= at
+          expect(at).toEqual(position)
+        }
+      })
+    })
+  }
+)
+
+test('a third selection and a reversal preserve what is already visible', () => {
+  const root = homeDom()
+  const stage = q(root, '[data-stage="waveboard"]')
+  const demo = q(stage, '[data-layer="try"]')
+  const watch = q(stage, '[data-layer="watch"]')
+  const read = q(stage, '[data-layer="read"]')
+  const show = (current: number, previous: number, progress: number) =>
+    paint(root, view, l, ids, { ...opened, wipe: [progress, 1] }, sizes, {
+      ...onTry,
+      current,
+      previous,
+    })
+  show(0, 0, 1)
+  show(1, 0, 0.4)
+  const partialWatch = watch.style.clipPath
+  expect(partialWatch).toMatch(/^circle/)
+  show(2, 1, 0)
+  expect(demo.style.visibility).toBe('visible')
+  expect(watch.style.clipPath).toBe(partialWatch)
+  show(2, 1, 0.25)
+  const partialRead = read.style.clipPath
+  show(0, 2, 0)
+  expect(read.style.clipPath).toBe(partialRead)
+  expect(Number(read.style.zIndex)).toBeGreaterThan(Number(watch.style.zIndex))
+  show(0, 2, 1)
+  expect(demo.style.clipPath).toBe('')
+  expect([watch, read].map((layer) => layer.style.visibility)).toEqual([
+    'hidden',
+    'hidden',
+  ])
 })

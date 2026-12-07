@@ -10,7 +10,7 @@ export function WaveboardDemo() {
   const [board, setBoard] = useState<ReturnType<typeof press>>(startPlan)
   const firstTask = useRef<HTMLButtonElement>(null)
   return (
-    <div data-part="window" className="eclipse-demo demo-board">
+    <div className="eclipse-demo demo-board">
       <div className="demo-waves">
         {[1, 2, 3].map((wave) => (
           <div className="demo-wave" key={wave}>

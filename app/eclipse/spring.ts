@@ -7,6 +7,11 @@ export interface Spring {
 }
 
 export const TUNING = {
+  wipe: [70, 14],
+  grow: [60, 15.5],
+  moon: [90, 17],
+  label: [120, 20],
+  play: [90, 17],
   fan: [42, 13],
   open: [70, 13],
   lean: [90, 17],

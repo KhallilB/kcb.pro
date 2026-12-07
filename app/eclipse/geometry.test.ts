@@ -1,5 +1,6 @@
 import {
   layout,
+  theaterLayout,
   sectorPath,
   seamPath,
   markBox,
@@ -7,6 +8,9 @@ import {
   rimArc,
   rimPoint,
   bioRoom,
+  orbit,
+  wipeCircle,
+  readRoom,
 } from './geometry'
 
 const wide = { width: 1280, height: 800 },
@@ -202,3 +206,114 @@ test('a fully open field leaves no seam on screen', () => {
   for (let i = 0; i < seams.length; i += 2)
     expect(seams[i]).toBeGreaterThan(wide.width)
 })
+
+function phaseOrbit(view: typeof phone, index = 0, open = 1) {
+  const l = layout(view, 2)
+  const slot = l.slots[index]
+  const disc = { x: l.cx + slot.exitX, y: l.cy + slot.exitY }
+  return { ...orbit(l, slot, disc.x, disc.y, 3, open), disc, l }
+}
+
+test('three phase moons sit on the exposed side of the wide disc', () => {
+  const { moons, label } = phaseOrbit({ width: 1024, height: 768 })
+  expect(moons.map(({ x, y }) => [Math.round(x), Math.round(y)])).toEqual([
+    [877, 326],
+    [872, 384],
+    [877, 442],
+  ])
+  expect(label.anchor).toBe('middle')
+  expect(label.y).toBeLessThan(moons[0].y)
+})
+
+test.each([0, 1])(
+  'phone field %i orders phases left to right around the disc',
+  (i) => {
+    const {
+      moons: [first, middle, last],
+      label,
+      l,
+    } = phaseOrbit(phone, i)
+    expect(first.x).toBeLessThan(middle.x)
+    expect(middle.x).toBeLessThan(last.x)
+    expect(middle.x - first.x).toBeCloseTo(last.x - middle.x)
+    expect(first.y).toBeCloseTo(last.y)
+    expect(label).toMatchObject({ anchor: 'end', y: first.y })
+    expect(first.x - label.x).toBeCloseTo(l.moon / 2 + 12)
+  }
+)
+
+test('each moon swings 0.9 radians into its open position', () => {
+  const { moons: closed, disc } = phaseOrbit(phone, 0, 0)
+  const { moons: open } = phaseOrbit(phone)
+  const angle = ({ x, y }: typeof disc) => Math.atan2(y - disc.y, x - disc.x)
+  closed.forEach((start, i) =>
+    expect(angle(start) - angle(open[i])).toBeCloseTo(0.9)
+  )
+})
+
+test('the wipe crosses the nearest edge and reaches the farthest corner', () => {
+  expect(
+    wipeCircle({ x: 700, y: 100 }, { left: 0, top: 0, width: 400, height: 250 })
+  ).toEqual({
+    ox: 700,
+    oy: 100,
+    r0: 300,
+    r1: Math.hypot(700, 150),
+  })
+  expect(
+    wipeCircle(
+      { x: 320, y: 210 },
+      { left: 300, top: 200, width: 45, height: 30 }
+    )
+  ).toEqual({
+    ox: 20,
+    oy: 10,
+    r0: 0,
+    r1: Math.hypot(25, 20),
+  })
+})
+
+test('a wide Read window keeps its resting height', () => {
+  const l = layout(wide, 2)
+  expect(readRoom(l, wide, l.slots[0], 90)).toBe(0)
+})
+
+test.each([phone, { width: 320, height: 568 }])(
+  'Read stays between the moons and the screen edge at $width × $height',
+  (view) => {
+    const l = layout(view, 2)
+    for (const slot of l.slots) {
+      const below = 90
+      const extra = readRoom(l, view, slot, below)
+      expect(extra).toBeGreaterThan(0)
+      const halfStage = ((l.stageW * 5) / 8 + below + extra) / 2
+      const discY = l.cy + slot.exitY
+      const toMoonEdge = Math.abs(discY - slot.stageY) - (l.r + l.moon + 12)
+      expect(halfStage).toBeLessThanOrEqual(toMoonEdge - 18 + 1e-10)
+      expect(slot.stageY - halfStage).toBeGreaterThanOrEqual(12 - 1e-10)
+      expect(slot.stageY + halfStage).toBeLessThanOrEqual(
+        view.height - 12 + 1e-10
+      )
+    }
+  }
+)
+
+test.each([
+  [1280, 800, 1000],
+  [1024, 768, 790],
+  [375, 812, 350],
+  [320, 568, 300],
+])(
+  'theater fits a widescreen video and its controls at %i × %i',
+  (width, height, minimum) => {
+    const view = { width, height }
+    const l = layout(view, 2)
+    const box = theaterLayout(l, view, l.slots[0], 90, 16 / 9)
+    expect(box.width).toBeGreaterThan(minimum)
+    expect(box.width / box.height).toBeCloseTo(16 / 9)
+    expect(box.x - box.width / 2).toBeGreaterThanOrEqual(8)
+    expect(box.x + box.width / 2).toBeLessThanOrEqual(width - 8)
+    expect(box.y - (box.height + 90) / 2).toBeGreaterThanOrEqual(8)
+    expect(box.y + (box.height + 90) / 2).toBeLessThanOrEqual(height - 8)
+  }
+)

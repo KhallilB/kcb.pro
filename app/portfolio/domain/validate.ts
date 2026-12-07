@@ -23,6 +23,9 @@ function mediaErrors(slug: string, media: Media, index: number): string[] {
   if (!isSize(media.width) || !isSize(media.height)) {
     errors.push(`${shot} needs a width and height`)
   }
+  if (media.kind === 'video' && !media.poster?.trim()) {
+    errors.push(`${slug} shot ${index + 1} needs a poster`)
+  }
   if (!DESTINATION.test(media.src)) errors.push(`${shot} has no source`)
   return errors
 }
@@ -109,6 +112,9 @@ export function validateCatalog(catalog: Catalog): string[] {
     }
     if (p.rank !== undefined && (p.kind !== 'endeavor' || p.listed === false)) {
       errors.push(`"${p.slug}" has a rank but is not a listed endeavor`)
+    }
+    if ((p.media ?? []).filter((m) => m.kind === 'video').length > 1) {
+      errors.push(`${p.slug} has more than one video`)
     }
     p.media?.forEach((m, i) => errors.push(...mediaErrors(p.slug, m, i)))
   }

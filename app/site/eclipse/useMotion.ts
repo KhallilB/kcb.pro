@@ -4,9 +4,9 @@ import {
   useSyncExternalStore,
   type RefObject,
 } from 'react'
-import { layout, type Sizes } from '@app/eclipse/geometry'
+import { layout } from '@app/eclipse/geometry'
 import { advance, spring, TUNING, type Spring } from '@app/eclipse/spring'
-import { measure, paint } from './paint'
+import { measure, paint, type PhaseDisplay } from './paint'
 
 export interface Targets {
   deal: string
@@ -15,6 +15,9 @@ export interface Targets {
   peek: number | null
   press: boolean
   link: number | null
+  phase: number | null
+  moon: number | null
+  playing: boolean
 }
 
 const preference = () => window.matchMedia?.('(prefers-reduced-motion: reduce)')
@@ -49,8 +52,11 @@ export function useMotion(
     const element = root.current
     if (!element) return
     arrival.current ??= Date.now()
-    const group = (length: number, tune: readonly [number, number]) =>
-      Array.from({ length }, () => spring(0, tune))
+    const group = (
+      length: number,
+      tune: readonly [number, number],
+      initial = 0
+    ) => Array.from({ length }, () => spring(initial, tune))
     const fan = spring(
       current.current.about || current.current.open !== null ? 1 : 0,
       TUNING.fan
@@ -62,6 +68,11 @@ export function useMotion(
       peek = group(fieldIds.length, TUNING.lean)
     const wink = group(fieldIds.length, TUNING.wink),
       link = group(4, TUNING.lean)
+    const wipe = group(fieldIds.length, TUNING.wipe, 1)
+    const grow = group(fieldIds.length, TUNING.grow)
+    const moon = group(4, TUNING.moon)
+    const label = spring(1, TUNING.label)
+    const play = spring(0, TUNING.play)
     if (current.current.open !== null) open[current.current.open].x = 1
     const springs = [
       fan,
@@ -72,6 +83,11 @@ export function useMotion(
       ...peek,
       ...wink,
       ...link,
+      ...wipe,
+      ...grow,
+      ...moon,
+      label,
+      play,
     ]
     const media = preference()
     const pulses = new Map<Spring, number>()
@@ -79,7 +95,19 @@ export function useMotion(
     let fallback: number | undefined
     let last = performance.now()
     let mounted = true
-    let sizes: Sizes | undefined
+    let sizes: ReturnType<typeof measure> | undefined
+    const layers = Array.from(
+      element.querySelectorAll('[data-stage]'),
+      (stage) => [...stage.querySelectorAll<HTMLElement>('[data-layer]')]
+    )
+    const display: PhaseDisplay = {
+      field: null,
+      current: 0,
+      previous: 0,
+      name: 0,
+    }
+    const phaseCall: number[] = []
+    let firstPaint = true
 
     function cancelTick() {
       if (frame !== undefined) window.cancelAnimationFrame(frame)
@@ -99,9 +127,74 @@ export function useMotion(
         !element?.contains(document.activeElement)
       )
     }
-    function clearPulses() {
-      pulses.forEach((timer) => window.clearTimeout(timer))
-      pulses.clear()
+    function phaseIdle() {
+      const t = current.current
+      return (
+        !media?.matches &&
+        !document.hidden &&
+        t.open !== null &&
+        t.moon === null &&
+        !t.playing
+      )
+    }
+    function clearPulse(s: Spring) {
+      window.clearTimeout(pulses.get(s))
+      pulses.delete(s)
+    }
+    function stopPhaseCall() {
+      phaseCall.forEach((timer) => window.clearTimeout(timer))
+      phaseCall.length = 0
+      moon.forEach(clearPulse)
+    }
+    function aimPhases(t: Targets) {
+      const next = t.phase ?? 0
+      const opening = display.field !== t.open
+      const changing = !opening && display.current !== next
+      if (opening || changing || !phaseIdle()) stopPhaseCall()
+      if (t.open !== null) {
+        const active = layers[t.open]
+        if (opening || changing) {
+          display.previous = opening ? next : display.current
+          const reveal = wipe[t.open]
+          reveal.x = opening ? 1 : 0
+          reveal.v = 0
+          if (active[next]?.dataset.layer === 'read') {
+            const read = active[next].querySelector<HTMLElement>(
+              '[data-phase="read"]'
+            )
+            if (read) read.scrollTop = 0
+          }
+        }
+        if (opening && phaseIdle() && active.length > 1) {
+          active.forEach((_, i) =>
+            phaseCall.push(
+              window.setTimeout(() => pulse(moon[i], 330), 640 + i * 330)
+            )
+          )
+        }
+      }
+      display.field = t.open
+      display.current = next
+      const called = moon.findIndex((s) => pulses.has(s))
+      const name = t.moon ?? (called < 0 ? next : called)
+      if (opening || name !== display.name) {
+        display.name = name
+        label.x = 0
+        label.v = 0
+      }
+      moon.forEach((s, i) => {
+        s.target = Number(
+          t.open !== null && (i === next || i === t.moon || i === called)
+        )
+      })
+      grow.forEach((s, i) => {
+        s.target = Number(
+          i === t.open &&
+            layers[i].length === 1 &&
+            layers[i][next]?.dataset.layer === 'read'
+        )
+      })
+      play.target = Number(t.playing)
     }
     const value = (s: Spring) => s.x
     function tick() {
@@ -111,7 +204,10 @@ export function useMotion(
       const view = { width: window.innerWidth, height: window.innerHeight }
       const l = layout(view, fieldIds.length)
       const t = current.current
-      if (!idle()) clearPulses()
+      if (!idle() && pulses.size) {
+        for (const s of pulses.keys()) if (!moon.includes(s)) clearPulse(s)
+      }
+      aimPhases(t)
       const amount =
         t.open === null && t.peek !== null ? (t.press ? 1.5 : 1) : 0
       const slot = t.peek === null ? undefined : l.slots[t.peek]
@@ -134,12 +230,12 @@ export function useMotion(
       const moving = advance(
         springs,
         (now - last) / 1000,
-        Boolean(media?.matches)
+        Boolean(media?.matches || (firstPaint && t.open !== null))
       )
       last = now
       if (!sizes) {
         element.style.setProperty('--r', l.r + 'px')
-        sizes = measure(element)
+        sizes = measure(element, { layout: l, view })
       }
       paint(
         element,
@@ -155,9 +251,16 @@ export function useMotion(
           peek: peek.map(value),
           wink: wink.map(value),
           link: link.map(value),
+          wipe: wipe.map(value),
+          grow: grow.map(value),
+          moon: moon.map(value),
+          label: label.x,
+          play: play.x,
         },
-        sizes
+        sizes,
+        display
       )
+      firstPaint = false
       if (moving) {
         frame = window.requestAnimationFrame(tick)
         fallback = window.setTimeout(tick, 60)
@@ -175,7 +278,7 @@ export function useMotion(
     }
 
     function pulse(s: Spring, duration: number) {
-      if (!idle()) return
+      if (!(moon.includes(s) ? phaseIdle() : idle())) return
       window.clearTimeout(pulses.get(s))
       pulses.set(
         s,
@@ -208,9 +311,16 @@ export function useMotion(
         : new ResizeObserver(remeasure)
     element
       .querySelectorAll(
-        '[data-part="line"], [data-part="switch"], h1, [data-part="bio"] > div'
+        '[data-part="line"], [data-part="switch"], h1, [data-part="bio"] > div, [data-stage] > h2, [data-stage] > p, [data-stage] > nav'
       )
       .forEach((el) => observer?.observe(el))
+    const galleryObserver =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(wake)
+    element
+      .querySelectorAll(
+        '[data-layer="look"]:only-child :is(figcaption, [data-part="filmstrip"])'
+      )
+      .forEach((el) => galleryObserver?.observe(el))
     document.fonts?.ready.then(() => {
       if (mounted) remeasure()
     })
@@ -222,10 +332,12 @@ export function useMotion(
       mounted = false
       refresh.current = null
       cancelTick()
-      clearPulses()
+      stopPhaseCall()
+      for (const s of pulses.keys()) clearPulse(s)
       rollCall.forEach((timer) => window.clearTimeout(timer))
       window.clearInterval(winks)
       observer?.disconnect()
+      galleryObserver?.disconnect()
       window.removeEventListener('resize', remeasure)
       document.removeEventListener('visibilitychange', wake)
       document.fonts?.removeEventListener('loadingdone', remeasure)
