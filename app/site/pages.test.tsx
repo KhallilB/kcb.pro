@@ -5,7 +5,7 @@ import { AppRoutes } from './AppRoutes'
 
 function page(path: string) {
   return render(
-    <SiteProvider asOf="2026-12-06">
+    <SiteProvider>
       <MemoryRouter initialEntries={[path]}>
         <AppRoutes />
       </MemoryRouter>

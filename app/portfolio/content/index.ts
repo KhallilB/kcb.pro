@@ -6,7 +6,7 @@ import { studies } from './studies'
 // Every entry, hidden ones included; the build validates this.
 export const catalog: Catalog = { projects, studies }
 
-// What the site and the book show.
+// Listed content is available to the site.
 export const content: Catalog = published(catalog)
 
 export const profile = {

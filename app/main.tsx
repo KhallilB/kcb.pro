@@ -5,17 +5,13 @@ import '@fontsource-variable/inter'
 import './styles/eclipse.css'
 import { AppRoutes } from './site/AppRoutes'
 import { SiteProvider } from './site/site-context'
-import { builtProgress } from './site/progress-data'
 
 const root = document.getElementById('root')
 
 if (root) {
   const app = (
     <StrictMode>
-      <SiteProvider
-        asOf={__BUILD_DAY__}
-        progress={builtProgress(__BUILD_DAY__)}
-      >
+      <SiteProvider>
         <BrowserRouter>
           <AppRoutes />
         </BrowserRouter>

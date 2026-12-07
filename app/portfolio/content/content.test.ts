@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { catalog, content, profile } from './index'
 import { validateCatalog } from '../domain/validate'
-import { featured, nowBuilding, registered } from '../domain/catalog'
+import { featured, nowBuilding } from '../domain/catalog'
 
 // `%` sits outside `\b`: a word boundary never follows it before a space.
 const MEASUREMENT =
@@ -73,12 +73,6 @@ describe('published content', () => {
         )
       }
     }
-  })
-
-  it('fetches progress only for kbui', () => {
-    expect(registered(content.projects)).toEqual([
-      { slug: 'kbui', repo: 'KhallilB/kbui' },
-    ])
   })
 
   it('names no project a reader cannot find, and does not keep saying it is dated', () => {

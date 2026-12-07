@@ -5,9 +5,6 @@ on:
   pull_request:
   push:
     branches: [main]
-  # Daily rebuild picks up new progress; GitHub pauses schedules after 60 days without repo activity.
-  schedule:
-    - cron: '0 6 * * *'
   workflow_dispatch:
 
 permissions:
@@ -41,9 +38,6 @@ jobs:
 
       - name: Build
         run: bun run build
-        env:
-          # Anonymous calls share the runner IP's 60 requests an hour.
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Keep the build for deploy
         uses: actions/upload-artifact@v4
@@ -74,12 +68,12 @@ jobs:
             test-results
           retention-days: 7
 
-  # main ships production (push, the daily build or a manual run); a same-repo PR gets a preview. Forks have no secret, so no deploy.
+  # Only main publishes production. Same-repository pull requests get previews.
   deploy:
     needs: gate
     if: >-
       github.event_name == 'push' ||
-      ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 10

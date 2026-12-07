@@ -38,7 +38,7 @@ export function renderAt(path: string, catalog?: Catalog) {
   }
   const result = render(
     <MemoryRouter initialEntries={[path]}>
-      <SiteProvider asOf="2026-12-06" catalog={catalog}>
+      <SiteProvider catalog={catalog}>
         <Probe />
         <Eclipse />
       </SiteProvider>

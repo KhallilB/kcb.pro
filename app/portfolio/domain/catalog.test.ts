@@ -3,7 +3,6 @@ import {
   finishedStudies,
   nowBuilding,
   published,
-  registered,
   workIndex,
 } from './catalog'
 import { sitePaths } from '../../eclipse/fields'
@@ -49,18 +48,6 @@ describe('catalog', () => {
     expect(
       featured([second, unranked, site, first]).map((p) => p.slug)
     ).toEqual(['first', 'second'])
-  })
-
-  it('registers listed projects that name a repo', () => {
-    const tracked = project({ slug: 'tracked', repo: 'KhallilB/tracked' })
-    const hidden = project({
-      slug: 'hidden',
-      repo: 'KhallilB/hidden',
-      listed: false,
-    })
-    expect(registered([tracked, hidden, next])).toEqual([
-      { slug: 'tracked', repo: 'KhallilB/tracked' },
-    ])
   })
 
   it('orders the work index as live now, then next, then done', () => {

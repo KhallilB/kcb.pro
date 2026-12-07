@@ -1,73 +1,22 @@
 # kcb.pro
 
-My portfolio, live at [kcb.pro](https://kcb.pro).
+My portfolio opens on two coloured fields around a black disc. Open the blue field to try Waveboard’s task board, or the vermilion field to try the controls in kbui. The + beside my introduction opens my bio. Four links along the disc lead to email, GitHub, LinkedIn and my résumé. [Visit kcb.pro](https://kcb.pro).
 
-When you open it, you get a book. It's leather, it has brass corners and a green gem
-on the cover, and it floats. Click it and the clasps come off and it opens. You can
-flip through the pages, or pull one of the ribbons hanging out the bottom to skip to a
-chapter.
+## Run it locally
 
-If you'd rather not read a book (fair), hit 2D in the corner and you get a normal
-website with the same stuff on it.
+Use Bun 1.3.11. Run these commands from the repository root.
 
-## What's in it
-
-Two projects I'm working on:
-
-- Waveboard helps me see which tasks can start, what blocks them, and which
-  worktrees and pull requests are already in flight.
-- kbui is the design system my projects share: one set of tokens, plain CSS, and
-  React components on top.
-
-Deck Workshop, Mugen Arena and Wander are still in the content files, hidden from the
-site for now.
-
-There are also seven "work studies". In each one I spend a week pulling apart how a
-well-known tool solves a hard problem (a terminal that keeps up, code review worth
-reading, a sandbox that really is read-only) and build a small piece I can reuse. The
-studies never name my projects, so each one stands on its own.
-
-Everything has a date on it. If something isn't done yet, it says so.
-
-## How it works
-
-All the words live in two TypeScript files. The build reads them and complains if
-anything looks off: a missing date, a "TODO" left in, a link to nowhere. If they pass,
-it writes out a plain HTML file for every page. That's the 2D site, and it works even
-with JavaScript turned off.
-
-The book reads the same two files, but it does it in your browser.
-
-```mermaid
-flowchart LR
-    words["projects.ts<br/>studies.ts"]
-    words -- "when the site is built" --> html["an HTML file<br/>for every page"]
-    words -- "when you open the book" --> book["the 3D book"]
-    html --> host[("Cloudflare Pages")]
+```sh
+bun install --frozen-lockfile
+bun run dev
 ```
 
-There are no 3D models in the book. The leather, the brass, the gem and every page
-are drawn by code when it loads. The only pictures are the project screenshots, tipped
-into their chapters as plates. Depending on who you ask, that's either very cool or
-slightly unhinged.
+To check the production site locally, run `bun run build` followed by `bun run preview`. The preview serves the prerendered pages on port 4173, including redirects and 404s.
 
-Switching to 2D doesn't throw the book away. It zooms into the page you were on and
-goes to sleep, so it isn't eating your battery in the background. Switch back and it
-opens where you left it.
+## Work on the site
 
-```mermaid
-stateDiagram-v2
-    direction LR
-    [*] --> Closed
-    Closed --> Open: click the cover
-    Open --> Asleep: switch to 2D
-    Asleep --> Open: switch back to 3D, same page
-```
+- To change the introduction, contact links, projects or studies, follow the [content guide](docs/content.md).
+- For the route model, animation and static build, read the [architecture guide](docs/architecture.md).
+- GitHub Actions checks each change and uploads the site to Cloudflare Pages. See the [deployment guide](docs/deploying.md).
 
-## Built with
-
-React, TypeScript, Vite and Three.js, with plain hand-written CSS. Bun runs
-everything locally, and the site is hosted on Cloudflare Pages. The fonts are Cinzel
-and EB Garamond.
-
-If you want the gory details, they're in [docs/](docs/).
+The earlier portfolio was a 3D book. The runnable version is tagged `tome-v1`. Its engine, React components and reuse instructions are in the [book archive](archive/tome/README.md).

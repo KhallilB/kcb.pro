@@ -12,8 +12,6 @@ const {
   catalog,
   content,
   validateCatalog,
-  buildDay,
-  builtProgress,
   escapeAttr,
   socialTags,
 } = server
@@ -25,16 +23,13 @@ if (errors.length > 0) {
   process.exit(1)
 }
 
-// Throws on a build-data file that breaks the contract.
-const progress = builtProgress(buildDay)
-
 const template = await readFile(join(BUILD, 'index.html'), 'utf8')
 if (!template.includes('<!--app-->')) {
   throw new Error('build/index.html lost its <!--app--> marker')
 }
 
 function page(path: string): string {
-  const { html, title, description } = renderPage(path, buildDay, progress)
+  const { html, title, description } = renderPage(path)
   const social = socialTags(path)
   return template
     .replace(/<title>.*?<\/title>/s, `<title>${escapeAttr(title)}</title>`)
@@ -57,4 +52,4 @@ for (const path of paths) {
 await writeFile(join(BUILD, '404.html'), page('/404'))
 await rm(SSR, { recursive: true, force: true })
 
-console.log(`Prerendered ${paths.length + 1} pages as of ${buildDay}`)
+console.log(`Prerendered ${paths.length + 1} pages`)
