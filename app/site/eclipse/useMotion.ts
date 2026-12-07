@@ -34,6 +34,12 @@ export function useReducedMotion() {
   )
 }
 
+// First arrival: a beat, a slow fan, then each link names itself alone.
+const INTRO_HOLD = 250
+const ROLL_START = 1750
+const ROLL_STEP = 1100
+const ROLL_HOLD = 560
+
 export function useMotion(
   root: RefObject<HTMLElement | null>,
   fieldIds: string[],
@@ -52,6 +58,9 @@ export function useMotion(
     const element = root.current
     if (!element) return
     arrival.current ??= Date.now()
+    const intro = Date.now() - arrival.current < ROLL_START
+    const fanAt = intro ? arrival.current + INTRO_HOLD : 0
+    const quietUntil = arrival.current + ROLL_START + 4 * ROLL_STEP
     const group = (
       length: number,
       tune: readonly [number, number],
@@ -59,7 +68,7 @@ export function useMotion(
     ) => Array.from({ length }, () => spring(initial, tune))
     const fan = spring(
       current.current.about || current.current.open !== null ? 1 : 0,
-      TUNING.fan
+      intro ? TUNING.intro : TUNING.fan
     )
     const about = spring(Number(current.current.about), TUNING.about)
     const leanX = spring(0, TUNING.lean),
@@ -211,7 +220,7 @@ export function useMotion(
       const amount =
         t.open === null && t.peek !== null ? (t.press ? 1.5 : 1) : 0
       const slot = t.peek === null ? undefined : l.slots[t.peek]
-      fan.target = 1
+      fan.target = Number(Date.now() >= fanAt)
       about.target = Number(t.about)
       leanX.target = (slot?.dx ?? 0) * l.r * 0.07 * amount
       leanY.target = (slot?.dy ?? 0) * l.r * 0.07 * amount
@@ -291,14 +300,16 @@ export function useMotion(
     }
     const rollCall: number[] = []
     link.forEach((s, i) => {
-      const delay = arrival.current! + 1250 + i * 430 - Date.now()
+      const delay = arrival.current! + ROLL_START + i * ROLL_STEP - Date.now()
       if (delay > 0)
-        rollCall.push(window.setTimeout(() => pulse(s, 620), delay))
+        rollCall.push(window.setTimeout(() => pulse(s, ROLL_HOLD), delay))
     })
+    if (fanAt > Date.now())
+      rollCall.push(window.setTimeout(wake, fanAt - Date.now()))
     const sequence = [...wink, ...link]
     let next = 0
     const winks = window.setInterval(() => {
-      if (!idle()) return
+      if (!idle() || Date.now() < quietUntil) return
       const index = next++ % sequence.length
       pulse(sequence[index], index < wink.length ? 900 : 1300)
     }, 4200)

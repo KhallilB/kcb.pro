@@ -13,6 +13,7 @@ export const TUNING = {
   label: [120, 20],
   play: [90, 17],
   fan: [42, 13],
+  intro: [14, 7.5],
   open: [70, 13],
   lean: [90, 17],
   wink: [60, 12],

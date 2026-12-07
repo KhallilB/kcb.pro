@@ -154,15 +154,37 @@ test('pointing at a link lights only that link; leaving clears it', () => {
   settle(1000)
   expect(lit(r.container)).toEqual([])
 })
-test('on arrival the links say their names once, in order, then rest', () => {
+test('on arrival the links say their names once, one at a time, then rest', () => {
   const r = renderAt('/')
   const seen: string[] = []
-  for (let t = 0; t < 5000; t += 100) {
-    settle(100)
-    for (const n of lit(r.container)) if (!seen.includes(n)) seen.push(n)
+  for (let t = 0; t < 8000; t += 50) {
+    settle(50)
+    const now = lit(r.container)
+    expect(now.length).toBeLessThanOrEqual(1)
+    for (const n of now) if (!seen.includes(n)) seen.push(n)
   }
   expect(seen).toEqual(['Email', 'GitHub', 'LinkedIn', 'Résumé'])
   expect(lit(r.container)).toEqual([])
+})
+// Field 1's leading edge sits at a0 + fan * pi, with a0 pointing straight down.
+const fanOf = (c: HTMLElement) => {
+  const d = c.querySelector('[data-field="kbui"] path')!.getAttribute('d')!
+  const [x, y] = d
+    .match(/L(-?[\d.]+),(-?[\d.]+)/)!
+    .slice(1)
+    .map(Number)
+  const turn = Math.atan2(y - 400, x - 640) - Math.PI / 2
+  return (((turn % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / Math.PI
+}
+test('on arrival the fields hold a beat, then fan in over about a second', () => {
+  const r = renderAt('/')
+  settle(100)
+  expect(fanOf(r.container)).toBeLessThan(0.05)
+  settle(600)
+  expect(fanOf(r.container)).toBeGreaterThan(0.2)
+  expect(fanOf(r.container)).toBeLessThan(0.9)
+  settle(2300)
+  expect(fanOf(r.container)).toBeCloseTo(1, 3)
 })
 test('reduced motion: end states at once, and nothing plays by itself', () => {
   stubReducedMotion(true)
@@ -264,11 +286,11 @@ test('a deep-linked sixth field opens and the full side still fits the clockwise
   )
 })
 
-test('the first idle wink plays Waveboard for 900ms and leaves its field closed', () => {
+test('the first idle wink waits out the roll call, plays Waveboard for 900ms, and leaves its field closed', () => {
   const r = renderAt('/')
   const crest = r.container.querySelector('[data-mark="waveboard"] path')!
   const rest = crest.getAttribute('d')
-  settle(4199)
+  settle(8399)
   expect(crest.getAttribute('d')).toBe(rest)
   settle(650)
   expect(crest.getAttribute('d')).not.toBe(rest)

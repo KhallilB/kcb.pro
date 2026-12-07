@@ -12,12 +12,12 @@ function page(path: string) {
     </SiteProvider>
   )
 }
-test('opening a project from home updates the screen and document title', () => {
+test('opening a project from home updates the screen and document title', async () => {
   page('/')
   fireEvent.click(screen.getByRole('link', { name: 'Open kbui' }))
-  expect(screen.getByRole('region', { name: 'kbui' })).not.toHaveAttribute(
-    'inert'
-  )
+  expect(
+    await screen.findByRole('region', { name: 'kbui' })
+  ).not.toHaveAttribute('inert')
   expect(document.title).toBe('kbui · Khallil Bailey')
 })
 test.each(['/studies', '/work/nope', '/work/gallery'])(
