@@ -93,7 +93,7 @@ export const projects: Project[] = [
     ],
     summary: 'A local board for what’s ready to start and what’s blocked.',
     about:
-      'Waveboard is a project board for software teams. When several people are working toward a release, it shows which tasks can start together and which ones are waiting on someone else’s work.',
+      'Waveboard helps people manage software projects when several tasks can move at once. It gives developers and coding agents a shared plan for a release. They can see where an extra pair of hands would help and which decisions are holding up other work.',
     status: 'in-progress',
     startsOn: '2026-11-19',
     order: 1,
@@ -111,20 +111,20 @@ export const projects: Project[] = [
       {
         heading: 'In practice',
         body: [
-          'The walkthrough follows a team building a notes app. Work on search can start while someone finishes sharing links. One part of search depends on sharing, though. Before that task can start, the team needs to check that turning off a link really stops it from opening the note.',
+          'Consider a team adding search and sharing to a notes app. One developer can build the search box while another works on sharing. Deciding which notes belong in the results depends on who has permission to read them. The board makes that dependency visible, so the team can split the work and agree on the sharing rule before the two pieces meet.',
         ],
       },
       {
         heading: 'How it works',
         body: [
-          'Each task lists what has to finish first and how to tell when the task is done. Waveboard reads those links and groups ready tasks into batches called waves. If two tasks are marked as changing the same part of the code, it shows which should go first.',
-          'The plan lives with the code in Git. A developer reading the board and a coding agent picking up a task both get the same brief.',
+          'A team breaks a milestone into tasks and marks which ones depend on others. Waveboard groups the work that can start together into a wave. Finishing a task shows what it unlocks. The team can also see when two ready tasks touch the same part of the project and choose who goes first.',
+          'The plan stays with the project. When someone hands a task to another developer or starts a fresh agent session, the brief still says what needs to happen and how to tell when it is done.',
         ],
       },
       {
         heading: 'What comes next',
         body: [
-          'The next goal is to make handoffs easier to judge. A project lead should be able to see who owns a task, when its status last changed, and whether someone needs to step in before the next wave starts.',
+          'The next goal is to help a project lead decide where to step in. If a release is waiting on one task, the board should show who has it, when they last reported progress, and what the rest of the team can do meanwhile.',
         ],
       },
     ],
@@ -141,7 +141,7 @@ export const projects: Project[] = [
     title: 'kbui',
     summary: 'A React library for forms, tables, and dialogs.',
     about:
-      'kbui is the design library Khallil uses to try out interfaces for his projects. Starting with working buttons, fields, and dialogs lets him test a whole task, such as adding an activity to a planner.',
+      'kbui is a React component library for building interfaces from shared parts such as buttons, fields, and dialogs. It gives developers and coding agents the same starting point. Each component has a written guide, working examples, and code that shows how to use it.',
     status: 'in-progress',
     startsOn: '2026-10-16',
     order: 2,
@@ -191,20 +191,20 @@ export const projects: Project[] = [
       {
         heading: 'In practice',
         body: [
-          'On the kbui site, adding an activity to the day planner opens a form. Leaving the name blank shows “Enter an activity.” Saving a name adds a checked item to the list and updates the activity count.',
+          'Suppose a coding agent needs to add a Save button to a form. The button guide names the option for a save in progress and shows how to use it. The agent can use that example to keep the button focused and prevent a second click from submitting the form twice. The same format helps a developer check the result.',
         ],
       },
       {
         heading: 'How it works',
         body: [
-          'The planner decides what counts as a valid activity. It gives the field an error message, and the kbui field connects that message to its input so a screen reader can identify the problem. Another app can reuse the field and supply its own rule and wording.',
-          'This portfolio’s Try view lets visitors inspect the field on its own. Choosing Input and then With Error shows the same interaction outside the planner.',
+          'An app imports the components it needs. kbui supplies their appearance and behavior. The app supplies the meaning. For example, the button handles what happens to the control during a save. The app decides what to save and what message to show if the save fails.',
+          'For a larger task, a recipe shows how to combine those parts. A developer or agent can copy a form, adapt its fields, and connect it to the project’s own data.',
         ],
       },
       {
         heading: 'What comes next',
         body: [
-          'The next useful test is to put a form in a separate app and interrupt a save. Can someone see what failed, keep what they typed, and try again? The result would show where the library or its examples need work.',
+          'The next test is to give a coding agent the guides and ask it to build an edit form in another project. Can someone change a record, recover from a failed save, and keep what they typed? Where the agent has to guess, the library needs a clearer example or a better component.',
         ],
       },
     ],

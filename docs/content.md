@@ -48,8 +48,8 @@ Use three headings in `brief` so visitors can move between projects easily.
 
 | Heading | What to write |
 | --- | --- |
-| In practice | Follow one real task from an action to a visible result. Choose something a visitor can find in the demo, walkthrough, or screenshots. |
-| How it works | Explain the technical decision behind that result. Introduce a term through what it does. For example, explain which tasks can start together before calling that group a wave. |
+| In practice | Show a decision or task the project helps with. Ground it in a documented use or label it as an example. |
+| How it works | Explain what the project provides and what the person using it decides. Introduce a term through what it does. For example, explain which tasks can start together before calling that group a wave. |
 | What comes next | Name one practical goal or open question. Say what someone could observe to tell whether it worked. Use future tense for planned work. |
 
 Check present-tense claims against the running project or its source. This format borrows the news-writing principle of putting the most important information first, then supporting it with specific details. [Purdue OWL’s guide to the inverted pyramid](https://owl.purdue.edu/owl/subject_specific_writing/journalism_and_journalistic_writing/the_inverted_pyramid.html)
