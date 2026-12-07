@@ -37,6 +37,10 @@ test('the disc holds the name, one line and a way to the bio, and no other words
     'aria-expanded',
     'false'
   )
+  expect(screen.getByRole('link', { name: 'More about me' })).toHaveAttribute(
+    'tabindex',
+    '0'
+  )
   expect(screen.queryByRole('group', { name: 'Side' })).toBeNull()
   expect(screen.queryByText(/20\d\d/)).toBeNull() // no timeline
 })

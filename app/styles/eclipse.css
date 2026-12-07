@@ -186,6 +186,10 @@ input {
   line-height: 1.5;
   color: rgb(244 240 232 / 0.92);
 }
+[data-part='bio'][data-long] > div {
+  /* Scroll offsets round to pixels even when the last line ends between pixels. */
+  padding-bottom: 1px;
+}
 [data-part='bio'] p + p {
   margin-top: 0.8em;
 }

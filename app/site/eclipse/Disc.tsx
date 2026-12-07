@@ -40,6 +40,7 @@ export function Disc({
           <p data-part="line">
             <Link
               to={bioHref}
+              tabIndex={0}
               aria-expanded={bioOpen}
               aria-controls="bio"
               aria-label={bioOpen ? 'Less about me' : 'More about me'}
