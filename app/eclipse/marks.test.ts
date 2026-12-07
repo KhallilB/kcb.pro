@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { GLYPHS, MARKS, posed } from './marks'
+import { GLYPHS, MARKS, PHASE_GLYPHS, posed } from './marks'
 
 const icons = [...Object.values(MARKS), ...Object.values(GLYPHS)]
 
@@ -59,5 +59,24 @@ test('every mark and link glyph follows its grid and shape rules', () => {
         expect([p.a, p.b]).toEqual([{}, {}])
       }
     }
+  }
+})
+
+test('phase glyphs reach their named poses', () => {
+  const { try: target, watch, look, read } = PHASE_GLYPHS
+  expect(posed(target, 0).map((p) => p.r)).toEqual([8.5, 2.2])
+  expect(posed(target, 1).map((p) => p.r)).toEqual([6.6, 3.5])
+  expect(posed(watch, 1).slice(1)).toEqual([
+    { x1: 15.5, y1: 6.5, x2: 15.5, y2: 17.5 },
+    { x1: 15.5, y1: 17.5, x2: 15.5, y2: 6.5 },
+  ])
+  expect(posed(look, 1).map(({ x, y }) => [x, y])).toEqual([
+    [2.5, 8.5],
+    [5.5, 3.5],
+  ])
+  expect(posed(read, 1).map((p) => p.x2)).toEqual([19.5, 19.5, 19.5])
+  for (const glyph of Object.values(PHASE_GLYPHS)) {
+    expect(glyph).toMatchObject({ grid: [24, 24], weight: 2.25, round: true })
+    expect(glyph.parts.length).toBeLessThanOrEqual(5)
   }
 })
