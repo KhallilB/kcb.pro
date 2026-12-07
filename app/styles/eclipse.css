@@ -281,6 +281,7 @@ input {
   inset: 0;
 }
 [data-layer][inert] {
+  pointer-events: none;
   visibility: hidden;
 }
 [data-part='window']:has([data-layer]:nth-child(2)) {

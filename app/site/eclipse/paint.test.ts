@@ -257,9 +257,7 @@ test('the moon reveals Watch above Try until the wipe finishes', () => {
   const root = homeDom()
   const onWatch = { ...onTry, current: 1, name: 1 }
   const win = q(root, '[data-part="window"]')
-  const box = vi
-    .spyOn(win, 'getBoundingClientRect')
-    .mockReturnValue(new DOMRect(10, 10, 400, 250))
+  const box = vi.spyOn(win, 'getBoundingClientRect')
   paint(root, view, l, ids, { ...opened, wipe: [0.5, 1] }, sizes, onWatch)
   const watch = q(root, '[data-layer="watch"]')
   const demo = q(root, '[data-layer="try"]')
@@ -270,7 +268,7 @@ test('the moon reveals Watch above Try until the wipe finishes', () => {
   expect(demo.style.visibility).toBe('visible')
   expect(q(root, '[data-part="phase-name"]').textContent).toBe('Watch')
   paint(root, view, l, ids, { ...opened, wipe: [0.75, 1] }, sizes, onWatch)
-  expect(box).toHaveBeenCalledTimes(1)
+  expect(box).not.toHaveBeenCalled()
   paint(root, view, l, ids, opened, sizes, onWatch)
   expect(demo.style.visibility).toBe('hidden')
   expect(watch.style.clipPath).toBe('')
@@ -306,4 +304,71 @@ test('a Try-only window keeps its native aspect ratio at fractional pixel widths
   const root = homeDom(fields)
   paint(root, view, l, ids, opened, sizes, onTry)
   expect(q(root, '[data-part="window"]').style.height).toBe('')
+})
+
+test('the window travels with the reveal and retargets from its last painted frame', () => {
+  const root = homeDom()
+  const stage = q(root, '[data-stage="waveboard"]')
+  const win = q(stage, '[data-part="window"]')
+  const bounds = () =>
+    [
+      stage.style.left,
+      stage.style.top,
+      stage.style.width,
+      win.style.height,
+    ].map(parseFloat)
+  const show = (current: number, previous: number, progress: number) =>
+    paint(root, view, l, ids, { ...opened, wipe: [progress, 1] }, sizes, {
+      ...onTry,
+      current,
+      previous,
+    })
+  show(0, 0, 1)
+  const start = bounds()
+  show(1, 0, 0)
+  expect(bounds()).toEqual(start)
+  show(1, 0, 0.5)
+  const middle = bounds()
+  show(2, 1, 0)
+  expect(bounds()).toEqual(middle)
+  show(2, 1, 1)
+  expect(bounds()).toEqual(start)
+  show(1, 2, 1)
+  const end = bounds()
+  expect(end[2]).toBeGreaterThan(start[2])
+  middle.forEach((value, i) =>
+    expect(value).toBeCloseTo((start[i] + end[i]) / 2)
+  )
+})
+
+test('a third selection and a reversal preserve what is already visible', () => {
+  const root = homeDom()
+  const stage = q(root, '[data-stage="waveboard"]')
+  const demo = q(stage, '[data-layer="try"]')
+  const watch = q(stage, '[data-layer="watch"]')
+  const read = q(stage, '[data-layer="read"]')
+  const show = (current: number, previous: number, progress: number) =>
+    paint(root, view, l, ids, { ...opened, wipe: [progress, 1] }, sizes, {
+      ...onTry,
+      current,
+      previous,
+    })
+  show(0, 0, 1)
+  show(1, 0, 0.4)
+  const partialWatch = watch.style.clipPath
+  expect(partialWatch).toMatch(/^circle/)
+  show(2, 1, 0)
+  expect(demo.style.visibility).toBe('visible')
+  expect(watch.style.clipPath).toBe(partialWatch)
+  show(2, 1, 0.25)
+  const partialRead = read.style.clipPath
+  show(0, 2, 0)
+  expect(read.style.clipPath).toBe(partialRead)
+  expect(Number(read.style.zIndex)).toBeGreaterThan(Number(watch.style.zIndex))
+  show(0, 2, 1)
+  expect(demo.style.clipPath).toBe('')
+  expect([watch, read].map((layer) => layer.style.visibility)).toEqual([
+    'hidden',
+    'hidden',
+  ])
 })
