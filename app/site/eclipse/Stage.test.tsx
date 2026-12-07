@@ -65,3 +65,74 @@ test('Back links to the side home and is removed from tab order when inactive', 
     '-1'
   )
 })
+
+test('Waveboard keeps one window with only its requested phase interactive', () => {
+  const { container } = render(
+    <Stage
+      field={{ ...wave, links: [{ label: 'Source', href: '/source' }] }}
+      open
+      phase="read"
+      onPlaying={() => {}}
+    />
+  )
+  const windows = container.querySelectorAll('[data-part="window"]')
+  expect(windows).toHaveLength(1)
+  const layers = [
+    ...windows[0].querySelectorAll<HTMLElement>(':scope > [data-layer]'),
+  ]
+  expect(layers.map((layer) => layer.dataset.layer)).toEqual([
+    'try',
+    'watch',
+    'read',
+  ])
+  expect(layers.filter((layer) => !layer.hasAttribute('inert'))).toEqual([
+    layers[2],
+  ])
+  expect(windows[0].nextElementSibling).toHaveTextContent(wave.name)
+  expect(windows[0].nextElementSibling?.nextElementSibling).toHaveTextContent(
+    wave.line
+  )
+  expect(
+    screen.getByRole('navigation', { name: 'Waveboard links' })
+  ).toBeInTheDocument()
+})
+
+test('kbui layers follow the available phases and close together', () => {
+  const { container, rerender } = render(
+    <Stage field={kbui} open phase="try" onPlaying={() => {}} />
+  )
+  const layers = [...container.querySelectorAll<HTMLElement>('[data-layer]')]
+  expect(layers.map((layer) => layer.dataset.layer)).toEqual([
+    'try',
+    'look',
+    'read',
+  ])
+  expect(layers.filter((layer) => !layer.hasAttribute('inert'))).toEqual([
+    layers[0],
+  ])
+  rerender(
+    <Stage field={kbui} open={false} phase={null} onPlaying={() => {}} />
+  )
+  expect(layers.every((layer) => layer.hasAttribute('inert'))).toBe(true)
+})
+
+test('a one-phase project has just its original demo in the window', () => {
+  const { container } = render(
+    <Stage
+      field={{ ...wave, phases: ['try'] }}
+      open
+      phase="try"
+      onPlaying={() => {}}
+    />
+  )
+  const layers = container.querySelectorAll(
+    '[data-part="window"] > [data-layer]'
+  )
+  expect(layers).toHaveLength(1)
+  expect(layers[0]).toHaveAttribute('data-layer', 'try')
+  expect(
+    within(layers[0] as HTMLElement).getByRole('button', {
+      name: 'Tokens, ready',
+    })
+  ).toBeInTheDocument()
+})
