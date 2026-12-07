@@ -1,4 +1,4 @@
-// Writes one static HTML file per route into build/, then fails on any catalog error.
+// Validate the full catalog before writing any route.
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 
@@ -8,7 +8,7 @@ const SSR = 'build-ssr'
 const server = await import(join(process.cwd(), SSR, 'entry-server.js'))
 const {
   renderPage,
-  sitePaths,
+  listPublicPaths,
   catalog,
   content,
   validateCatalog,
@@ -29,8 +29,9 @@ if (!template.includes('<!--app-->')) {
 }
 
 function page(path: string): string {
-  const { html, title, description } = renderPage(path)
-  const social = socialTags(path)
+  const { html, ...meta } = renderPage(path)
+  const { title, description } = meta
+  const social = socialTags(path, meta)
   return template
     .replace(/<title>.*?<\/title>/s, `<title>${escapeAttr(title)}</title>`)
     .replace(
@@ -41,7 +42,7 @@ function page(path: string): string {
     .replace('<!--app-->', html)
 }
 
-const paths: string[] = sitePaths(content)
+const paths: string[] = listPublicPaths(content)
 for (const path of paths) {
   // <path>.html, not <path>/index.html: Pages 308s a folder index to a trailing-slash URL.
   const file = path === '/' ? join(BUILD, 'index.html') : join(BUILD, `${path}.html`)

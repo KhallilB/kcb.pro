@@ -1,5 +1,5 @@
 import { content, profile } from '@app/portfolio/content'
-import { fieldsFor, placeOf } from '@app/eclipse/fields'
+import { resolveSiteRoute } from '@app/eclipse/routes'
 
 export interface PageMeta {
   title: string
@@ -24,8 +24,7 @@ const SHARE_ALT =
   'A black disc reading Khallil Bailey, frontend engineer, on a field split between ultramarine and vermilion.'
 
 // Open Graph only: link previews in chat apps and email read it; no site is posted to.
-export function socialTags(path: string): string {
-  const meta = pageMeta(path)
+export function socialTags(path: string, meta = pageMeta(path)): string {
   if (meta.status !== 200) return ''
   const tags: [string, string | number][] = [
     ['og:type', 'website'],
@@ -46,18 +45,18 @@ export function socialTags(path: string): string {
     .join('\n    ')
 }
 
-export function pageMeta(path: string): PageMeta {
-  const place = placeOf(path, content)
-  if (!place)
+export function pageMeta(path: string, catalog = content): PageMeta {
+  const route = resolveSiteRoute(path, catalog)
+  if (!route)
     return {
       title: titled('Not found'),
       description: DEFAULT_DESCRIPTION,
       status: 404,
     }
-  const field = fieldsFor(content, place.side).find((f) => f.id === place.open)
+  const field = route.kind === 'field' ? route.field : null
   const name =
     field?.name ??
-    (place.bio ? 'About' : place.side === 'studies' ? 'Studies' : '')
+    (route.kind === 'bio' ? 'About' : route.side === 'studies' ? 'Studies' : '')
   return {
     title: name ? titled(name) : profile.name,
     description: field?.line ?? DEFAULT_DESCRIPTION,

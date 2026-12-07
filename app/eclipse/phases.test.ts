@@ -10,7 +10,7 @@ test('projects get phases in reading order from their content', () => {
   expect(phasesFor(kbui)).toEqual(['try', 'look', 'read'])
   expect(
     phasesFor({
-      field: { colour: 'ultra', mark: 'ring', demo: 'none' },
+      field: { colour: 'ultra', mark: 'ring' },
       media: [image()],
     })
   ).toEqual(['look'])
@@ -23,4 +23,11 @@ test('the story ends with the project role and stack', () => {
     sections: waveboard.brief,
     credit: 'Design and engineering · TypeScript, Node.js, React, Git, MCP',
   })
+})
+
+test('an embedded playground adds Try alongside the image gallery', () => {
+  expect(phasesFor({
+    field: { colour: 'verm', mark: 'ring', playground: 'https://example.org/' },
+    media: [image()],
+  })).toEqual(['try', 'look'])
 })
