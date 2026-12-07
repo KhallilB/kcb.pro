@@ -99,3 +99,42 @@ test('a sideways swipe changes the view without a new history entry @touch', asy
   await expect(page).toHaveURL(/\/work\/kbui\/look$/)
   expect(await page.evaluate(() => history.length)).toBe(entries)
 })
+
+test('a gallery swipe changes the shot and counter @touch', async ({
+  page,
+}) => {
+  await page.goto('/work/kbui/look')
+  const counter = page.getByRole('status').filter({ hasText: '/ 3' })
+  await expect(counter).toHaveText('1 / 3')
+  const strip = page.locator('[data-part="strip"]:visible')
+  const box = (await strip.boundingBox())!
+  const y = box.y + box.height / 2
+  const x = box.x + box.width / 2
+  await swipe(page, { x: x + 100, y }, { x: x - 100, y }, 400)
+  await expect(counter).toHaveText('2 / 3')
+  await expect(page).toHaveURL(/\/work\/kbui\/look$/)
+})
+
+test('wrapping jumps without scrolling past every shot @touch', async ({
+  page,
+}) => {
+  await page.goto('/work/kbui/look')
+  const counter = page.getByRole('status').filter({ hasText: '/ 3' })
+  const strip = page.locator('[data-part="strip"]:visible')
+  await strip.evaluate((el) => {
+    const seen: number[] = []
+    ;(window as unknown as { seen: number[] }).seen = seen
+    el.addEventListener('scroll', () => seen.push(el.scrollLeft))
+  })
+  await page.getByRole('button', { name: 'Previous shot' }).tap()
+  await expect(counter).toHaveText('3 / 3')
+  const width = await strip.evaluate((el) => el.clientWidth)
+  await expect
+    .poll(() => strip.evaluate((el) => el.scrollLeft))
+    .toBeGreaterThanOrEqual(width * 2 - 1)
+  const seen = await page.evaluate(
+    () => (window as unknown as { seen: number[] }).seen
+  )
+  // An instant wrap lands in one scroll event, not a pass through shot 2.
+  expect(seen.some((x) => x > width * 0.4 && x < width * 1.6)).toBe(false)
+})

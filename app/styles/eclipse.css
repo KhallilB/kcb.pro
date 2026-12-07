@@ -428,6 +428,27 @@ input {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+[data-part='strip'] {
+  display: contents;
+}
+@container (max-width: 719.98px) {
+  html[data-js] [data-part='strip'] {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    touch-action: manipulation;
+    scrollbar-width: none;
+  }
+  html[data-js] [data-part='strip'] > figure,
+  html[data-js] [data-part='strip'] > figure[data-current='false'] {
+    display: grid;
+    flex: 0 0 100%;
+    scroll-snap-align: center;
+  }
+}
 @container (min-width: 720px) {
   html[data-js] [data-phase='look'] {
     display: grid;

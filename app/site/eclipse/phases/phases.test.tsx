@@ -89,6 +89,18 @@ test('Look lets visitors pick a thumbnail, step with arrows, and open the curren
   check(2)
 })
 
+test('figures sit in one strip and keep their captions', () => {
+  const { container } = render(<Look shots={kbui.shots} />)
+  const strips = container.querySelectorAll("[data-part='strip']")
+  expect(strips).toHaveLength(1)
+  const figures = strips[0].querySelectorAll('figure')
+  expect(figures).toHaveLength(kbui.shots.length)
+  expect(container.querySelectorAll('figure')).toHaveLength(figures.length)
+  figures.forEach((figure) =>
+    expect(figure.querySelector('figcaption')).not.toBeNull()
+  )
+})
+
 test('a single screenshot has a full-size link and no paging controls', () => {
   render(<Look shots={[kbui.shots[0]]} />)
   expect(screen.getByRole('link', { name: /Full size/ })).toHaveAttribute(
