@@ -189,7 +189,9 @@ export function useMotion(
       })
       grow.forEach((s, i) => {
         s.target = Number(
-          i === t.open && layers[i][next]?.dataset.layer === 'read'
+          i === t.open &&
+            layers[i].length === 1 &&
+            layers[i][next]?.dataset.layer === 'read'
         )
       })
       play.target = Number(t.playing)
@@ -233,7 +235,7 @@ export function useMotion(
       last = now
       if (!sizes) {
         element.style.setProperty('--r', l.r + 'px')
-        sizes = measure(element, l.stageW)
+        sizes = measure(element, { layout: l, view })
       }
       paint(
         element,
@@ -315,7 +317,9 @@ export function useMotion(
     const galleryObserver =
       typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(wake)
     element
-      .querySelectorAll('figcaption, [data-part="filmstrip"]')
+      .querySelectorAll(
+        '[data-layer="look"]:only-child :is(figcaption, [data-part="filmstrip"])'
+      )
       .forEach((el) => galleryObserver?.observe(el))
     document.fonts?.ready.then(() => {
       if (mounted) remeasure()

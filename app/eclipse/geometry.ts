@@ -72,21 +72,19 @@ export function layout({ width, height }: Viewport, count: number): Layout {
   return { tall, cx, cy, r, a0, stageW, moon, slots }
 }
 
-export function theaterLayout(
+export function phaseWindow(
   l: Layout,
   view: Viewport,
   slot: Slot,
-  below: number,
-  aspect: number | null,
-  controlsHeight = 0
+  below: number
 ) {
   const inset = l.tall ? 8 : 24
   let left = inset
-  let top = inset
+  let top = l.tall ? 12 : inset
   let right = view.width - inset
-  let bottom = view.height - inset
+  let bottom = view.height - top
   // Leave the parked disc, its orbit and the gap around the controls clear.
-  const clearance = l.r + l.moon + 28
+  const clearance = l.r + l.moon + 30
   if (Math.abs(slot.dx) >= Math.abs(slot.dy)) {
     const discX = l.cx + slot.exitX
     if (slot.dx > 0) right = Math.min(right, discX - clearance)
@@ -96,16 +94,30 @@ export function theaterLayout(
     if (slot.dy > 0) bottom = Math.min(bottom, discY - clearance)
     else top = Math.max(top, discY + clearance)
   }
-  const availableHeight = Math.max(1, bottom - top - below - controlsHeight)
-  const width =
-    aspect === null
-      ? right - left
-      : Math.max(1, Math.min(right - left, availableHeight * aspect))
   return {
     x: (left + right) / 2,
     y: (top + bottom) / 2,
-    width: controlsHeight && l.tall ? right - left : width,
-    height: aspect === null ? availableHeight : width / aspect + controlsHeight,
+    width: right - left,
+    height: Math.max(1, bottom - top - below),
+  }
+}
+
+export function theaterLayout(
+  l: Layout,
+  view: Viewport,
+  slot: Slot,
+  below: number,
+  aspect: number | null,
+  controlsHeight = 0
+) {
+  const box = phaseWindow(l, view, slot, below)
+  if (aspect === null) return box
+  const availableHeight = Math.max(1, box.height - controlsHeight)
+  const width = Math.max(1, Math.min(box.width, availableHeight * aspect))
+  return {
+    ...box,
+    width: controlsHeight && l.tall ? box.width : width,
+    height: width / aspect + controlsHeight,
   }
 }
 

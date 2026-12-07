@@ -2,6 +2,7 @@ import {
   bioRoom,
   clamp,
   markBox,
+  phaseWindow,
   orbit,
   readRoom,
   wipeCircle,
@@ -54,10 +55,19 @@ export interface PhaseDisplay {
   name: number
 }
 
-export function measure(root: HTMLElement, stageWidth?: number): SceneSizes {
+export function measure(
+  root: HTMLElement,
+  scene?: { layout: Layout; view: Viewport }
+): SceneSizes {
   const stages = [...root.querySelectorAll<HTMLElement>('[data-stage]')]
-  if (stageWidth !== undefined) {
-    for (const stage of stages) style(stage, 'width', `${stageWidth}px`)
+  if (scene) {
+    const { layout, view } = scene
+    stages.forEach((stage, i) => {
+      const width = stage.querySelector('[data-layer]:nth-child(2)')
+        ? phaseWindow(layout, view, layout.slots[i], 0).width
+        : layout.stageW
+      style(stage, 'width', `${width}px`)
+    })
   }
   const face = part(root, 'face')
   const bio = part(root, 'bio')
@@ -208,31 +218,19 @@ function paintOrbit(
   return positions
 }
 
-type WindowBounds = ReturnType<typeof theaterLayout>
-interface WindowPose {
-  bounds: WindowBounds
-  layers: { index: number; coverage: number }[]
-}
+type VisibleLayers = { index: number; coverage: number }[]
+const windows = new WeakMap<
+  HTMLElement,
+  { current: number; start: VisibleLayers; visible: VisibleLayers }
+>()
 
-interface WindowTransition {
-  current: number
-  start: WindowPose
-  visible: WindowPose
-}
-
-const windows = new WeakMap<HTMLElement, WindowTransition>()
-
-function windowPose(
+function visibleLayers(
   win: HTMLElement,
-  target: WindowBounds,
   current: number,
   previous: number,
   progress: number
-): WindowPose {
-  const settled = (index: number) => ({
-    bounds: target,
-    layers: [{ index, coverage: 1 }],
-  })
+): VisibleLayers {
+  const settled = (index: number) => [{ index, coverage: 1 }]
   const last = windows.get(win)
   if (progress >= 0.999 || current === previous) {
     const visible = settled(current)
@@ -245,23 +243,18 @@ function windowPose(
     last?.current === current
       ? last.start
       : (last?.visible ?? settled(previous))
-  const mix = (from: number, to: number) => from + (to - from) * progress
-  const bounds = {
-    x: mix(start.bounds.x, target.x),
-    y: mix(start.bounds.y, target.y),
-    width: mix(start.bounds.width, target.width),
-    height: mix(start.bounds.height, target.height),
-  }
-  const order = start.layers.findIndex((layer) => layer.index === current)
-  const layers = start.layers.map((layer, i) => {
+  const order = start.findIndex((layer) => layer.index === current)
+  const visible = start.map((layer, i) => {
     if (layer.index === current)
-      return { index: current, coverage: mix(layer.coverage, 1) }
+      return {
+        index: current,
+        coverage: layer.coverage + (1 - layer.coverage) * progress,
+      }
     if (order >= 0 && i > order)
-      return { index: layer.index, coverage: mix(layer.coverage, 0) }
+      return { index: layer.index, coverage: layer.coverage * (1 - progress) }
     return layer
   })
-  if (order < 0) layers.push({ index: current, coverage: progress })
-  const visible = { bounds, layers }
+  if (order < 0) visible.push({ index: current, coverage: progress })
   windows.set(win, { current, start, visible })
   return visible
 }
@@ -280,19 +273,18 @@ function paintWindow(
   const layers = win.querySelectorAll<HTMLElement>('[data-layer]')
   const slot = l.slots[i]
   const current = i === selected.field ? selected.current : 0
-  const layer = layers[current]
-  const shot =
-    i === selected.field && layer?.dataset.layer === 'look'
-      ? layer.querySelector<HTMLElement>('figure[data-current="true"]')
-      : null
-  const aspect = Number((shot ?? layer)?.dataset.aspect)
   const below = sizes.below?.[i] ?? 0
-  const controls = shot
-    ? layer.clientHeight - (shot.querySelector('img')?.clientHeight ?? 0)
-    : 0
-  const playground = layer?.hasAttribute('data-playground')
-  const theater =
-    i === selected.field && (playground || aspect)
+  const single = layers.length === 1 ? layers[0] : undefined
+  const shot = single?.querySelector<HTMLElement>('figure[data-current="true"]')
+  const aspect = Number((shot ?? single)?.dataset.aspect)
+  const playground = single?.hasAttribute('data-playground')
+  const controls =
+    shot && single
+      ? single.clientHeight - (shot.querySelector('img')?.clientHeight ?? 0)
+      : 0
+  const bounds = !single
+    ? phaseWindow(l, view, slot, Math.max(0, ...(sizes.below ?? [])))
+    : i === selected.field && (playground || aspect)
       ? theaterLayout(
           l,
           view,
@@ -301,29 +293,27 @@ function paintWindow(
           playground ? null : aspect,
           controls
         )
-      : null
-  const target = theater ?? {
-    x: slot.stageX,
-    y: slot.stageY,
-    width: l.stageW,
-    height: l.stageW * 0.625 + f.grow[i] * readRoom(l, view, slot, below),
-  }
-  const pose = windowPose(
+      : {
+          x: slot.stageX,
+          y: slot.stageY,
+          width: l.stageW,
+          height: l.stageW * 0.625 + f.grow[i] * readRoom(l, view, slot, below),
+        }
+  const visible = visibleLayers(
     win,
-    target,
     current,
     selected.previous,
     i === selected.field && positions ? f.wipe[i] : 1
   )
-  const { x, y, width, height } = pose.bounds
+  const { x, y, width, height } = bounds
   style(stage, 'left', `${x}px`)
   style(stage, 'top', `${y}px`)
   style(stage, 'width', `${width}px`)
-  const tryOnly = layers.length === 1 && layers[0].dataset.layer === 'try'
+  const tryOnly = single?.dataset.layer === 'try'
   style(win, 'height', tryOnly ? '' : `${height}px`)
   layers.forEach((layer, index) => {
-    const order = pose.layers.findIndex((entry) => entry.index === index)
-    const entry = pose.layers[order]
+    const order = visible.findIndex((entry) => entry.index === index)
+    const entry = visible[order]
     const moon = positions?.moons[index]
     let clip = ''
     if (entry && entry.coverage < 1 && moon) {

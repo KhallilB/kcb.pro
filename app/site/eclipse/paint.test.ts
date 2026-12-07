@@ -184,8 +184,10 @@ test('a short bio is whole and not a tab stop', () => {
   expect(bio.tabIndex).toBe(-1)
 })
 
-test('the stage centre is in viewport coordinates', () => {
-  const root = homeDom()
+test('the native Try-only stage centre is in viewport coordinates', () => {
+  const fields = demoFields()
+  fields[0] = { ...fields[0], phases: ['try'] }
+  const root = homeDom(fields)
   paint(root, view, l, ids, rest, sizes)
   const stage = q(root, '[data-stage="waveboard"]')
   expect(parseFloat(stage.style.left)).toBeCloseTo(577.68, 2)
@@ -306,40 +308,57 @@ test('a Try-only window keeps its native aspect ratio at fractional pixel widths
   expect(q(root, '[data-part="window"]').style.height).toBe('')
 })
 
-test('the window travels with the reveal and retargets from its last painted frame', () => {
-  const root = homeDom()
-  const stage = q(root, '[data-stage="waveboard"]')
-  const win = q(stage, '[data-part="window"]')
-  const bounds = () =>
-    [
-      stage.style.left,
-      stage.style.top,
-      stage.style.width,
-      win.style.height,
-    ].map(parseFloat)
-  const show = (current: number, previous: number, progress: number) =>
-    paint(root, view, l, ids, { ...opened, wipe: [progress, 1] }, sizes, {
-      ...onTry,
-      current,
-      previous,
+test.each([
+  { width: 1280, height: 800 },
+  { width: 1024, height: 768 },
+  { width: 375, height: 812 },
+  { width: 320, height: 568 },
+])(
+  'both projects keep the same window size through every phase at $width × $height',
+  (view) => {
+    const fields = fieldsFor(content, 'work')
+    const root = homeDom(fields)
+    const layoutView = layout(view, fields.length)
+    let sharedSize: number[] | undefined
+    fields.forEach((field, i) => {
+      const stage = q(root, `[data-stage="${field.id}"]`)
+      const win = q(stage, '[data-part="window"]')
+      let position: string[] | undefined
+      field.phases.forEach((_, current) => {
+        for (const progress of [0, 0.4, 1]) {
+          const motion = {
+            ...opened,
+            open: fields.map((_, j) => Number(j === i)),
+            wipe: fields.map(() => progress),
+          }
+          paint(
+            root,
+            view,
+            layoutView,
+            ids,
+            motion,
+            { ...sizes, below: [140, 120] },
+            {
+              field: i,
+              current,
+              previous: Math.max(0, current - 1),
+              name: current,
+            }
+          )
+          const size = [
+            parseFloat(stage.style.width),
+            parseFloat(win.style.height),
+          ]
+          sharedSize ??= size
+          expect(size).toEqual(sharedSize)
+          const at = [stage.style.left, stage.style.top]
+          position ??= at
+          expect(at).toEqual(position)
+        }
+      })
     })
-  show(0, 0, 1)
-  const start = bounds()
-  show(1, 0, 0)
-  expect(bounds()).toEqual(start)
-  show(1, 0, 0.5)
-  const middle = bounds()
-  show(2, 1, 0)
-  expect(bounds()).toEqual(middle)
-  show(2, 1, 1)
-  expect(bounds()).toEqual(start)
-  show(1, 2, 1)
-  const end = bounds()
-  expect(end[2]).toBeGreaterThan(start[2])
-  middle.forEach((value, i) =>
-    expect(value).toBeCloseTo((start[i] + end[i]) / 2)
-  )
-})
+  }
+)
 
 test('a third selection and a reversal preserve what is already visible', () => {
   const root = homeDom()
