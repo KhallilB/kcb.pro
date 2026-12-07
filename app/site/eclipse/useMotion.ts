@@ -213,7 +213,11 @@ export function useMotion(
       if (read) read.scrollTop = 0
     }
     function aimPhases(t: Targets) {
-      if (swipe && swipe.route !== routeKey(t)) swipe = null
+      if (swipe && swipe.route !== routeKey(t)) {
+        // A cancel aimed the wipe at 0; whatever route arrives must finish revealing.
+        if (swipe.cancelled && t.open !== null) wipe[t.open].target = 1
+        swipe = null
+      }
       const next = swipe?.to ?? t.phase ?? 0
       const opening = display.field !== t.open
       const changing = !opening && display.current !== next

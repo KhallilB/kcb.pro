@@ -413,3 +413,15 @@ test('the playground iframe exists once the project opens', () => {
   expect(iframe).not.toBeNull()
   expect(iframe!.getAttribute('loading')).toBe('lazy')
 })
+
+test('a tap on the neighbour during a cancel lands on it', () => {
+  const r = renderAt('/work/waveboard')
+  settle()
+  swipeLeft(waveLine(r.container), 0.2)
+  settle(16)
+  fireEvent.click(screen.getByRole('link', { name: 'Look' }))
+  settle()
+  expect(r.location()).toBe('/work/waveboard/look')
+  expect(visibleLayers(r.container)).toEqual(['look'])
+  expect(waveLayer(r.container, 'look').style.clipPath).toBe('')
+})
