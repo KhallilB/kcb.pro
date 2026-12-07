@@ -374,8 +374,12 @@ input {
   [data-part='root'] {
     --r: min(65vw, 36vh);
   }
+  [data-part='root'][data-field-count='5'] {
+    --r: min(55vw, 36vh);
+    --static-sector-turn: 108deg;
+  }
   [data-part='root']:not([data-live]) [data-part='sectors'] {
-    transform: rotate(90deg);
+    transform: rotate(var(--static-sector-turn, 90deg));
   }
 }
 @media (prefers-reduced-motion: reduce) {

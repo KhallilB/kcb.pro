@@ -133,6 +133,7 @@ function Scene({ place }: { place: Place }) {
     <main
       ref={root}
       data-part="root"
+      data-field-count={fields.length}
       data-place={opened ? 'field' : place.bio ? 'bio' : 'home'}
       style={
         colours

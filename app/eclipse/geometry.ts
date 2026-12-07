@@ -37,9 +37,11 @@ export function layout({ width, height }: Viewport, count: number): Layout {
   const cx = width / 2
   const cy = height / 2
   const tall = width < height * 0.9 || width < 720
-  const a0 = tall ? Math.PI : Math.PI / 2
+  // Five equal wedges need a smaller disc and a half-seam offset to stay touchable on phones.
+  const fiveTall = tall && count === 5
+  const a0 = tall ? Math.PI + (fiveTall ? Math.PI / 10 : 0) : Math.PI / 2
   const r = tall
-    ? Math.min(width * 0.65, height * 0.36)
+    ? Math.min(width * (fiveTall ? 0.55 : 0.65), height * 0.36)
     : Math.min(height * 0.41, width * 0.3)
   const stageW = tall
     ? width * 0.86

@@ -37,6 +37,24 @@ test('phone, two fields stack and the disc exits down for the top field', () => 
   expect(l.slots[0].exitY).toBeCloseTo(557.125, 2)
   expect(l.slots[1].turn).toBeCloseTo(-2.2856, 3)
 })
+test('five fields on a narrow phone expose a 44px touch target on both sides', () => {
+  const l = layout({ width: 320, height: 730 }, 5)
+  for (const [index, dx] of [
+    [2, 136],
+    [4, -136],
+  ]) {
+    const mid = l.slots[index].mid
+    for (let i = 0; i < 64; i++) {
+      const angle = (i * Math.PI) / 32
+      const x = dx + 22 * Math.cos(angle)
+      const y = 148 + 22 * Math.sin(angle)
+      expect(Math.hypot(x, y)).toBeGreaterThan(l.r)
+      expect(Math.cos(Math.atan2(y, x) - mid)).toBeGreaterThan(
+        Math.cos(Math.PI / 5)
+      )
+    }
+  }
+})
 test('mid-width tall window caps the disc by height', () =>
   expect(layout({ width: 638, height: 866 }, 2).r).toBeCloseTo(311.76, 2))
 test('a fully open field is the whole viewport', () =>
