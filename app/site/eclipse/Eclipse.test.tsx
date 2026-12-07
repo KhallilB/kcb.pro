@@ -4,6 +4,7 @@ import { profile } from '@app/portfolio/content'
 import { withProjectFields } from '@app/portfolio/domain/fixtures'
 import { renderAt, stubViewport, stubReducedMotion } from './test-site'
 import { vi } from 'vitest'
+import { takeUATransition, watchUATransitions } from './ua-transition'
 
 afterEach(() => {
   cleanup()
@@ -554,4 +555,41 @@ test('Waveboard names its tabs even while the walkthrough plays', () => {
   fireEvent.play(r.container.querySelector('video')!)
   const names = phaseNames(r.container, 5000).map(([, n]) => n)
   expect(names).toEqual(expect.arrayContaining(['Look', 'Read']))
+})
+
+describe('browser back gestures', () => {
+  beforeAll(() => watchUATransitions(window))
+  afterEach(() => {
+    takeUATransition()
+  })
+  const stageOpen = (c: HTMLElement) =>
+    Number(
+      c
+        .querySelector<HTMLElement>('[data-stage="kbui"]')
+        ?.style.getPropertyValue('--o') ?? NaN
+    )
+  function back(animated: boolean) {
+    const r = renderAt('/')
+    settle()
+    fireEvent.click(screen.getByLabelText('Open kbui'))
+    settle()
+    expect(stageOpen(r.container)).toBe(1)
+    act(() => {
+      const event = new PopStateEvent('popstate')
+      Object.defineProperty(event, 'hasUAVisualTransition', {
+        value: animated,
+      })
+      window.dispatchEvent(event)
+      r.go(-1)
+    })
+    settle(60)
+    expect(r.location()).toBe('/')
+    return stageOpen(r.container)
+  }
+  test('a back gesture the browser animated closes without animating', () => {
+    expect(back(true)).toBe(0)
+  })
+  test('without the browser animation the close still eases', () => {
+    expect(back(false)).toBeGreaterThan(0)
+  })
 })

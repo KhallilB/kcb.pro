@@ -4,10 +4,12 @@ import { BrowserRouter } from 'react-router'
 import '@fontsource-variable/inter'
 import './styles/eclipse.css'
 import { AppRoutes } from './site/AppRoutes'
+import { watchUATransitions } from './site/eclipse/ua-transition'
 import { SiteProvider } from './site/site-context'
 
 // Empty passive listener opts iOS Safari into instant :active feedback.
 document.addEventListener('touchstart', () => {}, { passive: true })
+watchUATransitions(window)
 
 const root = document.getElementById('root')
 

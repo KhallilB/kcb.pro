@@ -7,6 +7,7 @@ import {
 import { layout } from '@app/eclipse/geometry'
 import { advance, spring, TUNING, type Spring } from '@app/eclipse/spring'
 import { measure, paint, type PhaseDisplay } from './paint'
+import { takeUATransition } from './ua-transition'
 
 export interface Targets {
   deal: string
@@ -47,6 +48,8 @@ const WINK_HOLD = 1600
 // A field's first opening names its other tabs in the roll call's rhythm,
 // each held until the next takes over.
 const TABS_START = 900
+
+const routeKey = (t: Targets) => [t.deal, t.open, t.about, t.phase].join()
 
 export function useMotion(
   root: RefObject<HTMLElement | null>,
@@ -129,6 +132,7 @@ export function useMotion(
     }
     const phaseCall: number[] = []
     let firstPaint = true
+    let routed = routeKey(current.current)
 
     function cancelTick() {
       if (frame !== undefined) window.cancelAnimationFrame(frame)
@@ -276,10 +280,15 @@ export function useMotion(
       link.forEach((s, i) => {
         s.target = Number(t.open === null && (t.link === i || pulses.has(s)))
       })
+      const key = routeKey(t)
+      const browserAnimated = key !== routed && takeUATransition()
+      routed = key
       const moving = advance(
         springs,
         (now - last) / 1000,
-        Boolean(media?.matches || (firstPaint && t.open !== null))
+        Boolean(
+          media?.matches || (firstPaint && t.open !== null) || browserAnimated
+        )
       )
       last = now
       if (!sizes) {
