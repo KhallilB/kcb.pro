@@ -167,10 +167,10 @@ function Scene({ place }: { place: Place }) {
           onPeek={(id, amount) => setPoint({ id, amount })}
         />
       </div>
+      <BackButton to={home} active={opened} />
       {fields.map((field) => (
         <Stage key={field.id} field={field} open={field === active} />
       ))}
-      <BackButton to={home} active={opened} />
       {!live && (place.bio || opened) && (
         <nav data-part="plain">
           {place.bio &&

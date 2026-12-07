@@ -313,3 +313,47 @@ test('motion reuses text metrics until viewport or content geometry changes', ()
     measure.mockRestore()
   }
 })
+
+test.each(['waveboard', 'kbui'])(
+  'Back precedes the first enabled control on the open %s stage',
+  (slug) => {
+    const r = renderAt('/work/' + slug)
+    settle()
+    const back = screen.getByRole('link', { name: 'Back to home' })
+    const stage = r.container.querySelector('[data-stage="' + slug + '"]')!
+    const stops = Array.from(
+      r.container.querySelectorAll<HTMLElement>(
+        'a[href], button, input, select, [tabindex]'
+      )
+    ).filter(
+      (el) =>
+        !el.closest('[inert], [aria-hidden="true"], [hidden]') &&
+        el.tabIndex >= 0 &&
+        !el.matches(':disabled')
+    )
+    expect(document.activeElement).toBe(back)
+    expect(stops[0]).toBe(back)
+    expect(stage.contains(stops[1])).toBe(true)
+  }
+)
+
+test('idle motion stays quiet through focus changes as the stage becomes inert', () => {
+  const r = renderAt('/')
+  settle(4300)
+  fireEvent.click(screen.getByLabelText('Open Waveboard'))
+  settle(300)
+  const task = screen.getByRole('button', { name: 'Tokens, ready' })
+  act(() => {
+    task.focus()
+  })
+  settle(13000)
+  expect(document.activeElement).toBe(task)
+  expect(lit(r.container)).toEqual([])
+  fireEvent.keyDown(window, { key: 'Escape' })
+  settle(13000)
+  expect(r.container.querySelector('[data-stage="waveboard"]')).toHaveAttribute(
+    'inert'
+  )
+  expect(document.activeElement).toBe(screen.getByLabelText('Open Waveboard'))
+  expect(lit(r.container)).toEqual([])
+})
