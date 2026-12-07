@@ -27,7 +27,7 @@ import { Stage } from './Stage'
 import { BackButton } from './BackButton'
 import { useMotion, useReducedMotion } from './useMotion'
 
-const sideHref = (side: Side) => pathOf({ side, open: null, bio: false })
+const sideHref = (side: Side) => pathOf({ side, open: null, bio: false, phase: null })
 const subscribe = () => () => {}
 
 export function Eclipse() {

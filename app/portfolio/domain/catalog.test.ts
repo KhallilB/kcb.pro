@@ -56,11 +56,15 @@ describe('catalog', () => {
     ).toEqual(['site', 'building', 'next', 'later', 'done'])
   })
 
-  it('prerenders four launch places', () => {
+  it('prerenders only the canonical launch places and phases', () => {
     expect(sitePaths(content)).toEqual([
       '/',
       '/work/waveboard',
+      '/work/waveboard/watch',
+      '/work/waveboard/read',
       '/work/kbui',
+      '/work/kbui/look',
+      '/work/kbui/read',
       '/about',
     ])
   })
