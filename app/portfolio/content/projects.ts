@@ -55,6 +55,14 @@ export const projects: Project[] = [
     field: { colour: 'ultra', mark: 'wave', demo: 'waveboard' },
     kind: 'endeavor',
     title: 'Waveboard',
+    media: [{
+      kind: 'video',
+      src: '/media/waveboard-walkthrough.webm',
+      poster: '/media/waveboard-board.png',
+      alt: 'A 110-second walkthrough of Waveboard on a sample project: blocked work, waves, a review, a merge, and the next task starting.',
+      width: 1600,
+      height: 900,
+    }],
     summary: 'A local board for what’s ready to start and what’s blocked.',
     about:
       'When several people or coding agents work across Git branches, it’s easy to lose track of what can start safely. Waveboard puts tasks, dependencies, worktrees, and pull requests in one place.',
