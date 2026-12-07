@@ -17,7 +17,7 @@ test('a stage shows the demo window, name, one line and project links', () => {
   const stage = screen.getByRole('region', { name: 'kbui' })
   expect(
     within(stage).getByText(
-      'Shared buttons, forms, and dialogs for my projects.'
+      'A React library for forms, tables, and dialogs.'
     )
   ).toBeVisible()
   expect(

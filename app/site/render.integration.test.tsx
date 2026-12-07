@@ -13,7 +13,7 @@ test('home HTML is complete without scripts', () => {
 })
 test('a project path HTML carries its stage and a way back', () => {
   const { html } = renderPage('/work/kbui')
-  expect(html).toContain('Shared buttons, forms, and dialogs for my projects.')
+  expect(html).toContain('A React library for forms, tables, and dialogs.')
   expect(html).toContain('href="https://kbui.kcb.pro/playground/#playground"')
   expect(html).toMatch(/href="\/"[^>]*>Back/)
 })

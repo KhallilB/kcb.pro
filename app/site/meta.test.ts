@@ -17,7 +17,7 @@ describe('pageMeta', () => {
   it('titles a project page with its name and summary', () => {
     expect(pageMeta('/work/kbui')).toEqual({
       title: 'kbui · Khallil Bailey',
-      description: 'Shared buttons, forms, and dialogs for my projects.',
+      description: 'A React library for forms, tables, and dialogs.',
       status: 200,
     })
   })
@@ -49,7 +49,7 @@ describe('socialTags', () => {
     const html = socialTags('/work/kbui')
     expect(tag(html, 'og:title')).toBe('kbui · Khallil Bailey')
     expect(tag(html, 'og:description')).toBe(
-      'Shared buttons, forms, and dialogs for my projects.'
+      'A React library for forms, tables, and dialogs.'
     )
     expect(tag(html, 'og:url')).toBe('https://kcb.pro/work/kbui')
     expect(tag(html, 'og:image')).toBe('https://kcb.pro/og.png')

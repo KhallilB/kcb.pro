@@ -93,7 +93,7 @@ export const projects: Project[] = [
     ],
     summary: 'A local board for what’s ready to start and what’s blocked.',
     about:
-      'I use Waveboard to plan a release. It shows which tasks can run in parallel, which ones have to wait, and what’s holding up the release.',
+      'Waveboard helps a team plan a release and decide which tasks can run in parallel. It shows what can start today and which unfinished task is holding up the rest.',
     status: 'in-progress',
     startsOn: '2026-11-19',
     order: 1,
@@ -111,19 +111,25 @@ export const projects: Project[] = [
       {
         heading: 'Plan the work',
         body: [
-          'I break the project into small tasks. For each one, I write down what needs to be true when it’s done and which tasks have to finish first. The plan lives in the project’s Git repository, so I can pick it up again after a handoff.',
+          'Each task records what needs to change, how the team will know it’s done, and what has to happen first. The plan lives alongside the code in Git. A developer can read it on the board, and a coding agent can pick up the same brief when work changes hands.',
         ],
       },
       {
-        heading: 'Find tasks that can run together',
+        heading: 'Run tasks in parallel',
         body: [
-          'In the walkthrough, one person can work on search while another finishes sharing links. Waveboard groups ready tasks into waves and flags tasks that touch the same files. I use that to decide what to start together.',
+          'In the walkthrough, work on search can start while someone finishes sharing links. The search API has to wait for sharing to land. Waveboard groups independent tasks into waves and flags planned changes that touch the same files, so the team can decide where to split the work.',
         ],
       },
       {
-        heading: 'See what can start next',
+        heading: 'Follow a release through review',
         body: [
-          'When a task is blocked, I can follow the links on the board to the work it’s waiting for. Once that work is done, I can see what’s ready for the next person or coding agent.',
+          'A reviewer can open a blocked task and trace it back to the change it needs. For note sharing, that means checking whether a revoked link still opens a note. Once the fix lands and the task is marked done, the board shows which work is ready next.',
+        ],
+      },
+      {
+        heading: 'Where Waveboard is headed',
+        body: [
+          'The longer-term goal is to help one person oversee several streams of work. Before approving the next wave, a project lead should be able to see who owns each task, when its status last changed, and which decisions still need a person.',
         ],
       },
     ],
@@ -138,9 +144,9 @@ export const projects: Project[] = [
     },
     kind: 'endeavor',
     title: 'kbui',
-    summary: 'Shared buttons, forms, and dialogs for my projects.',
+    summary: 'A React library for forms, tables, and dialogs.',
     about:
-      'kbui is the React component library I use across my projects. When I build a form, I can spend my time on what it needs to do because the fields, buttons, and dialogs already work together.',
+      'kbui is a React library for building screens people use to enter, review, and change data. Apps can share how a form or table behaves while choosing their own colours, spacing, and type.',
     status: 'in-progress',
     startsOn: '2026-10-16',
     order: 2,
@@ -188,21 +194,22 @@ export const projects: Project[] = [
     ],
     brief: [
       {
-        heading: 'What I get from a field',
+        heading: 'What a shared component handles',
         body: [
-          'Take an email field. The app decides whether the address is valid and what the message should say. kbui keeps the label and error message connected to the field, so someone using a screen reader can tell what needs attention. You can try the error example for Input in the playground.',
+          'Consider a table where someone selects several records to archive. The app decides which records can be archived and sends the request. If it fails, the kbui table keeps the selection so the person can retry without finding every row again.',
         ],
       },
       {
-        heading: 'What carries across projects',
+        heading: 'How a team builds with it',
         body: [
-          'I can change the colours and spacing for each app and keep the keyboard controls familiar. For example, Escape closes a standard dialog in either app. When I fix a shared component, both projects can pick up that fix with a package update.',
+          'A developer can try a component in the playground, switch between its states, and inspect the code. An input field, for example, keeps its label and error message connected. The app supplies the validation rule and the words that explain what went wrong.',
+          'For a larger task, such as editing a record from a list, kbui also provides working examples that teams can copy and adapt. The team owns that workflow and can update the underlying components as the library improves.',
         ],
       },
       {
-        heading: 'What I want from kbui next',
+        heading: 'What a generated screen should do',
         body: [
-          'I want to describe a screen in plain language, get a first draft made of these same components, and edit it one piece at a time. I’d expect that draft to pass the same layout and accessibility checks as a screen I built by hand. That’s the goal for future work.',
+          'The longer-term goal is for someone to describe a screen in plain language and get an editable draft built from the same components. A person could then change one field without rebuilding the form. Generated screens would have to meet the same layout and accessibility checks as screens written by hand.',
         ],
       },
     ],
