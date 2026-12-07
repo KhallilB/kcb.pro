@@ -41,10 +41,12 @@ export function layout({ width, height }: Viewport, count: number): Layout {
   const r = tall
     ? Math.min(width * 0.65, height * 0.36)
     : Math.min(height * 0.41, width * 0.3)
-  const stageW = tall ? width * 0.86 : Math.min(width * 0.58, height * 0.56 * 1.6)
+  const stageW = tall
+    ? width * 0.86
+    : Math.min(width * 0.58, height * 0.56 * 1.6)
   const moon = Math.max(44, Math.min(54, r * 0.15))
   const slots = Array.from({ length: count }, (_, i) => {
-    const mid = a0 + (i + 0.5) * tau / count
+    const mid = a0 + ((i + 0.5) * tau) / count
     const ux = Math.cos(mid)
     const uy = Math.sin(mid)
     const dx = -ux
@@ -53,10 +55,14 @@ export function layout({ width, height }: Viewport, count: number): Layout {
     const distance = edge + r * 0.62
     const direction = Math.abs(dx) >= Math.abs(dy) ? dx : dy
     return {
-      mid, ux, uy, dx, dy,
+      mid,
+      ux,
+      uy,
+      dx,
+      dy,
       exitX: dx * distance,
       exitY: dy * distance,
-      turn: Math.sign(direction) * distance / r,
+      turn: (Math.sign(direction) * distance) / r,
       stageX: cx - dx * r * 0.19,
       stageY: cy - dy * r * 0.19,
     }
@@ -65,13 +71,18 @@ export function layout({ width, height }: Viewport, count: number): Layout {
 }
 
 export function sectorPath(
-  { width, height }: Viewport, { cx, cy, a0 }: Layout, index: number,
-  count: number, fan: number, open: number, peek: number[],
+  { width, height }: Viewport,
+  { cx, cy, a0 }: Layout,
+  index: number,
+  count: number,
+  fan: number,
+  open: number,
+  peek: number[]
 ): string {
   const seam = (j: number) => {
     const previous = clamp(peek[(j - 1 + count) % count], 1.6)
     const current = clamp(peek[j % count], 1.6)
-    return a0 + clamp(fan) * (j * tau / count + 0.09 * (previous - current))
+    return a0 + clamp(fan) * ((j * tau) / count + 0.09 * (previous - current))
   }
   const start = seam(index)
   const end = seam(index + 1)
@@ -79,11 +90,11 @@ export function sectorPath(
   const half = (end - start) / 2
   const spread = half + clamp(open) * (Math.PI - half)
   if (spread >= Math.PI - 0.002) return `M0,0H${width}V${height}H0Z`
-  const steps = Math.max(2, Math.ceil(2 * spread / (Math.PI / 8)))
+  const steps = Math.max(2, Math.ceil((2 * spread) / (Math.PI / 8)))
   const radius = width + height
   let path = `M${cx},${cy}`
   for (let i = 0; i <= steps; i++) {
-    const angle = mid - spread + 2 * spread * i / steps
+    const angle = mid - spread + (2 * spread * i) / steps
     const x = cx + radius * Math.cos(angle)
     const y = cy + radius * Math.sin(angle)
     path += `L${x.toFixed(1)},${y.toFixed(1)}`
@@ -93,7 +104,7 @@ export function sectorPath(
 
 export function markBox({ cx, cy, r }: Layout, slot: Slot, peek: number) {
   const q = clamp(peek, 1.2)
-  const scale = 1.2 * r * (1 + 0.05 * q) / 520
+  const scale = (1.2 * r * (1 + 0.05 * q)) / 520
   const distance = r * (1.12 + 0.05 * q)
   return {
     x: cx + slot.ux * distance - 260 * scale,
@@ -108,10 +119,17 @@ export interface Moon {
   labelAt: number
 }
 
-export function rimLayout(moon: number, labels: number[], open: number[]): Moon[] {
+export function rimLayout(
+  moon: number,
+  labels: number[],
+  open: number[]
+): Moon[] {
   const gap = 0.26 * moon
-  const widths = labels.map((label, i) => moon + clamp(open[i], 1.08) * (label + 0.52 * moon))
-  const total = widths.reduce((sum, width) => sum + width, 0) + gap * (widths.length - 1)
+  const widths = labels.map(
+    (label, i) => moon + clamp(open[i], 1.08) * (label + 0.52 * moon)
+  )
+  const total =
+    widths.reduce((sum, width) => sum + width, 0) + gap * (widths.length - 1)
   let left = -total / 2
   return widths.map((width) => {
     const c0 = left + moon / 2
@@ -127,7 +145,10 @@ export function rimPoint(rim: number, x: number): [number, number] {
 }
 
 export function rimArc(rim: number, from: number, to: number): string {
-  const point = (x: number) => rimPoint(rim, x).map((n) => n.toFixed(2)).join(',')
+  const point = (x: number) =>
+    rimPoint(rim, x)
+      .map((n) => n.toFixed(2))
+      .join(',')
   const radius = rim.toFixed(2)
   return `M${point(from)}A${radius},${radius} 0 0 0 ${point(to)}`
 }
@@ -146,12 +167,23 @@ export interface Room {
   grow: number
 }
 
-export function bioRoom({ r, moon }: Layout, v: Viewport, { rest, full, faceW }: Sizes): Room {
+export function bioRoom(
+  { r, moon }: Layout,
+  v: Viewport,
+  { rest, full, faceW }: Sizes
+): Room {
   const rimMax = v.height / 2 - moon / 2 - 28
   const most = Math.max(90, 2 * (0.92 * rimMax - moon / 2 - 14) - rest)
   const height = Math.min(full, most)
   const block = rest + height
-  const rimOpen = Math.min(rimMax, Math.max(0.86 * r, (block / 2 + moon / 2 + 16) / 0.92))
-  const grow = Math.max(1.1, (Math.hypot(faceW / 2, block / 2) + 30) / r, (rimOpen + moon / 2 + 16) / r)
+  const rimOpen = Math.min(
+    rimMax,
+    Math.max(0.86 * r, (block / 2 + moon / 2 + 16) / 0.92)
+  )
+  const grow = Math.max(
+    1.1,
+    (Math.hypot(faceW / 2, block / 2) + 30) / r,
+    (rimOpen + moon / 2 + 16) / r
+  )
   return { height, scrolls: full > most + 1, rimOpen, grow }
 }
