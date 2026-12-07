@@ -93,7 +93,7 @@ export const projects: Project[] = [
     ],
     summary: 'A local board for what’s ready to start and what’s blocked.',
     about:
-      'When several people or coding agents work across Git branches, it’s easy to lose track of what can start safely. Waveboard puts tasks, dependencies, worktrees, and pull requests in one place.',
+      'I use Waveboard to plan a release. It shows which tasks can run in parallel, which ones have to wait, and what’s holding up the release.',
     status: 'in-progress',
     startsOn: '2026-11-19',
     order: 1,
@@ -109,21 +109,21 @@ export const projects: Project[] = [
     ],
     brief: [
       {
-        heading: 'The problem',
+        heading: 'Plan the work',
         body: [
-          'A ticket can look ready while a dependency is still open or someone is already changing the same files. I built Waveboard to make those constraints visible before I hand off work.',
+          'I break the project into small tasks. For each one, I write down what needs to be true when it’s done and which tasks have to finish first. The plan lives in the project’s Git repository, so I can pick it up again after a handoff.',
         ],
       },
       {
-        heading: 'How it works',
+        heading: 'Find tasks that can run together',
         body: [
-          'Waveboard reads task files from the repository, follows their dependencies, and groups ready work into waves. It shows open worktrees and pull requests alongside the plan. Coding agents can read the same plan and task briefs through an MCP server.',
+          'In the walkthrough, one person can work on search while another finishes sharing links. Waveboard groups ready tasks into waves and flags tasks that touch the same files. I use that to decide what to start together.',
         ],
       },
       {
-        heading: 'Where I use it',
+        heading: 'See what can start next',
         body: [
-          'I use it to plan Waveboard itself and LiveLeague, a basketball simulation project. You can run the Community edition locally with the Lantern Catalog sample project.',
+          'When a task is blocked, I can follow the links on the board to the work it’s waiting for. Once that work is done, I can see what’s ready for the next person or coding agent.',
         ],
       },
     ],
@@ -140,7 +140,7 @@ export const projects: Project[] = [
     title: 'kbui',
     summary: 'Shared buttons, forms, and dialogs for my projects.',
     about:
-      'I kept rebuilding the same buttons and forms for each project. I built kbui so my apps could share how those pieces behave and pick up fixes when I update them.',
+      'kbui is the React component library I use across my projects. When I build a form, I can spend my time on what it needs to do because the fields, buttons, and dialogs already work together.',
     status: 'in-progress',
     startsOn: '2026-10-16',
     order: 2,
@@ -188,41 +188,21 @@ export const projects: Project[] = [
     ],
     brief: [
       {
-        heading: 'The problem',
+        heading: 'What I get from a field',
         body: [
-          'Say you select a few projects and click Archive. If the request fails, you should be able to try again without finding and selecting those projects all over again. I put that behaviour in kbui’s shared table. Each app decides what archiving means and makes the request. The table keeps the selection on failure and clears only the rows you submitted when it succeeds.',
+          'Take an email field. The app decides whether the address is valid and what the message should say. kbui keeps the label and error message connected to the field, so someone using a screen reader can tell what needs attention. You can try the error example for Input in the playground.',
         ],
       },
       {
-        heading: 'How it works',
+        heading: 'What carries across projects',
         body: [
-          'I keep shared values like button colours, spacing and text sizes in one file. These named settings are called design tokens.',
-          'The styles are plain CSS. An app can use them with React or supply the same markup itself.',
-          'The React components pair those styles with native controls and Base UI for behaviour like keyboard navigation and focus management.',
+          'I can change the colours and spacing for each app and keep the keyboard controls familiar. For example, Escape closes a standard dialog in either app. When I fix a shared component, both projects can pick up that fix with a package update.',
         ],
       },
       {
-        heading: 'How it stays consistent',
+        heading: 'What I want from kbui next',
         body: [
-          'I test the table with a request that fails and one that succeeds. The tests check that a second click while the request is running can’t send it twice, a failure keeps your selection, and a success clears only the rows you sent.',
-        ],
-      },
-      {
-        heading: 'See it running',
-        body: [
-          'Every component has a page you can open: a live example you can click through its states, the code behind whichever state you picked, and the full list of its properties underneath. The planner on the front page is built the same way, out of the same parts.',
-        ],
-      },
-      {
-        heading: 'Who uses it',
-        body: [
-          'This portfolio and the component site both use it. Each release goes out as packages on npm, so a project can pin the exact version it was built against and upgrade when it suits.',
-        ],
-      },
-      {
-        heading: 'What comes next',
-        body: [
-          'The library now covers most of what an ordinary app asks for, so the next stretch is less about adding components and more about the rules that hold them together: one shared way to lay a page out, and documentation that can’t fall behind the code. Further out, I’d like to describe a screen in plain English and have kbui check it against its own design rules. That last part doesn’t exist yet.',
+          'I want to describe a screen in plain language, get a first draft made of these same components, and edit it one piece at a time. I’d expect that draft to pass the same layout and accessibility checks as a screen I built by hand. That’s the goal for future work.',
         ],
       },
     ],

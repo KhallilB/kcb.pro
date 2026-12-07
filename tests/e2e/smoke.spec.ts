@@ -297,7 +297,7 @@ test('the moons replace the phase and Back leaves the project', async ({
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/\/work\/waveboard\/read$/)
   await expect(read).toBeFocused()
-  await expect(page.getByRole('heading', { name: 'The problem' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Plan the work' })).toBeVisible()
   await page.goBack()
   await expect(page).toHaveURL(/\/$/)
 })
