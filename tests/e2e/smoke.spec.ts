@@ -54,6 +54,10 @@ test('clicking a colour opens that project and Back returns', async ({
   await page.mouse.click(80, 100)
   await expect(page).toHaveURL(/\/work\/waveboard$/)
   await expect(page.getByRole('region', { name: 'Waveboard' })).toBeVisible()
+  // The seam is carried off with the disc, not faded out.
+  const seams = page.locator('[data-part="seams"]')
+  await expect(seams).not.toBeInViewport()
+  await expect(seams).toHaveCSS('opacity', '1')
   await page.goBack()
   await expect(page).toHaveURL(/\/$/)
   await expect(page.getByRole('link', { name: 'Email' })).toBeVisible()

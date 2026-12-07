@@ -38,6 +38,7 @@ test('first field open', () => {
   expect(f).toMatchObject({
     faceOpacity: 0,
     markOpacity: 0,
+    seamOpacity: 1,
     backOpacity: 1,
     top: 0,
   })
@@ -46,6 +47,7 @@ test('half-way through the fan the words are still hidden', () => {
   const f = frame(l, { ...rest, fan: 0.5 }, room)
   expect(f.faceOpacity).toBe(0)
   expect(f.markOpacity).toBeCloseTo(0.2, 5)
+  expect(f.seamOpacity).toBeCloseTo(0.2, 5)
 })
 test('bio open: the disc grows to the room, the rim moves out, the words stay', () => {
   const f = frame(l, { ...rest, about: 1 }, room)

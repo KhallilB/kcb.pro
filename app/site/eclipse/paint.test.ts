@@ -73,7 +73,7 @@ test('home at rest', () => {
   expect(root.querySelectorAll('[data-on]')).toHaveLength(0)
   const seams = q(root, '[data-part="seams"]')
   expect(seams.getAttribute('d')).toBe(
-    'M640,400L640.0,2480.0M640,400L640.0,-1680.0'
+    'M640.0,728.0L640.0,2480.0M640.0,72.0L640.0,-1680.0'
   )
   expect(seams.getAttribute('opacity')).toBe('1')
 })
@@ -89,7 +89,12 @@ test('Waveboard open: its field covers the screen and is drawn last', () => {
     q(root, '[data-stage="waveboard"]').style.getPropertyValue('--o')
   ).toBe('1')
   expect(q(root, '[data-part="back"]').style.opacity).toBe('1')
-  expect(q(root, '[data-part="seams"]').getAttribute('opacity')).toBe('0')
+  const seams = q(root, '[data-part="seams"]')
+  expect(seams.getAttribute('opacity')).toBe('1')
+  const xs = (seams.getAttribute('d')!.match(/[ML](-?[\d.]+)/g) ?? []).map(
+    (point) => Number(point.slice(1))
+  )
+  expect(Math.min(...xs)).toBeGreaterThan(view.width)
 })
 test('after closing, the fields are back in clockwise order', () => {
   const root = homeDom()
