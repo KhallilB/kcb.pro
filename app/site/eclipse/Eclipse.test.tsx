@@ -365,6 +365,44 @@ test.each(['waveboard', 'kbui'])(
   }
 )
 
+// Counts idle beats: a link or field mark starting to move after 2.5 s still.
+function idleBeats(c: HTMLElement, from: number, to: number) {
+  settle(from)
+  const marks = [...c.querySelectorAll<HTMLElement>('[data-mark]')]
+  const rest = marks.map((m) => m.innerHTML)
+  const lastActive = new Map<string, number>()
+  let beats = 0
+  for (let t = from; t < to; t += 50) {
+    settle(50)
+    const active = [
+      ...lit(c),
+      ...marks
+        .filter((m, i) => m.innerHTML !== rest[i])
+        .map((m) => m.dataset.mark!),
+    ]
+    for (const name of active) {
+      if (t - (lastActive.get(name) ?? -Infinity) > 2500) beats++
+      lastActive.set(name, t)
+    }
+  }
+  return beats
+}
+test('idle motion keeps playing while the pointer rests on a field', () => {
+  const r = renderAt('/')
+  fireEvent.pointerEnter(screen.getByLabelText('Open kbui'))
+  const seen: string[] = []
+  settle(8000)
+  for (let t = 8000; t < 30000; t += 100) {
+    settle(100)
+    for (const n of lit(r.container)) if (!seen.includes(n)) seen.push(n)
+  }
+  expect(seen).toEqual(['Email', 'GitHub', 'LinkedIn', 'Résumé'])
+})
+test('idle motion comes round about every three seconds', () => {
+  const r = renderAt('/')
+  expect(idleBeats(r.container, 8000, 20000)).toBeGreaterThanOrEqual(5)
+})
+
 test('idle motion stays quiet through focus changes as the stage becomes inert', () => {
   const r = renderAt('/')
   settle(4300)

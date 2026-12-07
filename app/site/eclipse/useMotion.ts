@@ -39,6 +39,9 @@ const INTRO_HOLD = 250
 const ROLL_START = 1750
 const ROLL_STEP = 1400
 const ROLL_HOLD = 800
+const IDLE_STEP = 2800
+// A winking field leans this far toward the viewer, a softer hover.
+const WINK_SWAY = 0.4
 
 export function useMotion(
   root: RefObject<HTMLElement | null>,
@@ -131,9 +134,17 @@ export function useMotion(
         !document.hidden &&
         !t.about &&
         t.open === null &&
-        t.peek === null &&
         t.link === null &&
-        !element?.contains(document.activeElement)
+        !keyboardFocusInside()
+      )
+    }
+    // Hover and the focus a click leaves behind must not freeze idle motion.
+    function keyboardFocusInside() {
+      const active = document.activeElement
+      return (
+        !!active &&
+        !!element?.contains(active) &&
+        active.matches(':focus-visible')
       )
     }
     function phaseIdle() {
@@ -228,7 +239,8 @@ export function useMotion(
         s.target = Number(i === t.open)
       })
       peek.forEach((s, i) => {
-        s.target = i === t.peek ? amount : 0
+        s.target =
+          i === t.peek ? amount : WINK_SWAY * Number(pulses.has(wink[i]))
       })
       wink.forEach((s) => {
         s.target = Number(pulses.has(s))
@@ -310,9 +322,10 @@ export function useMotion(
     let next = 0
     const winks = window.setInterval(() => {
       if (!idle() || Date.now() < quietUntil) return
-      const index = next++ % sequence.length
+      let index = next++ % sequence.length
+      if (index === current.current.peek) index = next++ % sequence.length
       pulse(sequence[index], index < wink.length ? 900 : 1300)
-    }, 4200)
+    }, IDLE_STEP)
     refresh.current = wake
     element.setAttribute('data-live', '')
     wake()
