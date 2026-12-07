@@ -13,6 +13,13 @@ export const profile = {
   name: 'Khallil Bailey',
   role: 'Frontend engineer',
   headline: 'Frontend engineer who makes complicated products simple.',
+  bio: [
+    'I grew up in Jamaica, studied computer science in Connecticut and California, and now live in Los Angeles. I’ve spent more than five years building product interfaces, much of it as one of the first engineers at a startup, where the frontend is whatever you make it.',
+    'My favorite part of the job is watching something confusing finally click for people: fewer steps, clearer choices, less second-guessing. Simple doesn’t have to mean plain, though.',
+    'Outside work I build things to learn the parts of engineering my job doesn’t cover. Right now that’s Waveboard, a local board for coordinating work across Git branches, and kbui, the design system my projects share.',
+    'I lean on AI for the grunt work: scaffolding tests, making the same edit in a dozen places, getting a rough first draft down. The parts I actually care about, like how it all fits together, the fiddly interface code and how it looks, I do myself.',
+    'Off the clock, I’m usually reading, playing basketball or video games, or out in the garden.',
+  ],
   email: 'hi@kcb.pro',
   linkedin: 'https://www.linkedin.com/in/khallilbailey',
   github: 'https://github.com/KhallilB',

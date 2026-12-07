@@ -1,6 +1,13 @@
 import { validateCatalog } from './validate'
-import { catalog, image, project, study } from './fixtures'
-import type { Media } from './types'
+import { image, project, study, withProjectFields } from './fixtures'
+import type { Media, Project, Study } from './types'
+
+function catalog(projects: Project[], studies: Study[] = []) {
+  return {
+    projects: [...withProjectFields(['ultra', 'verm']).projects, ...projects],
+    studies,
+  }
+}
 
 describe('validateCatalog', () => {
   it('accepts a complete catalog', () => {
@@ -197,4 +204,60 @@ describe('validateCatalog', () => {
     )
     expect(errors).toContain('"alpha" has a rank but is not a listed endeavor')
   })
+})
+
+test('a side with a colour outside its order fails and names the allowed set', () => {
+  const errors = validateCatalog(withProjectFields(['ultra', 'verm', 'lilac']))
+  expect(errors).toContain(
+    'work: 3 fields must use exactly gold, verm, ultra (got ultra, verm, lilac)'
+  )
+})
+test('a seventh field fails', () => {
+  expect(
+    validateCatalog(
+      withProjectFields([
+        'ultra',
+        'gold',
+        'verm',
+        'bone',
+        'green',
+        'lilac',
+        'ultra',
+      ])
+    )
+  ).toContain('work: at most 6 fields on a side (got 7)')
+})
+test('one field fails', () => {
+  expect(validateCatalog(withProjectFields(['ultra']))).toContain(
+    'work: a side needs at least 2 fields (got 1)'
+  )
+})
+test('no study fields is valid: the Studies side is simply absent', () => {
+  expect(validateCatalog(withProjectFields(['ultra', 'verm']))).toEqual([])
+})
+test('a single study field fails rather than hiding silently', () => {
+  expect(
+    validateCatalog(withProjectFields(['ultra', 'verm'], ['ultra']))
+  ).toContain('studies: a side needs at least 2 fields (got 1)')
+})
+
+test('the Work side needs published fields', () => {
+  expect(validateCatalog(withProjectFields([]))).toContain(
+    'work: a side needs at least 2 fields (got 0)'
+  )
+})
+
+test('each required colour occurs once on its side', () => {
+  expect(
+    validateCatalog(withProjectFields(['ultra', 'verm', 'verm']))
+  ).toContain(
+    'work: 3 fields must use exactly gold, verm, ultra (got ultra, verm, verm)'
+  )
+})
+
+test('unlisted projects and unshipped studies do not count toward the palette', () => {
+  const c = withProjectFields(['ultra', 'verm', 'gold'], ['gold'])
+  c.projects[2].listed = false
+  c.studies[0].status = 'in-progress'
+  expect(validateCatalog(c)).toEqual([])
 })

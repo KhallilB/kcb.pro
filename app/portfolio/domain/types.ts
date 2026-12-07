@@ -1,3 +1,16 @@
+import type { FieldColour } from '../../eclipse/palette'
+export type { FieldColour } from '../../eclipse/palette'
+
+export type MarkId = 'wave' | 'switch' | 'ring'
+export type DemoId = 'waveboard' | 'kbui' | 'none'
+export type GlyphId = 'email' | 'github' | 'linkedin' | 'resume'
+
+export interface FieldSpec {
+  colour: FieldColour
+  mark: MarkId
+  demo: DemoId
+}
+
 // ISO calendar day, YYYY-MM-DD.
 export type IsoDay = string
 
@@ -34,6 +47,7 @@ export interface Dated {
 }
 
 export interface Project extends Dated {
+  field?: FieldSpec
   slug: string
   kind: ProjectKind
   title: string
@@ -63,6 +77,7 @@ export interface Project extends Dated {
 export type StudyFormat = 'teardown' | 'legacy'
 
 export interface Study extends Dated {
+  field?: FieldSpec
   slug: string
   title: string
   format: StudyFormat

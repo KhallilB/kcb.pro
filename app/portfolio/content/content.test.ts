@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs'
-import { catalog, content } from './index'
+import { catalog, content, profile } from './index'
 import { validateCatalog } from '../domain/validate'
 import { featured, nowBuilding, registered } from '../domain/catalog'
 
@@ -130,4 +130,18 @@ describe('published content', () => {
       content.studies.filter((s) => s.feeds.length === 0).map((s) => s.slug)
     ).toEqual(['terminal-speed', 'review-signal', 'read-only', 'decision-or-luck', 'merge-queue'])
   })
+})
+
+test('launch content: waveboard and kbui carry fields', () => {
+  const f = (slug: string) =>
+    catalog.projects.find((p) => p.slug === slug)?.field
+  expect(f('waveboard')).toEqual({
+    colour: 'ultra',
+    mark: 'wave',
+    demo: 'waveboard',
+  })
+  expect(f('kbui')).toEqual({ colour: 'verm', mark: 'switch', demo: 'kbui' })
+  expect(profile.bio).toHaveLength(5)
+  expect(profile.bio[0]).toMatch(/^I grew up in Jamaica/)
+  expect(profile.bio.join(' ')).not.toMatch(/a book/)
 })

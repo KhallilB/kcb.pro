@@ -51,6 +51,7 @@ export const projects: Project[] = [
   },
   {
     slug: 'waveboard',
+    field: { colour: 'ultra', mark: 'wave', demo: 'waveboard' },
     kind: 'endeavor',
     title: 'Waveboard',
     summary: 'A local board for what’s ready to start and what’s blocked.',
@@ -88,6 +89,7 @@ export const projects: Project[] = [
   },
   {
     slug: 'kbui',
+    field: { colour: 'verm', mark: 'switch', demo: 'kbui' },
     kind: 'endeavor',
     title: 'kbui',
     summary: 'Shared buttons, forms, and dialogs for my projects.',

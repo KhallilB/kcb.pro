@@ -1,3 +1,4 @@
+import type { FieldColour } from '../../eclipse/palette'
 import { addDays } from './dates'
 import {
   ACTIVITY_DAYS,
@@ -60,6 +61,28 @@ export function study(overrides: Partial<Study> = {}): Study {
 
 export function catalog(projects: Project[], studies: Study[] = []): Catalog {
   return { projects, studies }
+}
+
+export function withProjectFields(
+  colours: FieldColour[],
+  studyColours: FieldColour[] = []
+): Catalog {
+  return catalog(
+    colours.map((colour, i) =>
+      project({
+        slug: `p${i}`,
+        field: { colour, mark: 'ring', demo: 'none' },
+      })
+    ),
+    studyColours.map((colour, i) =>
+      study({
+        slug: `s${i}`,
+        status: 'shipped',
+        shippedOn: '2026-11-09',
+        field: { colour, mark: 'ring', demo: 'none' },
+      })
+    )
+  )
 }
 
 export function entry(overrides: Partial<ProgressEntry> = {}): ProgressEntry {

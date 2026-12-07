@@ -1,4 +1,6 @@
-import type { BriefSection, Catalog, Media } from './types'
+import { ORDER } from '../../eclipse/palette'
+import { finishedStudies, published } from './catalog'
+import type { BriefSection, Catalog, FieldSpec, Media } from './types'
 import { isShortLine } from './text'
 
 // Placeholder copy is a launch blocker: the site must never show it.
@@ -32,8 +34,32 @@ function texts(fields: Array<string | undefined>, brief: BriefSection[]) {
   ].filter((text): text is string => Boolean(text))
 }
 
+function fieldErrors(
+  side: 'work' | 'studies',
+  entries: { field?: FieldSpec }[]
+): string[] {
+  const colours = entries.flatMap((entry) =>
+    entry.field ? [entry.field.colour] : []
+  )
+  const count = colours.length
+  if (side === 'studies' && count === 0) return []
+  if (count < 2)
+    return [`${side}: a side needs at least 2 fields (got ${count})`]
+  if (count > 6) return [`${side}: at most 6 fields on a side (got ${count})`]
+  const order = ORDER[count as keyof typeof ORDER]
+  if (order.every((colour) => colours.includes(colour))) return []
+  return [
+    `${side}: ${count} fields must use exactly ${order.join(', ')} (got ${colours.join(', ')})`,
+  ]
+}
+
 export function validateCatalog(catalog: Catalog): string[] {
   const errors: string[] = []
+  const listed = published(catalog)
+  errors.push(
+    ...fieldErrors('work', listed.projects),
+    ...fieldErrors('studies', finishedStudies(listed.studies))
+  )
   const seen = new Set<string>()
   const slugs = [
     ...catalog.projects.map((p) => p.slug),
@@ -114,7 +140,8 @@ export function validateCatalog(catalog: Catalog): string[] {
         errors.push(`Study "${s.slug}" has placeholder text: ${text}`)
       }
     }
-    if (!s.about.trim()) errors.push(`Study "${s.slug}" needs an about paragraph`)
+    if (!s.about.trim())
+      errors.push(`Study "${s.slug}" needs an about paragraph`)
     for (const fed of s.feeds) {
       if (!projectSlugs.has(fed)) {
         errors.push(`Study "${s.slug}" feeds unknown project "${fed}"`)
