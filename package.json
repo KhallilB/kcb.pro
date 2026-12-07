@@ -17,6 +17,7 @@
     "check:kbui": "bun node_modules/@kb.ui/react/dist/check-versions.js"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^5.3.1",
     "@fontsource/cinzel": "5",
     "@fontsource/eb-garamond": "5",
     "@kb.ui/css": "0.10.2",

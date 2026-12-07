@@ -1,0 +1,90 @@
+import { expect, test } from 'vitest'
+import { vi } from 'vitest'
+import { render, screen, fireEvent } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
+import { fieldsFor } from '@app/eclipse/fields'
+import { MARKS } from '@app/eclipse/marks'
+import { content } from '@app/portfolio/content'
+import { Fields } from './Fields'
+import { Icon } from './Icon'
+const work = fieldsFor(content, 'work')
+test('one link per field, in order, with real hrefs', () => {
+  render(
+    <MemoryRouter>
+      <Fields fields={work} disabled={false} onPeek={() => {}} />
+    </MemoryRouter>
+  )
+  const links = screen.getAllByRole('link')
+  expect(
+    links.map((a) => [a.getAttribute('aria-label'), a.getAttribute('href')])
+  ).toEqual([
+    ['Open Waveboard', '/work/waveboard'],
+    ['Open kbui', '/work/kbui'],
+  ])
+  expect(links[0].querySelector('path')?.getAttribute('fill')).toBe('#1F2DCB')
+  expect(links[0].querySelector('path')?.getAttribute('d')).toMatch(/^M0,0L/)
+})
+test('each field carries its icon at the first pose', () => {
+  const { container } = render(
+    <MemoryRouter>
+      <Fields fields={work} disabled={false} onPeek={() => {}} />
+    </MemoryRouter>
+  )
+  const rects = container.querySelectorAll('[data-mark="waveboard"] rect')
+  expect(rects).toHaveLength(3)
+  expect(rects[2].getAttribute('x')).toBe('234')
+  expect(rects[2].getAttribute('fill-opacity')).toBe('0')
+})
+test('an icon draws its second pose when asked', () => {
+  const { container } = render(
+    <svg>
+      <Icon def={MARKS.switch} pose={1} />
+    </svg>
+  )
+  expect(container.querySelector('circle')?.getAttribute('cx')).toBe('390')
+  expect(
+    container.querySelector('[data-icon]')?.getAttribute('stroke-width')
+  ).toBe('28')
+})
+test('disabled fields leave the tab order', () => {
+  render(
+    <MemoryRouter>
+      <Fields fields={work} disabled onPeek={() => {}} />
+    </MemoryRouter>
+  )
+  expect(screen.queryAllByRole('link')).toHaveLength(0)
+})
+test('pointing peeks, pressing peeks harder, leaving clears', () => {
+  const onPeek = vi.fn()
+  render(
+    <MemoryRouter>
+      <Fields fields={work} disabled={false} onPeek={onPeek} />
+    </MemoryRouter>
+  )
+  const kbui = screen.getByLabelText('Open kbui')
+  fireEvent.pointerEnter(kbui)
+  fireEvent.pointerDown(kbui)
+  fireEvent.pointerUp(kbui)
+  fireEvent.pointerLeave(kbui)
+  expect(onPeek.mock.calls).toEqual([
+    ['kbui', 1],
+    ['kbui', 1.5],
+    ['kbui', 1],
+    [null, 0],
+  ])
+})
+
+test('a focused field keeps its peek when the pointer leaves another field', () => {
+  const onPeek = vi.fn()
+  render(
+    <MemoryRouter>
+      <Fields fields={work} disabled={false} onPeek={onPeek} />
+    </MemoryRouter>
+  )
+  const wave = screen.getByLabelText('Open Waveboard')
+  wave.focus()
+  const kbui = screen.getByLabelText('Open kbui')
+  fireEvent.pointerEnter(kbui)
+  fireEvent.pointerLeave(kbui)
+  expect(onPeek).toHaveBeenLastCalledWith('waveboard', 1)
+})
