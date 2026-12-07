@@ -15,8 +15,9 @@ export const TUNING = {
   fan: [42, 13],
   intro: [14, 7.5],
   open: [70, 13],
-  lean: [90, 17],
-  wink: [60, 12],
+  lean: [200, 27],
+  wink: [14, 7.5],
+  sway: [14, 7.5],
   about: [60, 15.5],
 } as const
 

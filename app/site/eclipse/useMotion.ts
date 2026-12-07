@@ -42,6 +42,7 @@ const ROLL_HOLD = 800
 const IDLE_STEP = 2800
 // A winking field leans this far toward the viewer, a softer hover.
 const WINK_SWAY = 0.7
+const WINK_HOLD = 1600
 
 export function useMotion(
   root: RefObject<HTMLElement | null>,
@@ -78,6 +79,8 @@ export function useMotion(
       leanY = spring(0, TUNING.lean)
     const open = group(fieldIds.length, TUNING.open),
       peek = group(fieldIds.length, TUNING.lean)
+    // Idle sway has its own slow springs so hover stays quick.
+    const sway = group(fieldIds.length, TUNING.sway)
     const wink = group(fieldIds.length, TUNING.wink),
       link = group(4, TUNING.lean)
     const wipe = group(fieldIds.length, TUNING.wipe, 1)
@@ -94,6 +97,7 @@ export function useMotion(
       ...open,
       ...peek,
       ...wink,
+      ...sway,
       ...link,
       ...wipe,
       ...grow,
@@ -239,8 +243,10 @@ export function useMotion(
         s.target = Number(i === t.open)
       })
       peek.forEach((s, i) => {
-        s.target =
-          i === t.peek ? amount : WINK_SWAY * Number(pulses.has(wink[i]))
+        s.target = i === t.peek ? amount : 0
+      })
+      sway.forEach((s, i) => {
+        s.target = WINK_SWAY * Number(pulses.has(wink[i]))
       })
       wink.forEach((s) => {
         s.target = Number(pulses.has(s))
@@ -269,7 +275,7 @@ export function useMotion(
           leanX: leanX.x,
           leanY: leanY.x,
           open: open.map(value),
-          peek: peek.map(value),
+          peek: peek.map((s, i) => Math.max(s.x, sway[i].x)),
           wink: wink.map(value),
           link: link.map(value),
           wipe: wipe.map(value),
@@ -323,7 +329,7 @@ export function useMotion(
     const winks = window.setInterval(() => {
       if (!idle() || Date.now() < quietUntil) return
       const index = next++ % wink.length
-      if (index !== current.current.peek) pulse(wink[index], 900)
+      if (index !== current.current.peek) pulse(wink[index], WINK_HOLD)
     }, IDLE_STEP)
     refresh.current = wake
     element.setAttribute('data-live', '')

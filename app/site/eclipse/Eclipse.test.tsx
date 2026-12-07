@@ -286,7 +286,7 @@ test('a deep-linked sixth field opens and the full side still fits the clockwise
   )
 })
 
-test('the first idle wink waits out the roll call, plays Waveboard for 900ms, and leaves its field closed', () => {
+test('the first idle wink waits out the roll call, plays Waveboard slowly, and leaves its field closed', () => {
   const r = renderAt('/')
   const crest = r.container.querySelector('[data-mark="waveboard"] path')!
   const rest = crest.getAttribute('d')
@@ -294,7 +294,9 @@ test('the first idle wink waits out the roll call, plays Waveboard for 900ms, an
   expect(crest.getAttribute('d')).toBe(rest)
   settle(650)
   expect(crest.getAttribute('d')).not.toBe(rest)
-  settle(2000)
+  settle(1500)
+  expect(crest.getAttribute('d')).not.toBe(rest)
+  settle(2500)
   expect(crest.getAttribute('d')).toBe(rest)
   expect(r.location()).toBe('/')
 })
@@ -365,7 +367,7 @@ test.each(['waveboard', 'kbui'])(
   }
 )
 
-// Counts idle beats: a link or field mark starting to move after 2.5 s still.
+// Counts idle beats: a link or field mark starting to move after 1 s still.
 function idleBeats(c: HTMLElement, from: number, to: number) {
   settle(from)
   const marks = [...c.querySelectorAll<HTMLElement>('[data-mark]')]
@@ -381,7 +383,7 @@ function idleBeats(c: HTMLElement, from: number, to: number) {
         .map((m) => m.dataset.mark!),
     ]
     for (const name of active) {
-      if (t - (lastActive.get(name) ?? -Infinity) > 2500) beats++
+      if (t - (lastActive.get(name) ?? -Infinity) > 1000) beats++
       lastActive.set(name, t)
     }
   }
