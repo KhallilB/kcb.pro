@@ -9,6 +9,23 @@
     system-ui,
     sans-serif;
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  touch-action: manipulation;
+}
+html,
+body {
+  overscroll-behavior: none;
+}
+[data-field],
+[data-link],
+[data-moon],
+button,
+[data-part='back'],
+.crest-game {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 * {
   box-sizing: border-box;
@@ -150,7 +167,12 @@ input {
 [data-part='line'] [aria-expanded='true'] span {
   transform: rotate(135deg);
 }
-[data-part='line'] a:hover span,
+@media (hover: hover) {
+  [data-part='line'] a:hover span {
+    color: var(--ink);
+    background: var(--bone);
+  }
+}
 [data-part='line'] a:focus-visible span {
   color: var(--ink);
   background: var(--bone);
@@ -375,8 +397,10 @@ input {
 [data-part='filmstrip'] > button {
   font-size: 28px;
 }
-[data-part='filmstrip'] button:hover {
-  background: #ffffff18;
+@media (hover: hover) {
+  [data-part='filmstrip'] button:hover {
+    background: #ffffff18;
+  }
 }
 [data-part='thumbnails'] {
   display: flex;

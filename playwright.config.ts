@@ -10,6 +10,19 @@ export default defineConfig({
     baseURL: 'http://127.0.0.1:4173',
     headless: true,
   },
+  projects: [
+    { name: 'desktop', grepInvert: /@touch/ },
+    {
+      name: 'mobile',
+      grep: /@touch/,
+      use: {
+        browserName: 'chromium',
+        viewport: { width: 390, height: 844 },
+        hasTouch: true,
+        isMobile: true,
+      },
+    },
+  ],
   webServer: {
     command: 'bun run build && bun run preview',
     url: 'http://127.0.0.1:4173',

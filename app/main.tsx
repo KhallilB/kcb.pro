@@ -6,6 +6,9 @@ import './styles/eclipse.css'
 import { AppRoutes } from './site/AppRoutes'
 import { SiteProvider } from './site/site-context'
 
+// Empty passive listener opts iOS Safari into instant :active feedback.
+document.addEventListener('touchstart', () => {}, { passive: true })
+
 const root = document.getElementById('root')
 
 if (root) {

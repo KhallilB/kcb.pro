@@ -91,6 +91,7 @@
   background: var(--accent);
   container-type: inline-size;
   outline: none;
+  touch-action: none;
 }
 .crest-water {
   position: absolute;
