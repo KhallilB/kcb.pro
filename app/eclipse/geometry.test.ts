@@ -155,3 +155,50 @@ test('seams follow a pointed field', () =>
   ))
 test('a lone field has no seam', () =>
   expect(seamPath(wide, layout(wide, 1), 1, 1, [0])).toBe(''))
+
+const numbers = (d: string) => (d.match(/-?\d+(\.\d+)?/g) ?? []).map(Number)
+const pullAt = (count: number, open: number[]) => {
+  const l = layout(wide, count)
+  const top = open.indexOf(Math.max(...open))
+  return {
+    l,
+    pull: {
+      open,
+      discX: l.cx + open[top] * l.slots[top].exitX,
+      discY: l.cy + open[top] * l.slots[top].exitY,
+      radius: l.r,
+    },
+  }
+}
+test('at rest each seam starts at the disc rim', () => {
+  const { l, pull } = pullAt(2, [0, 0])
+  expect(seamPath(wide, l, 2, 1, still, pull)).toBe(
+    'M640.0,728.0L640.0,2480.0M640.0,72.0L640.0,-1680.0'
+  )
+})
+test('the seams ride the edges of an opening field and stay on the disc rim', () => {
+  const { l, pull } = pullAt(2, [0.5, 0])
+  const seams = numbers(seamPath(wide, l, 2, 1, still, pull))
+  const sector = numbers(sectorPath(wide, l, 0, 2, 1, 0.5, still))
+  expect([seams.slice(2, 4), seams.slice(6, 8)]).toEqual([
+    sector.slice(2, 4),
+    sector.slice(-2),
+  ])
+  for (const [x, y] of [seams.slice(0, 2), seams.slice(4, 6)])
+    expect(Math.hypot(x - pull.discX, y - pull.discY)).toBeCloseTo(l.r, 0)
+})
+test('seams the opening edge passes are carried along with it', () => {
+  const { l, pull } = pullAt(4, [0.8, 0, 0, 0])
+  const seams = numbers(seamPath(wide, l, 4, 1, [0, 0, 0, 0], pull))
+  const ends = new Set(
+    [0, 1, 2, 3].map((j) => seams.slice(4 * j + 2, 4 * j + 4).join())
+  )
+  expect(ends.size).toBe(2)
+})
+test('a fully open field leaves no seam on screen', () => {
+  const { l, pull } = pullAt(2, [1, 0])
+  const seams = numbers(seamPath(wide, l, 2, 1, still, pull))
+  expect(seams.length).toBeGreaterThan(0)
+  for (let i = 0; i < seams.length; i += 2)
+    expect(seams[i]).toBeGreaterThan(wide.width)
+})

@@ -84,21 +84,63 @@ function seamAngle(
   return a0 + clamp(fan) * ((j * tau) / count + 0.09 * (previous - current))
 }
 
+export interface SeamPull {
+  open: number[]
+  discX: number
+  discY: number
+  radius: number
+}
+
+// With a pull, seams ride the opening field's edges and start where they leave the disc.
 export function seamPath(
   { width, height }: Viewport,
   { cx, cy, a0 }: Layout,
   count: number,
   fan: number,
-  peek: number[]
+  peek: number[],
+  pull?: SeamPull
 ): string {
   if (count < 2) return ''
-  const radius = width + height
+  const reach = width + height
+  const amount = pull
+    ? Math.max(0, ...pull.open.map((value) => clamp(value)))
+    : 0
+  const top = amount > 0 ? pull!.open.findIndex((v) => clamp(v) === amount) : -1
+  let mid = 0
+  let spread = 0
+  if (top >= 0) {
+    const start = seamAngle(a0, top, count, fan, peek)
+    const end = seamAngle(a0, top + 1, count, fan, peek)
+    const half = (end - start) / 2
+    mid = (start + end) / 2
+    spread = half + amount * (Math.PI - half)
+  }
   let path = ''
   for (let j = 0; j < count; j++) {
-    const angle = seamAngle(a0, j, count, fan, peek)
-    const x = cx + radius * Math.cos(angle)
-    const y = cy + radius * Math.sin(angle)
-    path += `M${cx},${cy}L${x.toFixed(1)},${y.toFixed(1)}`
+    let angle = seamAngle(a0, j, count, fan, peek)
+    if (top >= 0) {
+      // Signed distance from the open field's middle, in (-pi, pi].
+      let off = angle - mid
+      off -= tau * Math.ceil((off - Math.PI) / tau)
+      if (j === top) off = -Math.abs(off)
+      if (Math.abs(off) < spread) off = off < 0 ? -spread : spread
+      angle = mid + off
+    }
+    const ux = Math.cos(angle)
+    const uy = Math.sin(angle)
+    let from = 0
+    if (pull) {
+      const px = pull.discX - cx
+      const py = pull.discY - cy
+      const along = px * ux + py * uy
+      const inside = along * along - (px * px + py * py - pull.radius ** 2)
+      from = inside >= 0 ? along + Math.sqrt(inside) : Math.max(0, along)
+    }
+    if (from >= reach) continue
+    const begin = pull
+      ? `${(cx + from * ux).toFixed(1)},${(cy + from * uy).toFixed(1)}`
+      : `${cx},${cy}`
+    path += `M${begin}L${(cx + reach * ux).toFixed(1)},${(cy + reach * uy).toFixed(1)}`
   }
   return path
 }

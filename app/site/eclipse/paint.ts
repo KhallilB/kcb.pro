@@ -147,8 +147,17 @@ export function paint(
     )
   )
   const seams = part<SVGPathElement>(fields, 'seams')
-  attr(seams, 'd', seamPath(view, l, fieldIds.length, m.fan, f.peek))
-  attr(seams, 'opacity', f.markOpacity)
+  attr(
+    seams,
+    'd',
+    seamPath(view, l, fieldIds.length, m.fan, f.peek, {
+      open: f.open,
+      discX: f.discX,
+      discY: f.discY,
+      radius: l.r * f.plateScale,
+    })
+  )
+  attr(seams, 'opacity', f.seamOpacity)
   const marks = fields.querySelectorAll<SVGGElement>('[data-mark]')
   const stages = root.querySelectorAll<HTMLElement>('[data-stage]')
   fieldIds.forEach((id, i) => {

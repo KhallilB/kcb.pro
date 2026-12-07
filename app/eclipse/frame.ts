@@ -19,6 +19,7 @@ export interface Frame {
   rim: number
   faceOpacity: number
   markOpacity: number
+  seamOpacity: number
   bioHeight: number
   bioOpacity: number
   backX: number
@@ -60,6 +61,7 @@ export function frame(l: Layout, m: Motion, room: Room): Frame {
     rim: restRim + about * (room.rimOpen - restRim),
     faceOpacity: clamp(2 * m.fan - 1) * (1 - clamp(2.5 * mostOpen)),
     markOpacity: clamp(1.6 * m.fan - 0.6) * (1 - mostOpen),
+    seamOpacity: clamp(1.6 * m.fan - 0.6),
     bioHeight: about * room.height,
     bioOpacity: clamp((about - 0.35) / 0.65),
     backX: discX - (direction?.dx ?? 0) * 0.8 * l.r,
