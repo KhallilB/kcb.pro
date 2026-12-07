@@ -89,6 +89,7 @@ function Scene({ place }: { place: Place }) {
   })
   const [link, light] = useState<number | null>(null)
   const [moon, pointAtMoon] = useState<number | null>(null)
+  const [pressed, setPressed] = useState<'link' | 'moon' | null>(null)
   const [playing, setPlaying] = useState(false)
   const active = fields.find((field) => field.id === place.open)
   const peek = point.id === null ? -1 : ids.indexOf(point.id)
@@ -105,6 +106,7 @@ function Scene({ place }: { place: Place }) {
       about: place.bio,
       peek: peek < 0 ? null : peek,
       press: point.amount > 1,
+      pressing: pressed !== null || point.amount > 1,
       link,
     }),
     [
@@ -115,6 +117,7 @@ function Scene({ place }: { place: Place }) {
       place.bio,
       peek,
       point.amount,
+      pressed,
       link,
       moon,
       playing,
@@ -194,6 +197,10 @@ function Scene({ place }: { place: Place }) {
         bioOpen={place.bio}
         bioHref={place.bio ? home : '/about'}
         onLight={light}
+        onPress={(index) => {
+          setPressed(index === null ? null : 'link')
+          if (index !== null) light(index)
+        }}
       />
       <div inert={opened}>
         <Fields
@@ -207,6 +214,10 @@ function Scene({ place }: { place: Place }) {
         field={active ?? null}
         phase={place.phase}
         onPoint={pointAtMoon}
+        onPress={(index) => {
+          setPressed(index === null ? null : 'moon')
+          if (index !== null) pointAtMoon(index)
+        }}
         onToggleWatch={toggleWatch}
       />
       {fields.map((field) => (

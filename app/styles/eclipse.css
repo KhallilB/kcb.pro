@@ -739,3 +739,39 @@ html[data-js]
 .page-head {
   padding: clamp(2rem, 12vw, 10rem);
 }
+
+/* Press feedback uses the scale property, never transform: paint owns that. */
+[data-part='back'] svg,
+[data-part='switch'] a,
+[data-part='filmstrip'] button,
+.demo-wave button > *,
+.demo-board-foot button {
+  transition:
+    scale 150ms ease-out,
+    opacity 150ms ease-out;
+}
+[data-part='line'] span {
+  transition:
+    transform 0.36s ease,
+    scale 150ms ease-out,
+    opacity 150ms ease-out;
+}
+[data-part='back']:active svg,
+[data-part='line'] a:active span,
+[data-part='switch'] a:active,
+[data-part='filmstrip'] button:active,
+.demo-wave button:active > *,
+.demo-board-foot button:active {
+  scale: 0.96;
+  opacity: 0.85;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-part='back'] svg,
+  [data-part='line'] span,
+  [data-part='switch'] a,
+  [data-part='filmstrip'] button,
+  .demo-wave button > *,
+  .demo-board-foot button {
+    transition: none;
+  }
+}

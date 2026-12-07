@@ -448,3 +448,26 @@
 [data-part='root']:has(.crest-game) [data-part='orbit'] {
   visibility: hidden;
 }
+
+.wave-control svg {
+  transition:
+    scale 150ms ease-out,
+    opacity 150ms ease-out;
+}
+.wave-launch svg {
+  transition:
+    transform 180ms ease-out,
+    scale 150ms ease-out,
+    opacity 150ms ease-out;
+}
+.wave-control:active svg,
+.wave-launch:active svg {
+  scale: 0.96;
+  opacity: 0.85;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wave-control svg,
+  .wave-launch svg {
+    transition: none;
+  }
+}

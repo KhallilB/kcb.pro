@@ -14,6 +14,7 @@ export interface Targets {
   about: boolean
   peek: number | null
   press: boolean
+  pressing: boolean
   link: number | null
   phase: number | null
   moon: number | null
@@ -71,9 +72,9 @@ export function useMotion(
     const quietUntil = arrival.current + ROLL_START + 4 * ROLL_STEP
     const group = (
       length: number,
-      tune: readonly [number, number],
+      profile: readonly [number, number],
       initial = 0
-    ) => Array.from({ length }, () => spring(initial, tune))
+    ) => Array.from({ length }, () => spring(initial, profile))
     const fan = spring(
       current.current.about || current.current.open !== null ? 1 : 0,
       intro ? TUNING.intro : TUNING.fan
@@ -246,6 +247,13 @@ export function useMotion(
         for (const s of pulses.keys()) if (!moon.includes(s)) clearPulse(s)
       }
       aimPhases(t)
+      const set = (s: Spring, [k, c]: readonly [number, number]) => {
+        s.k = k
+        s.c = c
+      }
+      const aim = t.pressing ? TUNING.press : TUNING.point
+      for (const s of [leanX, leanY, ...peek, ...link]) set(s, aim)
+      for (const s of moon) set(s, t.pressing ? TUNING.press : TUNING.moon)
       const amount =
         t.open === null && t.peek !== null ? (t.press ? 1.5 : 1) : 0
       const slot = t.peek === null ? undefined : l.slots[t.peek]

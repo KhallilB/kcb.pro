@@ -154,6 +154,21 @@ test('pointing at a link lights only that link; leaving clears it', () => {
   settle(1000)
   expect(lit(r.container)).toEqual([])
 })
+test('pressing a contact link with touch names it; lifting clears', () => {
+  const r = renderAt('/')
+  settle(8000)
+  const email = screen.getByRole('link', { name: 'Email' })
+  fireEvent.pointerEnter(email, { pointerType: 'touch' })
+  settle(1000)
+  expect(lit(r.container)).toEqual([])
+  fireEvent.pointerDown(email, { pointerType: 'touch' })
+  settle(1000)
+  expect(lit(r.container)).toEqual(['Email'])
+  fireEvent.pointerUp(email, { pointerType: 'touch' })
+  fireEvent.pointerLeave(email, { pointerType: 'touch' })
+  settle(1000)
+  expect(lit(r.container)).toEqual([])
+})
 test('on arrival the links say their names once, one at a time, then rest', () => {
   const r = renderAt('/')
   const seen: string[] = []

@@ -63,6 +63,23 @@ test('keyboard focus and pointing light the named moon', () => {
   expect(onPoint).toHaveBeenLastCalledWith(null)
 })
 
+test('a touch press lights the moon and release clears it', () => {
+  const onPress = vi.fn()
+  render(
+    <Orbit
+      field={waveboard}
+      phase="read"
+      onPoint={vi.fn()}
+      onPress={onPress}
+    />,
+    { wrapper: MemoryRouter }
+  )
+  const watch = screen.getByRole('link', { name: 'Watch' })
+  fireEvent.pointerDown(watch, { pointerType: 'touch' })
+  fireEvent.pointerUp(watch, { pointerType: 'touch' })
+  expect(onPress.mock.calls).toEqual([[0], [null]])
+})
+
 test('only an unmodified activation of the current Watch link toggles playback', () => {
   const toggle = vi.fn()
   const { rerender } = render(

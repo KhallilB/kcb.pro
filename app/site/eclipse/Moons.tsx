@@ -8,8 +8,9 @@ interface Props {
   links: ContactLink[]
   inert: boolean
   onLight(index: number | null): void
+  onPress?(index: number | null): void
 }
-export function Moons({ links, inert, onLight }: Props) {
+export function Moons({ links, inert, onLight, onPress }: Props) {
   const arcId = useId()
   const rim = 0.86,
     diameter = 0.15
@@ -46,7 +47,13 @@ export function Moons({ links, inert, onLight }: Props) {
               href={href}
               aria-label={label}
               tabIndex={inert ? -1 : 0}
-              onPointerEnter={() => onLight(i)}
+              onPointerEnter={(event) => {
+                if (event.pointerType !== 'touch') onLight(i)
+              }}
+              onPointerDown={() => onPress?.(i)}
+              onPointerUp={() => onPress?.(null)}
+              onPointerCancel={() => onPress?.(null)}
+              onPointerLeave={() => onPress?.(null)}
               onFocus={() => onLight(i)}
               onBlur={() => onLight(null)}
             >
