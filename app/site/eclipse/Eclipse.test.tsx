@@ -502,3 +502,41 @@ test('a Try-only project keeps its demo and direct URL without view navigation',
   fireEvent.keyDown(window, { key: 'Escape' })
   expect(r.location()).toBe('/')
 })
+
+// Each phase name the orbit shows, with when it first appeared.
+function phaseNames(c: HTMLElement, ms: number) {
+  const label = c.querySelector('[data-part="phase-name"]')!
+  const seen: [number, string][] = []
+  for (let t = 0; t < ms; t += 50) {
+    settle(50)
+    const name = label.textContent ?? ''
+    if (seen.at(-1)?.[1] !== name) seen.push([t, name])
+  }
+  return seen
+}
+test('the first opening names its other tabs one at a time, well apart', () => {
+  const r = renderAt('/')
+  settle(8000)
+  fireEvent.click(screen.getByLabelText('Open kbui'))
+  const called = phaseNames(r.container, 5000).filter(([, n]) => n !== 'Try')
+  expect(called.map(([, n]) => n)).toEqual(['Look', 'Read'])
+  expect(called[1][0] - called[0][0]).toBeGreaterThan(1200)
+})
+test('reopening a field leaves its tabs still', () => {
+  const r = renderAt('/')
+  settle(8000)
+  fireEvent.click(screen.getByLabelText('Open kbui'))
+  settle(6000)
+  fireEvent.keyDown(window, { key: 'Escape' })
+  settle(4000)
+  fireEvent.click(screen.getByLabelText('Open kbui'))
+  expect(phaseNames(r.container, 5000).map(([, n]) => n)).toEqual(['Try'])
+})
+test('Waveboard names its tabs even while the walkthrough plays', () => {
+  const r = renderAt('/')
+  settle(8000)
+  fireEvent.click(screen.getByLabelText('Open Waveboard'))
+  fireEvent.play(r.container.querySelector('video')!)
+  const names = phaseNames(r.container, 5000).map(([, n]) => n)
+  expect(names).toEqual(expect.arrayContaining(['Look', 'Read']))
+})
