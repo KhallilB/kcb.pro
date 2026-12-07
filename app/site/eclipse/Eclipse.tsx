@@ -93,12 +93,15 @@ function Scene({ place }: { place: Place }) {
     () => ({
       deal: shown,
       open: active ? ids.indexOf(active.id) : null,
+      phase: active && place.phase ? active.phases.indexOf(place.phase) : null,
+      moon: null,
+      playing: false,
       about: place.bio,
       peek: peek < 0 ? null : peek,
       press: point.amount > 1,
       link,
     }),
-    [shown, active, ids, place.bio, peek, point.amount, link]
+    [shown, active, ids, place.phase, place.bio, peek, point.amount, link]
   )
   useMotion(root, ids, targets)
 

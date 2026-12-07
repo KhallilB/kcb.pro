@@ -8,6 +8,7 @@ import { contactLinks, fieldsFor } from '@app/eclipse/fields'
 import { content, profile } from '@app/portfolio/content'
 import { Fields } from './Fields'
 import { Disc } from './Disc'
+import { Orbit } from './Orbit'
 import { Stage } from './Stage'
 import { BackButton } from './BackButton'
 
@@ -34,6 +35,7 @@ function homeDom() {
           sideHref: () => '/',
           onLight: () => {},
         }),
+        h(Orbit, { field: fields[0], phase: 'try', onPoint: () => {} }),
         ...fields.map((field) =>
           h(Stage, { field, key: field.id, open: false })
         ),
@@ -209,6 +211,7 @@ test('measure reads untransformed content and full labels even before the arc is
       full: 565,
       faceW: 538,
       labels: [50, 60, 80, 60],
+      below: [0, 0],
     })
     expect(root.querySelectorAll('[data-link] text')).toHaveLength(4)
   } finally {
@@ -220,4 +223,70 @@ test('measure reads untransformed content and full labels even before the arc is
       )
     else Reflect.deleteProperty(SVGElement.prototype, 'getComputedTextLength')
   }
+})
+
+const onTry = { field: 0, current: 0, previous: 0, name: 0 }
+const opened = { ...rest, open: [1, 0], moon: [1, 0, 0, 0] }
+
+test('an open orbit lights and names Try, with no reveal at rest', () => {
+  const root = homeDom()
+  paint(root, view, l, ids, opened, sizes, onTry)
+  expect(
+    [...root.querySelectorAll('[data-moon] [data-part="fill"]')].map((fill) =>
+      fill.getAttribute('opacity')
+    )
+  ).toEqual(['1', '0', '0'])
+  expect(q(root, '[data-part="phase-name"]').textContent).toBe('Try')
+  expect(q(root, '[data-part="orbit"]').style.opacity).toBe('1')
+  expect(q(root, '[data-moon="try"]').getAttribute('transform')).toMatch(
+    /^translate\(/
+  )
+  expect(q(root, '[data-layer="try"]').style.clipPath).toBe('')
+})
+
+test('the moon reveals Watch above Try until the wipe finishes', () => {
+  const root = homeDom()
+  const onWatch = { ...onTry, current: 1, name: 1 }
+  const win = q(root, '[data-part="window"]')
+  const box = vi
+    .spyOn(win, 'getBoundingClientRect')
+    .mockReturnValue(new DOMRect(10, 10, 400, 250))
+  paint(root, view, l, ids, { ...opened, wipe: [0.5, 1] }, sizes, onWatch)
+  const watch = q(root, '[data-layer="watch"]')
+  const demo = q(root, '[data-layer="try"]')
+  expect(watch.style.clipPath).toMatch(
+    /^circle\([\d.]+px at [-\d.]+px [-\d.]+px\)$/
+  )
+  expect(Number(watch.style.zIndex)).toBeGreaterThan(Number(demo.style.zIndex))
+  expect(demo.style.visibility).toBe('visible')
+  expect(q(root, '[data-part="phase-name"]').textContent).toBe('Watch')
+  paint(root, view, l, ids, { ...opened, wipe: [0.75, 1] }, sizes, onWatch)
+  expect(box).toHaveBeenCalledTimes(1)
+  paint(root, view, l, ids, opened, sizes, onWatch)
+  expect(demo.style.visibility).toBe('hidden')
+  expect(watch.style.clipPath).toBe('')
+})
+
+test('nothing open leaves the orbit dark', () => {
+  const root = homeDom()
+  paint(root, view, l, ids, rest, sizes)
+  expect(q(root, '[data-part="orbit"]').style.opacity).toBe('0')
+})
+
+test('on a phone Read grows into the room above the moons', () => {
+  const root = homeDom()
+  const phone = { width: 375, height: 812 }
+  const layoutPhone = layout(phone, 2)
+  paint(
+    root,
+    phone,
+    layoutPhone,
+    ids,
+    { ...opened, grow: [1, 0] },
+    { ...sizes, below: [100, 100] },
+    { ...onTry, current: 2 }
+  )
+  expect(
+    parseFloat(q(root, '[data-part="window"]').style.height)
+  ).toBeGreaterThan(layoutPhone.stageW * 0.625)
 })
