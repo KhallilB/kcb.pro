@@ -43,7 +43,8 @@ const IDLE_STEP = 7000
 // A winking field leans this far toward the viewer, a softer hover.
 const WINK_SWAY = 0.7
 const WINK_HOLD = 1600
-// A field's first opening names its other tabs in the same rhythm.
+// A field's first opening names its other tabs in the roll call's rhythm,
+// each held until the next takes over.
 const TABS_START = 900
 
 export function useMotion(
@@ -200,7 +201,10 @@ export function useMotion(
             .forEach((i, beat) =>
               phaseCall.push(
                 window.setTimeout(
-                  () => pulse(moon[i], ROLL_HOLD),
+                  () => {
+                    moon.forEach(clearPulse)
+                    pulse(moon[i], ROLL_STEP)
+                  },
                   TABS_START + beat * ROLL_STEP
                 )
               )

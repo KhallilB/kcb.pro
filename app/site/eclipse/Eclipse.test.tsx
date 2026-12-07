@@ -514,13 +514,13 @@ function phaseNames(c: HTMLElement, ms: number) {
   }
   return seen
 }
-test('the first opening names its other tabs one at a time, well apart', () => {
+test('the first opening hands its tab names on one to the next, well apart', () => {
   const r = renderAt('/')
   settle(8000)
   fireEvent.click(screen.getByLabelText('Open kbui'))
-  const called = phaseNames(r.container, 5000).filter(([, n]) => n !== 'Try')
-  expect(called.map(([, n]) => n)).toEqual(['Look', 'Read'])
-  expect(called[1][0] - called[0][0]).toBeGreaterThan(1200)
+  const seen = phaseNames(r.container, 6000)
+  expect(seen.map(([, n]) => n)).toEqual(['Try', 'Look', 'Read', 'Try'])
+  expect(seen[2][0] - seen[1][0]).toBeGreaterThan(1200)
 })
 test('reopening a field leaves its tabs still', () => {
   const r = renderAt('/')
