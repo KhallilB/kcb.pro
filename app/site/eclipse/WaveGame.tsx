@@ -90,9 +90,8 @@ export function WaveGame({ launcher, onExit }: Props) {
 
   useLayoutEffect(() => {
     if (
-      !entering &&
-      (document.activeElement === launcher.current ||
-        document.activeElement === document.body)
+      document.activeElement === launcher.current ||
+      document.activeElement === document.body
     )
       field.current?.focus({ preventScroll: true })
   }, [entering, started, finished, launcher])

@@ -182,3 +182,37 @@ test('an existing opt-in still saves scores and counts game activity', async ({
     )
     .toBe('1')
 })
+
+test('the wave mark ripples once and leaves the project open', async ({
+  page,
+}) => {
+  await page.goto('/work/waveboard/look')
+  const icon = page.getByRole('button', { name: 'Ride the waves' })
+  const strokes = icon.locator('path')
+  await expect(strokes).toHaveCount(3)
+  const timings = await strokes.evaluateAll((paths) =>
+    paths.map((path) => path.getAnimations()[0]?.effect?.getTiming())
+  )
+  expect(timings.every((timing) => timing?.iterations === 1)).toBe(true)
+  expect(timings[1]!.delay).toBeGreaterThan(timings[0]!.delay!)
+  expect(timings[2]!.delay).toBeGreaterThan(timings[1]!.delay!)
+  await strokes.evaluateAll((paths) =>
+    Promise.all(
+      paths.flatMap((path) =>
+        path.getAnimations().map((a) => a.finished.then(() => null))
+      )
+    )
+  )
+  await expect(page.getByLabel('Round score')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Next shot' }).click()
+  await icon.press('Enter')
+  await page.keyboard.press('Escape')
+  await expect(icon).toBeFocused()
+  await expect(
+    page.getByRole('button', { name: /Show screenshot 2/ })
+  ).toHaveAttribute('aria-current', 'true')
+  await expect(strokes.first()).toHaveCSS('transform', 'none')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.reload()
+  await expect(strokes.first()).toHaveCSS('animation-name', 'none')
+})

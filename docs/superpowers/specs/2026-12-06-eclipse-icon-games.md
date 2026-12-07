@@ -6,7 +6,7 @@ Eclipse II interaction spec · December 6, 2026. Waveboard has a playable exampl
 
 The first tap on a homepage field opens its project. On the project page, the mark beside the title offers a tiny second interaction. Keep the title, summary, demo and links easy to use. Give the mark a 44-pixel hit area and a descriptive button name for assistive technology.
 
-The invitation should survive someone missing the animation. The small Waveboard mark uses the same three wave strokes, stroke weight and color as the large mark. A small notch sits in the kbui track. A person can read the whole page without starting a game. Ordinary focus gives the mark a focus ring. Returning to a browser tab adds no animation.
+The invitation should survive someone missing the animation. The small Waveboard mark uses the same three wave strokes, stroke weight and color as the large mark. Once the project settles, its three strokes lift in sequence and return to rest. Hover gives the mark a faint background. Hover and keyboard focus lift it slightly. Reduced motion keeps the background and focus ring without moving the mark. A small notch sits in the kbui track. A person can read the whole page without starting a game. Ordinary focus gives the mark a focus ring. Returning to a browser tab adds no animation.
 
 During a round, the same geometry fills the existing demo window. Use Eclipse’s Inter type, paper, ink and project color. Keep the reveal short and keep the project title in place. Reduced motion shows the change immediately. Waveboard shows the counter when play starts. kbui shows it on release.
 
