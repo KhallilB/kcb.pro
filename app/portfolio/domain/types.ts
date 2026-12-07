@@ -10,6 +10,7 @@ export interface FieldSpec {
   colour: FieldColour
   mark: MarkId
   demo: DemoId
+  playground?: string
 }
 
 // ISO calendar day, YYYY-MM-DD.

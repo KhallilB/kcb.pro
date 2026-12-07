@@ -1,5 +1,8 @@
 import type { Project } from '../domain/types'
 
+const waveboardCommunity = 'https://github.com/KhallilB/waveboard-community'
+const kbuiPlayground = 'https://kbui.kcb.pro/playground/#playground'
+
 export const projects: Project[] = [
   {
     slug: 'gallery',
@@ -100,7 +103,11 @@ export const projects: Project[] = [
     stack: ['TypeScript', 'Node.js', 'React', 'Git', 'MCP'],
     domain: 'Developer tools, dependency graphs, and local workflows.',
     signature: 'See which tasks can run in parallel and which one is holding up the rest.',
-    links: [],
+    links: [
+      { label: 'Quickstart', href: waveboardCommunity + '#30-second-quick-start' },
+      { label: 'Architecture', href: waveboardCommunity + '/blob/main/docs/architecture.md' },
+      { label: 'Source', href: waveboardCommunity },
+    ],
     brief: [
       {
         heading: 'The problem',
@@ -117,14 +124,19 @@ export const projects: Project[] = [
       {
         heading: 'Where I use it',
         body: [
-          'I use it to plan Waveboard itself and LiveLeague, a basketball simulation project. I’m working on packaging it so other developers can try it.',
+          'I use it to plan Waveboard itself and LiveLeague, a basketball simulation project. You can run the Community edition locally with the Lantern Catalog sample project.',
         ],
       },
     ],
   },
   {
     slug: 'kbui',
-    field: { colour: 'verm', mark: 'switch', demo: 'kbui' },
+    field: {
+      colour: 'verm',
+      mark: 'switch',
+      demo: 'kbui',
+      playground: kbuiPlayground,
+    },
     kind: 'endeavor',
     title: 'kbui',
     summary: 'Shared buttons, forms, and dialogs for my projects.',
@@ -142,7 +154,7 @@ export const projects: Project[] = [
     signature:
       'If a bulk action fails, the shared table keeps your selection so you can try again.',
     links: [
-      { label: 'Components', href: 'https://kbui.kcb.pro' },
+      { label: 'Playground', href: kbuiPlayground },
       { label: 'Package', href: 'https://www.npmjs.com/package/@kb.ui/react' },
       { label: 'Source', href: 'https://github.com/KhallilB/kbui' },
     ],

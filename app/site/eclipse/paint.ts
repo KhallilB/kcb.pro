@@ -232,13 +232,27 @@ function paintWindow(
   const slot = l.slots[i]
   const current = i === selected.field ? selected.current : 0
   const layer = layers[current]
-  const aspect = i === selected.field && Number(layer?.dataset.aspect)
+  const shot =
+    i === selected.field && layer?.dataset.layer === 'look'
+      ? layer.querySelector<HTMLElement>('figure[data-current="true"]')
+      : null
+  const aspect = Number((shot ?? layer)?.dataset.aspect)
   const below = sizes.below?.[i] ?? 0
-  // Keep room for the caption and thumbnail controls beneath the image.
-  const controls = layer?.dataset.layer === 'look' ? 112 : 0
-  const theater = aspect
-    ? theaterLayout(l, view, slot, below, aspect, controls)
-    : null
+  const controls = shot
+    ? layer.clientHeight - (shot.querySelector('img')?.clientHeight ?? 0)
+    : 0
+  const playground = layer?.hasAttribute('data-playground')
+  const theater =
+    i === selected.field && (playground || aspect)
+      ? theaterLayout(
+          l,
+          view,
+          slot,
+          below,
+          playground ? null : aspect,
+          controls
+        )
+      : null
   style(stage, 'left', `${theater?.x ?? slot.stageX}px`)
   style(stage, 'top', `${theater?.y ?? slot.stageY}px`)
   style(stage, 'width', `${theater?.width ?? l.stageW}px`)

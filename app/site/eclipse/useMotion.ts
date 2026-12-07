@@ -312,6 +312,11 @@ export function useMotion(
         '[data-part="line"], [data-part="switch"], h1, [data-part="bio"] > div, [data-stage] > h2, [data-stage] > p, [data-stage] > nav'
       )
       .forEach((el) => observer?.observe(el))
+    const galleryObserver =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(wake)
+    element
+      .querySelectorAll('figcaption, [data-part="filmstrip"]')
+      .forEach((el) => galleryObserver?.observe(el))
     document.fonts?.ready.then(() => {
       if (mounted) remeasure()
     })
@@ -328,6 +333,7 @@ export function useMotion(
       rollCall.forEach((timer) => window.clearTimeout(timer))
       window.clearInterval(winks)
       observer?.disconnect()
+      galleryObserver?.disconnect()
       window.removeEventListener('resize', remeasure)
       document.removeEventListener('visibilitychange', wake)
       document.fonts?.removeEventListener('loadingdone', remeasure)

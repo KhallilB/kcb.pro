@@ -24,12 +24,29 @@ test('a stage shows the demo window, name, one line and project links', () => {
     within(stage)
       .getAllByRole('link')
       .map((a) => a.textContent)
-  ).toEqual(['Components', 'Package', 'Source'])
+  ).toEqual(['Playground', 'Package', 'Source'])
   expect(stage.querySelector('[data-part="window"]')).toBeInTheDocument()
   expect(stage.querySelector('h2 [data-icon] circle')).toHaveAttribute(
     'cx',
     '390'
   )
+})
+
+test('kbui loads its live playground on Try and preserves it across phase changes', () => {
+  const url = 'https://kbui.kcb.pro/playground/#playground'
+  const { rerender } = render(<Stage field={kbui} open phase="look" />)
+  expect(screen.queryByTitle('kbui playground')).toBeNull()
+  rerender(<Stage field={kbui} open phase="try" />)
+  const frame = screen.getByTitle('kbui playground')
+  expect(frame).toHaveAttribute('src', url)
+  expect(screen.getByRole('link', { name: 'Playground' })).toHaveAttribute(
+    'href',
+    url
+  )
+  rerender(<Stage field={kbui} open phase="read" />)
+  expect(frame.closest('[inert]')).not.toBeNull()
+  rerender(<Stage field={kbui} open phase="try" />)
+  expect(screen.getByTitle('kbui playground')).toBe(frame)
 })
 
 test('a closed stage is inert and hidden from assistive technology', () => {

@@ -407,6 +407,29 @@ test('all three thumbnails fit at 320px without scrolling the strip', async ({
   expect(await strip.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
 })
 
+test('the gallery fits the selected screenshot when its proportions change', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/work/kbui/look')
+  await page.getByRole('button', { name: /Show screenshot 3/ }).click()
+  const image = page.locator(
+    '[data-stage="kbui"] figure[data-current="true"] img'
+  )
+  await image.evaluate((img: HTMLImageElement) => img.decode())
+  await expect
+    .poll(() =>
+      image.evaluate((img: HTMLImageElement) => {
+        const box = img.getBoundingClientRect()
+        return Math.abs(
+          box.height - (box.width * img.naturalHeight) / img.naturalWidth
+        )
+      })
+    )
+    .toBeLessThan(4)
+})
+
 test('kbui shots step and wrap', async ({ page }) => {
   await page.goto('/work/kbui/look')
   const image = page

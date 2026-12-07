@@ -55,10 +55,19 @@ describe('published content', () => {
   })
 
   // The thing you can use comes first, then the source behind it.
+  it('links Waveboard to its public quickstart, architecture and source', () => {
+    const repo = 'https://github.com/KhallilB/waveboard-community'
+    expect(content.projects.find((p) => p.slug === 'waveboard')?.links).toEqual([
+      { label: 'Quickstart', href: repo + '#30-second-quick-start' },
+      { label: 'Architecture', href: repo + '/blob/main/docs/architecture.md' },
+      { label: 'Source', href: repo },
+    ])
+  })
+
   it('links kbui to the components you can try, the package and the source', () => {
     const kbui = content.projects.find((p) => p.slug === 'kbui')!
     expect(kbui.links).toEqual([
-      { label: 'Components', href: 'https://kbui.kcb.pro' },
+      { label: 'Playground', href: 'https://kbui.kcb.pro/playground/#playground' },
       { label: 'Package', href: 'https://www.npmjs.com/package/@kb.ui/react' },
       { label: 'Source', href: 'https://github.com/KhallilB/kbui' },
     ])
@@ -134,7 +143,10 @@ test('launch content: waveboard and kbui carry fields', () => {
     mark: 'wave',
     demo: 'none',
   })
-  expect(f('kbui')).toEqual({ colour: 'verm', mark: 'switch', demo: 'kbui' })
+  expect(f('kbui')).toEqual({
+    colour: 'verm', mark: 'switch', demo: 'kbui',
+    playground: 'https://kbui.kcb.pro/playground/#playground',
+  })
   expect(profile.bio).toHaveLength(5)
   expect(profile.bio[0]).toMatch(/^I grew up in Jamaica/)
   expect(profile.bio.join(' ')).not.toMatch(/a book/)

@@ -10,7 +10,11 @@ export function Look({ shots }: { shots: Media[] }) {
   return (
     <div data-phase="look">
       {shots.map((shot, i) => (
-        <figure key={shot.src} data-current={i === current}>
+        <figure
+          key={shot.src}
+          data-current={i === current}
+          data-aspect={shot.width / shot.height}
+        >
           <img
             src={shot.src}
             alt={shot.alt}
