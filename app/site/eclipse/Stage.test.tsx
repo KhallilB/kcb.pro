@@ -81,12 +81,11 @@ test('Waveboard keeps one window with only its requested phase interactive', () 
     ...windows[0].querySelectorAll<HTMLElement>(':scope > [data-layer]'),
   ]
   expect(layers.map((layer) => layer.dataset.layer)).toEqual([
-    'try',
     'watch',
     'read',
   ])
   expect(layers.filter((layer) => !layer.hasAttribute('inert'))).toEqual([
-    layers[2],
+    layers[1],
   ])
   expect(windows[0].nextElementSibling).toHaveTextContent(wave.name)
   expect(windows[0].nextElementSibling?.nextElementSibling).toHaveTextContent(
@@ -119,7 +118,7 @@ test('kbui layers follow the available phases and close together', () => {
 test('a one-phase project has just its original demo in the window', () => {
   const { container } = render(
     <Stage
-      field={{ ...wave, phases: ['try'] }}
+      field={{ ...wave, demo: 'waveboard', phases: ['try'] }}
       open
       phase="try"
       onPlaying={() => {}}

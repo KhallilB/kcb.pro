@@ -307,26 +307,8 @@ input {
   height: 100%;
   object-fit: contain;
 }
-[data-part='play'] {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  display: grid;
-  place-items: center;
-  width: clamp(56px, 12%, 84px);
-  aspect-ratio: 1;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: var(--bone);
-  color: var(--ink);
-  cursor: pointer;
-}
-[data-part='play'] svg {
-  width: 40%;
-  height: 40%;
-  margin-left: 7%;
+[data-layer='watch']:not(:only-child) {
+  border-radius: clamp(8px, 1.25cqw, 16px);
 }
 [data-phase='look'] figure {
   position: absolute;
@@ -567,7 +549,7 @@ html:not([data-js])
   [data-stage]:not([inert]) {
   position: relative;
   transform: none;
-  width: min(100%, 42rem);
+  width: min(100%, var(--stage-max, 42rem));
   visibility: visible;
   opacity: 1;
 }
@@ -609,6 +591,20 @@ html:not([data-js])
   ) {
   aspect-ratio: auto;
   clip-path: none;
+}
+html:not([data-js])
+  [data-stage]:not([inert]):has([data-layer='watch']:not([inert])) {
+  --stage-max: 76rem;
+}
+html:not([data-js])
+  [data-part='window']:has([data-layer='watch']:not([inert])) {
+  aspect-ratio: auto;
+}
+html:not([data-js]) [data-layer='watch']:not([inert]) {
+  position: static;
+}
+html:not([data-js]) [data-phase='watch'] video {
+  height: auto;
 }
 html:not([data-js]) [data-layer][inert],
 html:not([data-js]) [data-phase='look'] :is([data-step], [data-part='dots']) {

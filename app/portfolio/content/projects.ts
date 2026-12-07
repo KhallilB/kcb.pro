@@ -52,7 +52,7 @@ export const projects: Project[] = [
   },
   {
     slug: 'waveboard',
-    field: { colour: 'ultra', mark: 'wave', demo: 'waveboard' },
+    field: { colour: 'ultra', mark: 'wave', demo: 'none' },
     kind: 'endeavor',
     title: 'Waveboard',
     media: [{

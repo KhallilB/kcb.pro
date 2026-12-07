@@ -288,83 +288,72 @@ test('the moons replace the phase and Back leaves the project', async ({
   const views = page.getByRole('navigation', { name: 'Waveboard views' })
   await expect(page.getByRole('link', { name: 'Back to home' })).toBeFocused()
   await page.keyboard.press('Tab')
-  await expect(views.getByRole('link', { name: 'Try' })).toBeFocused()
+  await expect(views.getByRole('link', { name: 'Watch' })).toBeFocused()
   await page.keyboard.press('Tab')
-  const watch = views.getByRole('link', { name: 'Watch' })
-  await expect(watch).toBeFocused()
+  const read = views.getByRole('link', { name: 'Read' })
+  await expect(read).toBeFocused()
   await page.keyboard.press('Enter')
-  await expect(page).toHaveURL(/\/work\/waveboard\/watch$/)
-  await expect(watch).toBeFocused()
-  await expect(
-    page.getByRole('button', { name: 'Play the Waveboard walkthrough' })
-  ).toBeVisible()
-  await views.getByRole('link', { name: 'Read' }).click()
+  await expect(page).toHaveURL(/\/work\/waveboard\/read$/)
+  await expect(read).toBeFocused()
   await expect(page.getByRole('heading', { name: 'The problem' })).toBeVisible()
   await page.goBack()
   await expect(page).toHaveURL(/\/$/)
 })
 
-test('Watch fetches video only after play and pauses on every exit', async ({
+test('Waveboard opens a muted theater and pauses playback on exit', async ({
   page,
 }) => {
-  const requests: string[] = []
+  await page.setViewportSize({ width: 1280, height: 800 })
+  const media: string[] = []
   page.on('request', (request) => {
-    if (/waveboard-walkthrough\.(webm|mp4)/.test(request.url()))
-      requests.push(request.url())
+    if (request.url().includes('waveboard-walkthrough.'))
+      media.push(request.url())
   })
   await page.goto('/')
+  await expect(page.locator('[data-live]')).toBeAttached()
+  expect(media).toEqual([])
   await page.getByLabel('Open Waveboard').focus()
   await page.keyboard.press('Enter')
-  const watch = page.getByRole('link', { name: 'Watch', exact: true })
-  await watch.click()
   const video = page.locator('[data-stage="waveboard"] video')
-  await expect(
-    page.getByRole('button', { name: 'Play the Waveboard walkthrough' })
-  ).toBeVisible()
-  await expect(video).toHaveJSProperty('readyState', 0)
-  expect(requests).toEqual([])
-  await page
-    .getByRole('button', { name: 'Play the Waveboard walkthrough' })
-    .click()
-  await expect.poll(() => requests.length).toBeGreaterThan(0)
+  const watch = page.getByRole('link', { name: 'Watch', exact: true })
+  await expect(video).toHaveJSProperty('paused', false)
+  await expect
+    .poll(() => video.evaluate((v) => (v as HTMLVideoElement).currentTime))
+    .toBeGreaterThan(0)
+  await expect(video).toHaveJSProperty('muted', true)
+  expect(media.length).toBeGreaterThan(0)
+  const box = (await video.boundingBox())!
+  expect(box.width).toBeGreaterThan(1000)
+  expect(box.width / box.height).toBeCloseTo(16 / 9, 1)
+  await watch.click()
+  await expect(video).toHaveJSProperty('paused', true)
+  await watch.click()
   await expect(video).toHaveJSProperty('paused', false)
   await page.getByRole('link', { name: 'Read', exact: true }).click()
   await expect(video).toHaveJSProperty('paused', true)
-  await watch.click()
   await watch.click()
   await expect(video).toHaveJSProperty('paused', false)
   await page.goBack()
   await expect(page).toHaveURL(/\/$/)
   await expect(video).toHaveJSProperty('paused', true)
-  await page.getByLabel('Open Waveboard').focus()
-  await page.keyboard.press('Enter')
-  await watch.click()
-  await watch.click()
+})
+
+test('the phone theater uses the available width and respects reduced motion', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/work/waveboard/watch')
+  await expect(page).toHaveURL(/\/work\/waveboard$/)
+  const video = page.locator('video')
+  await expect(video).toBeVisible()
+  await expect(video).toHaveJSProperty('paused', true)
+  await expect(video).toHaveJSProperty('readyState', 0)
+  expect((await video.boundingBox())!.width).toBeGreaterThan(350)
+  await page.getByRole('link', { name: 'Watch', exact: true }).click()
   await expect(video).toHaveJSProperty('paused', false)
   await page.keyboard.press('Escape')
   await expect(video).toHaveJSProperty('paused', true)
-})
-
-test('direct Watch loads no video until the current moon starts playback', async ({
-  page,
-}) => {
-  const requests: string[] = []
-  page.on('request', (request) => {
-    if (request.url().includes('/waveboard-walkthrough.'))
-      requests.push(request.url())
-  })
-  await page.goto('/work/waveboard/watch')
-  const video = page.locator('[data-stage="waveboard"] video')
-  const watch = page.getByRole('link', { name: 'Watch', exact: true })
-  await expect(watch).toHaveAttribute('aria-current', 'page')
-  await expect(video).toHaveJSProperty('readyState', 0)
-  expect(requests).toEqual([])
-  await watch.click()
-  await expect.poll(() => requests.length).toBeGreaterThan(0)
-  await expect(video).toHaveJSProperty('paused', false)
-  await watch.click()
-  await expect(video).toHaveJSProperty('paused', true)
-  await expect(page).toHaveURL(/\/work\/waveboard\/watch$/)
 })
 
 test('a phase a project lacks and the default phase suffix are 404', async ({
@@ -426,7 +415,7 @@ test.describe('phase pages without JavaScript', () => {
     await page.goto('/work/waveboard/watch')
     await expect(page.locator('video[controls]')).toBeVisible()
     await expect(
-      page.getByRole('link', { name: 'Try', exact: true })
+      page.getByRole('link', { name: 'Watch', exact: true })
     ).toHaveAttribute('href', '/work/waveboard')
     await expect(
       page.getByRole('link', { name: 'Read', exact: true })

@@ -1,5 +1,6 @@
 import {
   layout,
+  theaterLayout,
   sectorPath,
   seamPath,
   markBox,
@@ -294,5 +295,25 @@ test.each([phone, { width: 320, height: 568 }])(
         view.height - 12 + 1e-10
       )
     }
+  }
+)
+
+test.each([
+  [1280, 800, 1000],
+  [1024, 768, 790],
+  [375, 812, 350],
+  [320, 568, 300],
+])(
+  'theater fits a widescreen video and its controls at %i × %i',
+  (width, height, minimum) => {
+    const view = { width, height }
+    const l = layout(view, 2)
+    const box = theaterLayout(l, view, l.slots[0], 90, 16 / 9)
+    expect(box.width).toBeGreaterThan(minimum)
+    expect(box.width / box.height).toBeCloseTo(16 / 9)
+    expect(box.x - box.width / 2).toBeGreaterThanOrEqual(8)
+    expect(box.x + box.width / 2).toBeLessThanOrEqual(width - 8)
+    expect(box.y - (box.height + 90) / 2).toBeGreaterThanOrEqual(8)
+    expect(box.y + (box.height + 90) / 2).toBeLessThanOrEqual(height - 8)
   }
 )

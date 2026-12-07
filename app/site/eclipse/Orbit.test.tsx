@@ -15,17 +15,14 @@ test('Waveboard links to each available view and marks Watch current', () => {
     screen.getByRole('navigation', { name: 'Waveboard views' })
   ).getAllByRole('link')
   expect(links.map((link) => link.getAttribute('aria-label'))).toEqual([
-    'Try',
     'Watch',
     'Read',
   ])
   expect(links.map((link) => link.getAttribute('href'))).toEqual([
     '/work/waveboard',
-    '/work/waveboard/watch',
     '/work/waveboard/read',
   ])
   expect(links.map((link) => link.getAttribute('aria-current'))).toEqual([
-    null,
     'page',
     null,
   ])
@@ -49,16 +46,16 @@ test('a closed project and a project with one phase have no orbit', () => {
 
 test('keyboard focus and pointing light the named moon', () => {
   const onPoint = vi.fn()
-  render(<Orbit field={waveboard} phase="try" onPoint={onPoint} />, {
+  render(<Orbit field={waveboard} phase="watch" onPoint={onPoint} />, {
     wrapper: MemoryRouter,
   })
   const read = screen.getByRole('link', { name: 'Read' })
   fireEvent.pointerEnter(read)
-  expect(onPoint).toHaveBeenLastCalledWith(2)
+  expect(onPoint).toHaveBeenLastCalledWith(1)
   fireEvent.pointerLeave(read)
   expect(onPoint).toHaveBeenLastCalledWith(null)
   fireEvent.focus(read)
-  expect(onPoint).toHaveBeenLastCalledWith(2)
+  expect(onPoint).toHaveBeenLastCalledWith(1)
   fireEvent.blur(read)
   expect(onPoint).toHaveBeenLastCalledWith(null)
 })
@@ -82,7 +79,7 @@ test('only an unmodified activation of the current Watch link toggles playback',
   rerender(
     <Orbit
       field={waveboard}
-      phase="try"
+      phase="read"
       onPoint={vi.fn()}
       onToggleWatch={toggle}
     />

@@ -336,7 +336,7 @@ test.each(['waveboard', 'kbui'])(
     expect(stops[0]).toBe(back)
     const moons = Array.from(r.container.querySelectorAll('[data-moon]'))
     expect(moons.map((a) => a.getAttribute('data-moon'))).toEqual(
-      slug === 'waveboard' ? ['try', 'watch', 'read'] : ['try', 'look', 'read']
+      slug === 'waveboard' ? ['watch', 'read'] : ['try', 'look', 'read']
     )
     expect(stops.slice(1, 1 + moons.length)).toEqual(moons)
     expect(stage.contains(stops[1 + moons.length])).toBe(true)
@@ -348,12 +348,12 @@ test('idle motion stays quiet through focus changes as the stage becomes inert',
   settle(4300)
   fireEvent.click(screen.getByLabelText('Open Waveboard'))
   settle(300)
-  const task = screen.getByRole('button', { name: 'Tokens, ready' })
+  const player = r.container.querySelector('video')!
   act(() => {
-    task.focus()
+    player.focus()
   })
   settle(13000)
-  expect(document.activeElement).toBe(task)
+  expect(document.activeElement).toBe(player)
   expect(lit(r.container)).toEqual([])
   fireEvent.keyDown(window, { key: 'Escape' })
   settle(13000)
@@ -365,7 +365,7 @@ test('idle motion stays quiet through focus changes as the stage becomes inert',
 })
 
 test('a direct Watch address selects the layer and current moon', () => {
-  const { container } = renderAt('/work/waveboard/watch')
+  const { container } = renderAt('/work/waveboard')
   const nav = screen.getByRole('navigation', { name: 'Waveboard views' })
   expect(within(nav).getByRole('link', { name: 'Watch' })).toHaveAttribute(
     'aria-current',
@@ -375,18 +375,18 @@ test('a direct Watch address selects the layer and current moon', () => {
   expect(stage.querySelector('[data-layer="watch"]')).not.toHaveAttribute(
     'inert'
   )
-  expect(stage.querySelector('[data-layer="try"]')).toHaveAttribute('inert')
+  expect(stage.querySelector('[data-layer="try"]')).toBeNull()
 })
 
 test('a phase replaces the project history entry and preserves moon focus', () => {
   const r = renderAt('/')
   fireEvent.click(screen.getByLabelText('Open Waveboard'))
   settle()
-  const watch = screen.getByRole('link', { name: 'Watch' })
-  act(() => watch.focus())
-  fireEvent.click(watch)
-  expect(r.location()).toBe('/work/waveboard/watch')
-  expect(watch).toHaveFocus()
+  const read = screen.getByRole('link', { name: 'Read' })
+  act(() => read.focus())
+  fireEvent.click(read)
+  expect(r.location()).toBe('/work/waveboard/read')
+  expect(read).toHaveFocus()
   act(() => {
     void r.go(-1)
   })
@@ -401,7 +401,8 @@ test('activating the current Watch moon toggles playback', () => {
     .spyOn(HTMLMediaElement.prototype, 'pause')
     .mockImplementation(() => {})
   try {
-    const r = renderAt('/work/waveboard/watch')
+    const r = renderAt('/work/waveboard')
+    play.mockClear()
     const video = r.container.querySelector('video')!
     const watch = screen.getByRole('link', { name: 'Watch' })
     fireEvent.click(watch)
@@ -410,7 +411,7 @@ test('activating the current Watch moon toggles playback', () => {
     pause.mockClear()
     fireEvent.click(watch)
     expect(pause).toHaveBeenCalledOnce()
-    expect(r.location()).toBe('/work/waveboard/watch')
+    expect(r.location()).toBe('/work/waveboard')
   } finally {
     play.mockRestore()
     pause.mockRestore()

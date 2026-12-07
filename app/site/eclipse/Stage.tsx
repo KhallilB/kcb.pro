@@ -46,7 +46,6 @@ export function Stage({
               {id === 'watch' && field.video && (
                 <Watch
                   video={field.video}
-                  name={field.name}
                   active={active}
                   onPlaying={onPlaying}
                 />

@@ -6,7 +6,7 @@ const waveboard = content.projects.find((entry) => entry.slug === 'waveboard')!
 const kbui = content.projects.find((entry) => entry.slug === 'kbui')!
 
 test('projects get phases in reading order from their content', () => {
-  expect(phasesFor(waveboard)).toEqual(['try', 'watch', 'read'])
+  expect(phasesFor(waveboard)).toEqual(['watch', 'read'])
   expect(phasesFor(kbui)).toEqual(['try', 'look', 'read'])
   expect(
     phasesFor({

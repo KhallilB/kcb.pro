@@ -1,10 +1,4 @@
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
 import { afterEach, expect, test, vi } from 'vitest'
 import { fieldsFor } from '@app/eclipse/fields'
@@ -17,51 +11,41 @@ const [waveboard, kbui] = fieldsFor(content, 'work')
 const video = { ...waveboard.video!, mp4: '/media/backup.mp4' }
 const watchProps = {
   video,
-  name: waveboard.name,
   active: true,
   onPlaying: vi.fn(),
 }
 
 afterEach(() => vi.restoreAllMocks())
 
-test('Watch leaves playback to the visitor and offers native controls without JavaScript', () => {
+test('Watch offers a poster and native playback controls before hydration', () => {
   const html = document.createElement('div')
   html.innerHTML = renderToString(<Watch {...watchProps} />)
-  expect(html.querySelector('video')).toHaveAttribute('controls')
-  const { container } = render(<Watch {...watchProps} />)
-  const player = screen.getByLabelText(video.alt)
-  expect(player).toHaveAttribute('poster', video.poster)
+  const player = html.querySelector('video')!
+  expect(player).toHaveAttribute('controls')
   expect(player).toHaveAttribute('preload', 'none')
   expect(player).toHaveAttribute('playsinline')
-  expect(player).not.toHaveAttribute('controls')
-  expect(player).not.toHaveAttribute('autoplay')
-  expect(
-    [...container.querySelectorAll('source')].map((source) => [
-      source.getAttribute('src'),
-      source.type,
-    ])
-  ).toEqual([
-    [video.src, 'video/webm'],
-    [video.mp4, 'video/mp4'],
+  expect(player).toHaveAttribute('poster', video.poster)
+  expect([...player.querySelectorAll('source')].map((s) => s.type)).toEqual([
+    'video/webm',
+    'video/mp4',
   ])
 })
 
-test('the play disc starts the video, yields to native controls and pauses on leaving Watch', async () => {
+test('only entering Watch starts muted playback and leaving pauses it', () => {
   const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
   const pause = vi
     .spyOn(HTMLMediaElement.prototype, 'pause')
     .mockImplementation(() => {})
   const onPlaying = vi.fn()
-  const { rerender } = render(<Watch {...watchProps} onPlaying={onPlaying} />)
+  const { rerender } = render(
+    <Watch {...watchProps} active={false} onPlaying={onPlaying} />
+  )
+  expect(play).not.toHaveBeenCalled()
+  rerender(<Watch {...watchProps} onPlaying={onPlaying} />)
+  expect(play).toHaveBeenCalledOnce()
   const player = screen.getByLabelText(video.alt)
-  const disc = screen.getByRole('button', {
-    name: 'Play the Waveboard walkthrough',
-  })
-  fireEvent.click(disc)
-  expect(play).toHaveBeenCalledTimes(1)
+  expect(player).toHaveProperty('muted', true)
   fireEvent.play(player)
-  await waitFor(() => expect(disc).not.toBeInTheDocument())
-  expect(player).toHaveAttribute('controls')
   expect(onPlaying).toHaveBeenLastCalledWith(true)
   fireEvent.pause(player)
   expect(onPlaying).toHaveBeenLastCalledWith(false)
@@ -69,16 +53,12 @@ test('the play disc starts the video, yields to native controls and pauses on le
   expect(pause).toHaveBeenCalled()
 })
 
-test('a rejected play request keeps the play disc available', async () => {
-  const failure = Promise.reject(new Error('Playback unavailable'))
-  vi.spyOn(HTMLMediaElement.prototype, 'play').mockReturnValue(failure)
+test('native controls remain available when autoplay is blocked', () => {
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockRejectedValue(
+    new Error('NotAllowedError')
+  )
   render(<Watch {...watchProps} />)
-  const disc = screen.getByRole('button', {
-    name: 'Play the Waveboard walkthrough',
-  })
-  fireEvent.click(disc)
-  await expect(failure).rejects.toThrow('Playback unavailable')
-  expect(disc).toBeInTheDocument()
+  expect(screen.getByLabelText(video.alt)).toHaveAttribute('controls')
 })
 
 test('Look shows each shot and caption, wraps in both directions, and marks the current dot', () => {

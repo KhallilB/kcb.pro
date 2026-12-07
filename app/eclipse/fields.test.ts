@@ -129,10 +129,10 @@ test('all canonical places round-trip on a two-sided site', () => {
 
 test('the first phase uses the project address and the rest use their names', () => {
   const [waveboard] = fieldsFor(content, 'work')
-  expect(phasePath(waveboard, 'try')).toBe('/work/waveboard')
+  expect(phasePath(waveboard, 'watch')).toBe('/work/waveboard')
   expect(phasePath(waveboard, 'read')).toBe('/work/waveboard/read')
-  expect(placeOf('/work/waveboard', content)?.phase).toBe('try')
-  expect(placeOf('/work/waveboard/watch', content)?.phase).toBe('watch')
+  expect(placeOf('/work/waveboard', content)?.phase).toBe('watch')
+  expect(placeOf('/work/waveboard/read', content)?.phase).toBe('read')
   expect(waveboard.video?.src).toBe('/media/waveboard-walkthrough.webm')
 })
 

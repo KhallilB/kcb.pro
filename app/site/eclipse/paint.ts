@@ -11,6 +11,7 @@ import {
   rimPoint,
   seamPath,
   sectorPath,
+  theaterLayout,
   type Layout,
   type Sizes,
   type Viewport,
@@ -228,12 +229,25 @@ function paintWindow(
 ) {
   const win = part(stage, 'window')
   const layers = win.querySelectorAll<HTMLElement>('[data-layer]')
+  const slot = l.slots[i]
+  const current = i === selected.field ? selected.current : 0
+  const layer = layers[current]
+  const player =
+    i === selected.field && layer?.dataset.layer === 'watch'
+      ? layer.querySelector('video')
+      : null
+  const below = sizes.below?.[i] ?? 0
+  const theater = player
+    ? theaterLayout(l, view, slot, below, player.width / player.height)
+    : null
+  style(stage, 'left', `${theater?.x ?? slot.stageX}px`)
+  style(stage, 'top', `${theater?.y ?? slot.stageY}px`)
+  style(stage, 'width', `${theater?.width ?? l.stageW}px`)
   const height =
-    l.stageW * 0.625 +
-    f.grow[i] * readRoom(l, view, l.slots[i], sizes.below?.[i] ?? 0)
+    theater?.height ??
+    l.stageW * 0.625 + f.grow[i] * readRoom(l, view, slot, below)
   const tryOnly = layers.length === 1 && layers[0].dataset.layer === 'try'
   style(win, 'height', tryOnly ? '' : `${height}px`)
-  const current = i === selected.field ? selected.current : 0
   const source = positions?.moons[current]
   let clip = ''
   if (
@@ -340,9 +354,6 @@ export function paint(
     const stage = stages[i]
     style(stage, '--o', f.open[i])
     style(stage, 'visibility', f.open[i] > 0.02 ? 'visible' : 'hidden')
-    style(stage, 'left', `${slot.stageX}px`)
-    style(stage, 'top', `${slot.stageY}px`)
-    style(stage, 'width', `${l.stageW}px`)
     paintWindow(stage, i, l, view, sizes, f, selected, positions)
   })
   const order = fieldIds.map((id) => links.get(id)!)

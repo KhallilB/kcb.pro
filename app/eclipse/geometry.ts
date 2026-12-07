@@ -72,6 +72,41 @@ export function layout({ width, height }: Viewport, count: number): Layout {
   return { tall, cx, cy, r, a0, stageW, moon, slots }
 }
 
+export function theaterLayout(
+  l: Layout,
+  view: Viewport,
+  slot: Slot,
+  below: number,
+  aspect: number
+) {
+  const inset = l.tall ? 8 : 24
+  let left = inset
+  let top = inset
+  let right = view.width - inset
+  let bottom = view.height - inset
+  // Leave the parked disc, its orbit and the gap around the controls clear.
+  const clearance = l.r + l.moon + 28
+  if (Math.abs(slot.dx) >= Math.abs(slot.dy)) {
+    const discX = l.cx + slot.exitX
+    if (slot.dx > 0) right = Math.min(right, discX - clearance)
+    else left = Math.max(left, discX + clearance)
+  } else {
+    const discY = l.cy + slot.exitY
+    if (slot.dy > 0) bottom = Math.min(bottom, discY - clearance)
+    else top = Math.max(top, discY + clearance)
+  }
+  const width = Math.max(
+    1,
+    Math.min(right - left, (bottom - top - below) * aspect)
+  )
+  return {
+    x: (left + right) / 2,
+    y: (top + bottom) / 2,
+    width,
+    height: width / aspect,
+  }
+}
+
 function seamAngle(
   a0: number,
   j: number,

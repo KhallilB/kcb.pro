@@ -12,7 +12,17 @@ import { Orbit } from './Orbit'
 import { Stage } from './Stage'
 import { BackButton } from './BackButton'
 
-function homeDom(fields = fieldsFor(content, 'work')) {
+function demoFields() {
+  const fields = fieldsFor(content, 'work')
+  fields[0] = {
+    ...fields[0],
+    demo: 'waveboard',
+    phases: ['try', 'watch', 'read'],
+  }
+  return fields
+}
+
+function homeDom(fields = demoFields()) {
   return render(
     h(
       MemoryRouter,
