@@ -46,3 +46,13 @@ test('a field without a demo displays its mark', () => {
     '124'
   )
 })
+
+test('kbui controls keep their touches from the close gesture', () => {
+  render(<Demo id="kbui" mark="switch" />)
+  for (const control of [
+    screen.getByRole('switch', { name: 'Dark' }),
+    screen.getByRole('radio', { name: 'Green' }),
+    screen.getByRole('button', { name: 'Larger corners' }),
+  ])
+    expect(control.closest('[data-own-touch]')).not.toBeNull()
+})

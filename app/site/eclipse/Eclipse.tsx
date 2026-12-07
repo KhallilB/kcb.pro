@@ -30,10 +30,46 @@ import { Stage } from './Stage'
 import { BackButton } from './BackButton'
 import { useMotion, useReducedMotion } from './useMotion'
 import { isUATransition } from './ua-transition'
+import { useTouchGesture, type Surface } from './useTouchGesture'
+import { DEFAULT_SLOP } from '@app/eclipse/gesture'
 
 const sideHref = (side: Side) =>
   pathOf({ side, open: null, bio: false, phase: null })
 const subscribe = () => () => {}
+const OWN_TOUCH =
+  ".crest-game, iframe, [data-own-touch], [data-part='strip'], [data-part='filmstrip']"
+const BIO_CONTROLS = "[data-part='rim'], [data-part='line'] a"
+// Native video controls sit along the bottom edge.
+const VIDEO_CONTROLS = 56
+
+function ownsTouch(target: Element, y: number) {
+  const video = target.closest('video')
+  return (
+    !!target.closest(OWN_TOUCH) ||
+    (!!video && y > video.getBoundingClientRect().bottom - VIDEO_CONTROLS)
+  )
+}
+function pullDown(
+  scroller: HTMLElement | null,
+  travel: number,
+  begin: () => void,
+  commit: () => void
+): Surface[] {
+  if (scroller && scroller.scrollTop > 0) return []
+  return [
+    {
+      spec: {
+        axis: 'y',
+        direction: 1,
+        travel,
+        slop: scroller ? 0 : DEFAULT_SLOP,
+      },
+      begin,
+      commit,
+      scroller: scroller ?? undefined,
+    },
+  ]
+}
 
 export function Eclipse() {
   const { catalog } = useSite()
@@ -124,7 +160,7 @@ function Scene({ place }: { place: Place }) {
       playing,
     ]
   )
-  useMotion(root, ids, targets)
+  const scrub = useMotion(root, ids, targets)
 
   useLayoutEffect(() => {
     pointAtMoon(null)
@@ -158,6 +194,34 @@ function Scene({ place }: { place: Place }) {
   const close = useCallback(() => {
     if (place.open || place.bio) navigate(home)
   }, [place.open, place.bio, navigate, home])
+  useTouchGesture(root, {
+    enabled: opened || place.bio,
+    reduced,
+    scrub,
+    surfaces(target, { y }) {
+      if (ownsTouch(target, y)) return []
+      const height = window.innerHeight
+      if (active && !root.current?.querySelector('.crest-game'))
+        return pullDown(
+          target.closest<HTMLElement>("[data-phase='read']"),
+          height * 0.45,
+          () => scrub.begin('close'),
+          close
+        )
+      if (
+        place.bio &&
+        target.closest("[data-part='disc']") &&
+        !target.closest(BIO_CONTROLS)
+      )
+        return pullDown(
+          target.closest<HTMLElement>("[data-part='bio']"),
+          height * 0.35,
+          () => scrub.begin('bio'),
+          close
+        )
+      return []
+    },
+  })
   useEffect(() => {
     function escape(event: KeyboardEvent) {
       if (event.key === 'Escape' && !event.defaultPrevented) close()

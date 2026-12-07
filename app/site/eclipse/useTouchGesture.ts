@@ -1,0 +1,197 @@
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
+import {
+  DEFAULT_SLOP,
+  startGesture,
+  type Gesture,
+  type GestureSpec,
+  type GestureState,
+  type Sample,
+} from '@app/eclipse/gesture'
+import type { Scrub } from './useMotion'
+
+export interface Surface {
+  spec: GestureSpec
+  begin(): void
+  commit(): void
+  /** The scroll box the touch began in: its first move claims only toward progress, at the top. */
+  scroller?: HTMLElement
+}
+
+export interface TouchGestureOptions {
+  enabled: boolean
+  surfaces(target: Element, at: { x: number; y: number }): Surface[]
+  scrub: Scrub
+  reduced: boolean
+}
+
+type Candidate = { surface: Surface; gesture: Gesture }
+interface Touching {
+  id: number
+  first: Sample
+  candidates: Candidate[]
+  winner: Candidate | null
+}
+
+const sampleOf = (touches: TouchList, id: number, t: number) => {
+  const touch = Array.from(touches).find((p) => p.identifier === id)
+  return touch && { x: touch.clientX, y: touch.clientY, t }
+}
+
+function decide(
+  { surface, gesture }: Candidate,
+  first: Sample,
+  s: Sample
+): GestureState | 'drop' | 'wait' {
+  const state = gesture.move(s)
+  if (state.kind === 'rejected') return 'drop'
+  const { scroller, spec } = surface
+  if (!scroller) return state.kind === 'dragging' ? state : 'wait'
+  if (s.x === first.x && s.y === first.y) return 'wait'
+  // Scroller surfaces use slop 0: the first real move decides, else the scroll keeps the touch.
+  const toward = (s[spec.axis] - first[spec.axis]) * spec.direction > 0
+  return state.kind === 'dragging' && toward && scroller.scrollTop <= 0
+    ? state
+    : 'drop'
+}
+
+/** One-finger drags on `root` drive `scrub`; the first surface to reach dragging owns the touch. */
+export function useTouchGesture(
+  root: RefObject<HTMLElement | null>,
+  options: TouchGestureOptions
+): void {
+  const latest = useRef(options)
+  useLayoutEffect(() => {
+    latest.current = options
+  })
+
+  useEffect(() => {
+    const element = root.current
+    if (!element) return
+    let touch: Touching | null = null
+    let armed = false
+    let disarmTimer: number | undefined
+
+    function swallow(event: Event) {
+      event.preventDefault()
+      event.stopPropagation()
+      disarm()
+    }
+    function arm() {
+      if (armed) return
+      armed = true
+      element!.addEventListener('click', swallow, true)
+    }
+    function disarm() {
+      armed = false
+      window.clearTimeout(disarmTimer)
+      element!.removeEventListener('click', swallow, true)
+    }
+    // Drops the gesture but keeps the touch, so its lift still clears the swallower.
+    function cancel() {
+      if (!touch) return
+      if (touch.winner) latest.current.scrub.end(false, 0)
+      touch.candidates = []
+      touch.winner = null
+    }
+    function finish() {
+      touch = null
+      if (armed) disarmTimer = window.setTimeout(disarm, 0)
+    }
+    function selectionInside() {
+      const selection = document.getSelection()
+      return (
+        !!selection &&
+        !selection.isCollapsed &&
+        element!.contains(selection.anchorNode)
+      )
+    }
+
+    function start(event: TouchEvent) {
+      if (event.touches.length !== 1) return cancel()
+      cancel()
+      disarm()
+      const point = event.touches[0]
+      const first = { x: point.clientX, y: point.clientY, t: event.timeStamp }
+      touch = { id: point.identifier, first, candidates: [], winner: null }
+      const { enabled, scrub, surfaces } = latest.current
+      if (!enabled || scrub.active() || selectionInside()) return
+      if (!(event.target instanceof Element)) return
+      touch.candidates = surfaces(event.target, first).map((surface) => ({
+        surface,
+        gesture: startGesture(surface.spec, first),
+      }))
+    }
+
+    function move(event: TouchEvent) {
+      if (!touch) return
+      if (event.touches.length > 1) return cancel()
+      const s = sampleOf(event.touches, touch.id, event.timeStamp)
+      if (!s) return
+      const { first } = touch
+      if (
+        Math.max(Math.abs(s.x - first.x), Math.abs(s.y - first.y)) >
+        DEFAULT_SLOP
+      )
+        arm()
+      const { scrub, reduced } = latest.current
+      let state: GestureState | undefined
+      if (touch.winner) state = touch.winner.gesture.move(s)
+      else {
+        const waiting: Candidate[] = []
+        for (const candidate of touch.candidates) {
+          const verdict = decide(candidate, first, s)
+          if (verdict === 'wait') waiting.push(candidate)
+          else if (verdict !== 'drop') {
+            touch.winner = candidate
+            state = verdict
+            break
+          }
+        }
+        touch.candidates = waiting
+        if (!touch.winner) return
+        touch.winner.surface.begin()
+      }
+      // A refused begin, or a route change under the finger, drops the scrub.
+      if (!scrub.active()) return cancel()
+      event.preventDefault()
+      if (state?.kind === 'dragging' && !reduced) scrub.move(state.progress)
+    }
+
+    function end(event: TouchEvent) {
+      if (!touch || sampleOf(event.touches, touch.id, 0)) return
+      const { winner } = touch
+      finish()
+      const { scrub } = latest.current
+      if (!winner || !scrub.active()) return
+      const state = winner.gesture.release(event.timeStamp)
+      const commit = state.kind === 'released' && state.commit
+      scrub.end(commit, state.kind === 'released' ? state.velocity : 0)
+      if (commit) winner.surface.commit()
+    }
+
+    function lost() {
+      cancel()
+      finish()
+    }
+    function hidden() {
+      if (document.hidden) cancel()
+    }
+
+    element.addEventListener('touchstart', start, { passive: false })
+    element.addEventListener('touchmove', move, { passive: false })
+    element.addEventListener('touchend', end)
+    element.addEventListener('touchcancel', lost)
+    window.addEventListener('resize', cancel)
+    document.addEventListener('visibilitychange', hidden)
+    return () => {
+      cancel()
+      disarm()
+      element.removeEventListener('touchstart', start)
+      element.removeEventListener('touchmove', move)
+      element.removeEventListener('touchend', end)
+      element.removeEventListener('touchcancel', lost)
+      window.removeEventListener('resize', cancel)
+      document.removeEventListener('visibilitychange', hidden)
+    }
+  }, [root])
+}

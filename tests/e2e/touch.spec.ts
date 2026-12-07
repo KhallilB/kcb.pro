@@ -52,3 +52,38 @@ test('swipe helper delivers a touch sequence @touch', async ({ page }) => {
     await page.evaluate(() => (window as unknown as { moves: number }).moves)
   ).toBe(12)
 })
+
+test('drag down closes a project @touch', async ({ page }) => {
+  await page.goto('/work/kbui')
+  await expect(page.locator('[data-part="root"][data-live]')).toBeAttached()
+  // Starts on the field's margin: the playground iframe below keeps its own touches.
+  await swipe(page, { x: 195, y: 100 }, { x: 195, y: 500 }, 500)
+  await expect(page).toHaveURL(/\/$/)
+})
+
+test('drag down at the top of Read closes @touch', async ({ page }) => {
+  await page.goto('/work/kbui/read')
+  await expect(page.locator('[data-part="root"][data-live]')).toBeAttached()
+  await swipe(page, { x: 195, y: 300 }, { x: 195, y: 700 }, 500)
+  await expect(page).toHaveURL(/\/$/)
+})
+
+test('a fast short flick closes @touch', async ({ page }) => {
+  await page.goto('/work/kbui')
+  await expect(page.locator('[data-part="root"][data-live]')).toBeAttached()
+  await swipe(page, { x: 195, y: 100 }, { x: 195, y: 220 }, 80)
+  await expect(page).toHaveURL(/\/$/)
+})
+
+test('a cancelled drag on a link does not follow it @touch', async ({
+  page,
+}) => {
+  await page.goto('/work/kbui')
+  await expect(page.locator('[data-part="root"][data-live]')).toBeAttached()
+  const look = page.getByRole('link', { name: 'Look' })
+  const box = (await look.boundingBox())!
+  const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  await swipe(page, from, { x: from.x, y: from.y + 40 }, 600)
+  await page.waitForTimeout(300)
+  await expect(page).toHaveURL(/\/work\/kbui$/)
+})

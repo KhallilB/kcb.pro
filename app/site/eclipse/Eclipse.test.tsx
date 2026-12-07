@@ -686,6 +686,22 @@ describe('the scrub handle', () => {
     expect(stageOpen(r.container)).toBe(0)
     expect(scrub.active()).toBe(false)
   })
+  test('a flick commit leaves the stage lower one frame on than a still one', () => {
+    const frameAfter = (velocity: number) => {
+      const r = openKbui()
+      act(() => {
+        scrub.begin('close')
+        scrub.move(0.5)
+      })
+      settle(20)
+      act(() => scrub.end(true, velocity))
+      settle(16)
+      const open = stageOpen(r.container)
+      cleanup()
+      return open
+    }
+    expect(frameAfter(3)).toBeLessThan(frameAfter(0))
+  })
   test('the bio follows the finger the same way', () => {
     const r = renderAt('/about')
     settle()

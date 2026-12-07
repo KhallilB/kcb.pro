@@ -25,7 +25,7 @@ export function KbuiDemo() {
       data-theme={dark ? 'dark' : 'light'}
       style={style}
     >
-      <div className="demo-settings">
+      <div className="demo-settings" data-own-touch>
         <Switch label="Dark" checked={dark} onCheckedChange={setDark} />
         <RadioGroup label="Accent" value={accent} onValueChange={setAccent}>
           {accents.map(({ label, colour }) => (
