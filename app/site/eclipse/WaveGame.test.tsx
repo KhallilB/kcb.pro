@@ -114,6 +114,7 @@ test('a lane landing compresses, rebounds once, and returns to round', () => {
       active
       settle={0}
       reducedMotion={reducedMotion}
+      dragSteer
       onLane={() => {}}
     />
   )
@@ -157,3 +158,114 @@ test('the arrow cues teach up, then down, then start the course hands-free', () 
     vi.useRealTimers()
   }
 })
+
+function openSea() {
+  render(<Stage field={wave} open />)
+  fireEvent.click(screen.getByRole('button', { name: 'Ride the waves' }))
+  act(() => vi.advanceTimersByTime(650))
+  return screen.getByRole('group', { name: 'Choose a wave' })
+}
+const press = (el: Element, type: string, clientY: number) =>
+  fireEvent(
+    el,
+    Object.assign(new Event(type, { bubbles: true, cancelable: true }), {
+      clientX: 100,
+      clientY,
+      pointerId: 1,
+      button: 0,
+      isPrimary: true,
+    })
+  )
+const target = (sea: Element) =>
+  sea.querySelector('[aria-pressed="true"]')!.getAttribute('aria-label')
+
+function withTouchSea(run: () => void) {
+  const proto = SVGSVGElement.prototype as unknown as Record<string, unknown>
+  const saved = proto.getScreenCTM
+  proto.getScreenCTM = () => ({
+    inverse: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }),
+  })
+  vi.useFakeTimers()
+  try {
+    run()
+  } finally {
+    vi.useRealTimers()
+    proto.getScreenCTM = saved
+  }
+}
+
+test('a pointer press steers once and its click is ignored', () =>
+  withTouchSea(() => {
+    const sea = openSea()
+    const low = within(sea as HTMLElement).getByRole('button', {
+      name: 'Ride the low wave',
+    })
+    press(sea, 'pointerdown', 300)
+    expect(target(sea)).toBe('Ride the low wave')
+    press(sea, 'pointerup', 300)
+    fireEvent.click(low)
+    expect(screen.queryByLabelText('Round score')).toHaveTextContent(/^0$/)
+    // The ignored click did not re-steer; a later press and click still work.
+    press(sea, 'pointerdown', 20)
+    press(sea, 'pointerup', 20)
+    fireEvent.click(low)
+    expect(target(sea)).toBe('Ride the high wave')
+  }))
+
+test('a click with no press still steers, and a stale press cannot swallow it', () =>
+  withTouchSea(() => {
+    const sea = openSea()
+    const low = within(sea as HTMLElement).getByRole('button', {
+      name: 'Ride the low wave',
+    })
+    fireEvent.click(low)
+    expect(target(sea)).toBe('Ride the low wave')
+    press(sea, 'pointerdown', 20)
+    press(sea, 'pointercancel', 20)
+    act(() => vi.advanceTimersByTime(1000))
+    fireEvent.click(low)
+    expect(target(sea)).toBe('Ride the low wave')
+  }))
+
+test('dragging crosses lanes while running and not while paused', () =>
+  withTouchSea(() => {
+    const sea = openSea()
+    press(sea, 'pointerdown', 20)
+    press(sea, 'pointermove', 130)
+    expect(target(sea)).toBe('Ride the middle wave')
+    press(sea, 'pointermove', 300)
+    expect(target(sea)).toBe('Ride the low wave')
+    press(sea, 'pointerup', 300)
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
+    press(sea, 'pointerdown', 20)
+    const gate = document.querySelector('.wave-reader')!.textContent
+    press(sea, 'pointermove', 300)
+    expect(document.querySelector('.wave-reader')!.textContent).toBe(gate)
+    expect(target(sea)).toBe('Ride the high wave')
+  }))
+
+test('a reef hit vibrates once', () =>
+  withTouchSea(() => {
+    const vibrate = vi.fn()
+    Object.defineProperty(navigator, 'vibrate', {
+      value: vibrate,
+      configurable: true,
+    })
+    try {
+      const stage = within(document.body)
+      openSea()
+      fireEvent.click(stage.getByRole('button', { name: 'Move up' }))
+      act(() => vi.advanceTimersByTime(1000))
+      fireEvent.click(
+        stage.getByRole('button', { name: 'Ride the middle wave' })
+      )
+      for (let t = 0; t < 2400 && !stage.queryByText(/^Reef hit/); t += 32) {
+        act(() => vi.advanceTimersByTime(32))
+      }
+      act(() => vi.advanceTimersByTime(1000))
+      expect(vibrate).toHaveBeenCalledTimes(1)
+      expect(vibrate).toHaveBeenCalledWith(15)
+    } finally {
+      delete (navigator as unknown as Record<string, unknown>).vibrate
+    }
+  }))

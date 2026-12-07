@@ -77,7 +77,9 @@ export function WaveGame({ launcher, onExit }: Props) {
     setBest(record)
   }, [run.score, best])
   useEffect(() => {
-    if (run.status === 'hit') countGame('reef')
+    if (run.status !== 'hit') return
+    countGame('reef')
+    if (!document.hidden) navigator.vibrate?.(15)
   }, [run.status])
   const [settle, setSettle] = useState(0)
   const field = useRef<HTMLDivElement>(null)
@@ -179,7 +181,7 @@ export function WaveGame({ launcher, onExit }: Props) {
       tabIndex={-1}
       role="group"
       className="crest-game"
-      aria-label="Waveboard. Collect the rings and dodge the triangles. Play starts after the two arrow cues. Tap a wave or use the up and down arrows."
+      aria-label="Waveboard. Collect the rings and dodge the triangles. Play starts after the two arrow cues. Tap or drag across the waves, or use the up and down arrows."
       data-entering={entering || undefined}
       onKeyDown={(e) => {
         if (e.key === 'Escape') {
@@ -200,6 +202,7 @@ export function WaveGame({ launcher, onExit }: Props) {
         reducedMotion={reduced}
         settle={settle}
         active={!entering && !finished}
+        dragSteer={!reduced && !paused}
         onLane={choose}
       />
       {entering ? (

@@ -162,3 +162,9 @@ export function nextGate(run: Run, stillWater = false): Run {
     run = stepRun(run, 1, stillWater)
   return run
 }
+
+/** Lane under a y in sea viewBox units; bands match the hit rects, clamped at the ends. */
+export function laneAt(y: number): Lane {
+  const lane = Math.floor((y - (waveLanes[0].baseline - 66)) / 112)
+  return Math.max(0, Math.min(2, lane)) as Lane
+}

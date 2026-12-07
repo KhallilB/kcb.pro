@@ -268,3 +268,32 @@ test('hover sends the strokes sideways over a clear background', async ({
   await icon.hover()
   await expect(stroke).toHaveCSS('animation-name', 'none')
 })
+
+test('finger-down steers and a drag crosses two lanes @touch', async ({
+  page,
+}) => {
+  await page.goto('/work/waveboard')
+  await page.getByRole('button', { name: 'Ride the waves' }).tap()
+  const sea = page.locator('.crest-water')
+  await expect(page.getByRole('group', { name: 'Steer' })).toBeVisible()
+  const box = (await sea.boundingBox())!
+  const at = (frac: number) => ({
+    x: box.x + box.width / 2,
+    y: box.y + box.height * frac,
+  })
+  const pressed = page.locator('.sea-hit[aria-pressed="true"]')
+  const cdp = await page.context().newCDPSession(page)
+  const send = (type: string, p?: { x: number; y: number }) =>
+    cdp.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: p ? [{ x: p.x, y: p.y }] : [],
+    })
+  await send('touchStart', at(0.9))
+  await expect(pressed).toHaveAccessibleName('Ride the low wave')
+  await send('touchMove', at(0.5))
+  await expect(pressed).toHaveAccessibleName('Ride the middle wave')
+  await send('touchMove', at(0.1))
+  await expect(pressed).toHaveAccessibleName('Ride the high wave')
+  await send('touchEnd')
+  await cdp.detach()
+})

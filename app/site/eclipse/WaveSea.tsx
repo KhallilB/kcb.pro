@@ -1,4 +1,10 @@
-import { useMemo, type RefObject } from 'react'
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  type PointerEvent,
+  type RefObject,
+} from 'react'
 import {
   reefPose,
   reefPath,
@@ -13,6 +19,7 @@ import {
   courseWaves,
   landingTicks,
   landingWeight,
+  laneAt,
   laneNames,
   lanes,
   type Lane,
@@ -30,6 +37,7 @@ interface Props {
   reducedMotion: boolean
   settle: number
   active: boolean
+  dragSteer: boolean
   onLane(lane: Lane): void
 }
 
@@ -39,8 +47,31 @@ export function WaveSea({
   reducedMotion,
   settle,
   active,
+  dragSteer,
   onLane,
 }: Props) {
+  const handledByPointer = useRef(false)
+  const clearHandled = useRef(0)
+  const pressed = useRef<{ id: number; lane: Lane } | null>(null)
+  useEffect(() => () => window.clearTimeout(clearHandled.current), [])
+  function laneUnder(e: PointerEvent<SVGSVGElement>) {
+    const matrix = e.currentTarget.getScreenCTM?.()?.inverse()
+    return matrix
+      ? laneAt(matrix.b * e.clientX + matrix.d * e.clientY + matrix.f)
+      : null
+  }
+  function release(e: PointerEvent<SVGSVGElement>) {
+    if (pressed.current?.id !== e.pointerId) return
+    pressed.current = null
+    if (e.currentTarget.hasPointerCapture?.(e.pointerId))
+      e.currentTarget.releasePointerCapture(e.pointerId)
+    // A press that never clicks (drag, cancel) must not swallow a later click.
+    window.clearTimeout(clearHandled.current)
+    clearHandled.current = window.setTimeout(
+      () => (handledByPointer.current = false),
+      400
+    )
+  }
   const { distance, landing, gate } = run
   const waves = useMemo(
     () => courseWaves({ distance, landing, gate }, reducedMotion, settle),
@@ -66,6 +97,26 @@ export function WaveSea({
       viewBox="-34 -68 588 438"
       role="group"
       aria-label="Choose a wave"
+      onPointerDown={(e) => {
+        if (!active || !e.isPrimary || e.button !== 0) return
+        const lane = laneUnder(e)
+        if (lane === null) return
+        window.clearTimeout(clearHandled.current)
+        handledByPointer.current = true
+        pressed.current = { id: e.pointerId, lane }
+        e.currentTarget.setPointerCapture?.(e.pointerId)
+        onLane(lane)
+      }}
+      onPointerMove={(e) => {
+        const press = pressed.current
+        if (!press || press.id !== e.pointerId || !dragSteer) return
+        const lane = laneUnder(e)
+        if (lane === null || lane === press.lane) return
+        press.lane = lane
+        onLane(lane)
+      }}
+      onPointerUp={release}
+      onPointerCancel={release}
     >
       <g
         ref={water}
@@ -182,7 +233,13 @@ export function WaveSea({
             y={waveLanes[lane].baseline - 66}
             width="508"
             height="112"
-            onClick={() => active && onLane(lane)}
+            onClick={() => {
+              if (handledByPointer.current) {
+                handledByPointer.current = false
+                return
+              }
+              if (active) onLane(lane)
+            }}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault()
