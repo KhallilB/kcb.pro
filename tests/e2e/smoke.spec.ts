@@ -173,7 +173,9 @@ test.describe('with JavaScript off', () => {
       )
     ).toBeVisible()
     await page.goto('/about')
-    await expect(page.getByText('Off the clock')).toBeVisible()
+    await expect(
+      page.getByText('When I’m away from the keyboard', { exact: false })
+    ).toBeVisible()
     await expect(
       page.getByRole('link', { name: 'Résumé' }).last()
     ).toBeVisible()
