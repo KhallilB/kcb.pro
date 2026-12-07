@@ -146,7 +146,7 @@ export const projects: Project[] = [
     title: 'kbui',
     summary: 'A React library for forms, tables, and dialogs.',
     about:
-      'kbui is a React library for building screens people use to enter, review, and change data. Apps can share how a form or table behaves while choosing their own colours, spacing, and type.',
+      'kbui is the design library Khallil uses to build and try out interfaces for his projects. It gives him a familiar set of React buttons, fields, and dialogs to start with when he wants to test how a screen should work.',
     status: 'in-progress',
     startsOn: '2026-10-16',
     order: 2,
@@ -194,22 +194,21 @@ export const projects: Project[] = [
     ],
     brief: [
       {
-        heading: 'What a shared component handles',
+        heading: 'A small app made with kbui',
         body: [
-          'Consider a table where someone selects several records to archive. The app decides which records can be archived and sends the request. If it fails, the kbui table keeps the selection so the person can retry without finding every row again.',
+          'The day planner on the kbui site uses the library itself. Adding an activity opens a dialog with a text field and a save button. An empty field shows “Enter an activity.” Saving a name adds it to the plan as a checked item and updates the count.',
         ],
       },
       {
-        heading: 'How a team builds with it',
+        heading: 'Trying one control at a time',
         body: [
-          'A developer can try a component in the playground, switch between its states, and inspect the code. An input field, for example, keeps its label and error message connected. The app supplies the validation rule and the words that explain what went wrong.',
-          'For a larger task, such as editing a record from a list, kbui also provides working examples that teams can copy and adapt. The team owns that workflow and can update the underlying components as the library improves.',
+          'This portfolio’s Try view opens the kbui playground. Selecting Input shows the same field with help text, with an error, or disabled. The full catalog includes the code for each example, so the next project can start with a field that already works.',
         ],
       },
       {
-        heading: 'What a generated screen should do',
+        heading: 'The next test',
         body: [
-          'The longer-term goal is for someone to describe a screen in plain language and get an editable draft built from the same components. A person could then change one field without rebuilding the form. Generated screens would have to meet the same layout and accessibility checks as screens written by hand.',
+          'A useful next step is to take a form into a separate app and try saving it over a slow connection. If saving fails, does the draft stay in the field? Is it clear how to try again? Testing that small task gives Khallil a concrete reason to change a control, improve its example, or leave the decision to the app.',
         ],
       },
     ],
