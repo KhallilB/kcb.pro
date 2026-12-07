@@ -4,12 +4,7 @@ import { profile } from '@app/portfolio/content'
 import { catalog, image, project } from '@app/portfolio/domain/fixtures'
 import type { Media } from '@app/portfolio/domain/types'
 import { ProjectPage } from './pages/ProjectPage'
-import { SiteContext, type TomeHooks } from './site'
-
-const noTome: TomeHooks = {
-  supportsWebGL: () => false,
-  load: () => Promise.reject(new Error('no tome in tests')),
-}
+import { SiteContext } from './site'
 
 function visitAlpha(media?: Media[]) {
   return render(
@@ -19,7 +14,6 @@ function visitAlpha(media?: Media[]) {
         catalog: catalog([project({ media })]),
         progress: {},
         profile,
-        tome: noTome,
       }}
     >
       <MemoryRouter initialEntries={['/work/alpha']}>

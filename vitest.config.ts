@@ -1,4 +1,4 @@
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
 
 export default defineConfig({
   define: {
@@ -14,6 +14,7 @@ export default defineConfig({
     setupFiles: ['./app/test/setup.ts'],
     globals: true,
     include: ['app/**/*.test.ts', 'app/**/*.test.tsx', 'scripts/**/*.test.ts'],
+    exclude: [...configDefaults.exclude, 'archive/**'],
     coverage: {
       reporter: ['text', 'html'],
     },
