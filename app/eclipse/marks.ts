@@ -1,0 +1,96 @@
+import type { GlyphId, MarkId } from '../portfolio/domain/types'
+
+export type Shape = 'rect' | 'circle' | 'line' | 'path'
+type Attributes = Record<string, number>
+
+export interface Part {
+  shape: Shape
+  d?: string
+  a: Attributes
+  b: Attributes
+}
+
+export interface IconDef {
+  grid: [number, number]
+  weight: number
+  round: boolean
+  parts: Part[]
+}
+
+function part(shape: Shape, a: Attributes, b: Attributes = {}): Part {
+  return { shape, a, b }
+}
+
+function mark(...parts: Part[]): IconDef {
+  return { grid: [520, 380], weight: 28, round: false, parts }
+}
+
+function glyph(...parts: Part[]): IconDef {
+  return { grid: [24, 24], weight: 2.25, round: true, parts }
+}
+
+export const MARKS: Record<MarkId, IconDef> = {
+  wave: mark(
+    part('rect', { x: 14, y: 14, width: 272, height: 72, f: 1 }, { x: 124 }),
+    part('rect', { x: 124, y: 154, width: 272, height: 72, f: 1 }),
+    part(
+      'rect',
+      { x: 234, y: 294, width: 272, height: 72, f: 0 },
+      { x: 124, f: 1 }
+    )
+  ),
+  switch: mark(
+    part('rect', { x: 14, y: 74, width: 492, height: 232, rx: 116, f: 0 }),
+    part('circle', { cx: 130, cy: 190, r: 62, f: 0 }, { cx: 390, f: 1 })
+  ),
+  ring: mark(
+    part('circle', { cx: 260, cy: 190, r: 150, f: 0 }, { r: 124, f: 1 })
+  ),
+}
+
+export const GLYPHS: Record<GlyphId, IconDef> = {
+  email: glyph(
+    part(
+      'rect',
+      { x: 2.5, y: 6, width: 19, height: 13.5, rx: 2.5, f: 0 },
+      { y: 8.5, height: 12 }
+    ),
+    part('line', { x1: 3.4, y1: 7.6, x2: 12, y2: 13.6 }, { y1: 9, y2: 1.4 }),
+    part('line', { x1: 20.6, y1: 7.6, x2: 12, y2: 13.6 }, { y1: 9, y2: 1.4 })
+  ),
+  github: glyph(
+    part('line', { x1: 7, y1: 7.8, x2: 7, y2: 16.2 }),
+    { shape: 'path', d: 'M17 10.8c0 4.2-10 1.6-10 5.4', a: {}, b: {} },
+    part('circle', { cx: 7, cy: 5, r: 2.7, f: 0 }, { f: 1 }),
+    part('circle', { cx: 17, cy: 8, r: 2.7, f: 0 }, { f: 1 }),
+    part('circle', { cx: 7, cy: 19, r: 2.7, f: 0 }, { f: 1 })
+  ),
+  linkedin: glyph(
+    part('line', { x1: 5.4, y1: 10.4, x2: 5.4, y2: 19 }),
+    { shape: 'path', d: 'M11 19v-8.6m0 4c0-5.4 8-5.4 8 0V19', a: {}, b: {} },
+    part('circle', { cx: 5.4, cy: 5.6, r: 1.1, f: 1 }, { cy: 3 })
+  ),
+  resume: glyph(
+    part('rect', { x: 5, y: 2.5, width: 14, height: 19, rx: 2.5, f: 0 }),
+    part('line', { x1: 8.6, y1: 8, x2: 15.4, y2: 8 }),
+    part('line', { x1: 8.6, y1: 12, x2: 12, y2: 12 }, { x2: 15.4 }),
+    part('line', { x1: 8.6, y1: 16, x2: 9.6, y2: 16 }, { x2: 15.4 })
+  ),
+}
+
+const dimensions = new Set(['width', 'height', 'r', 'rx'])
+const lag = 0.125
+
+export function posed(def: IconDef, q: number): Attributes[] {
+  const span = 1 + lag * (def.parts.length - 1)
+  return def.parts.map(({ a, b }, index) => {
+    const progress = Math.max(0, Math.min(1, q * span - lag * index))
+    const attrs: Attributes = {}
+    for (const [key, from] of Object.entries(a)) {
+      const to = b[key] ?? from
+      const value = progress === 1 ? to : from + (to - from) * progress
+      attrs[key] = dimensions.has(key) ? Math.max(0, value) : value
+    }
+    return attrs
+  })
+}
