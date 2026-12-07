@@ -43,6 +43,8 @@ const IDLE_STEP = 7000
 // A winking field leans this far toward the viewer, a softer hover.
 const WINK_SWAY = 0.7
 const WINK_HOLD = 1600
+// A field's first opening names its other tabs in the same rhythm.
+const TABS_START = 900
 
 export function useMotion(
   root: RefObject<HTMLElement | null>,
@@ -52,6 +54,7 @@ export function useMotion(
   const current = useRef(targets)
   const refresh = useRef<(() => void) | null>(null)
   const arrival = useRef<number | null>(null)
+  const tabsCalled = useRef(new Set<string>())
   const deal = targets.deal
   useLayoutEffect(() => {
     current.current = targets
@@ -157,8 +160,7 @@ export function useMotion(
         !media?.matches &&
         !document.hidden &&
         t.open !== null &&
-        t.moon === null &&
-        !t.playing
+        t.moon === null
       )
     }
     function clearPulse(s: Spring) {
@@ -189,12 +191,20 @@ export function useMotion(
             if (read) read.scrollTop = 0
           }
         }
-        if (opening && phaseIdle() && active.length > 1) {
-          active.forEach((_, i) =>
-            phaseCall.push(
-              window.setTimeout(() => pulse(moon[i], 330), 640 + i * 330)
+        const id = fieldIds[t.open]
+        if (opening && phaseIdle() && !tabsCalled.current.has(id)) {
+          tabsCalled.current.add(id)
+          active
+            .map((_, i) => i)
+            .filter((i) => i !== next)
+            .forEach((i, beat) =>
+              phaseCall.push(
+                window.setTimeout(
+                  () => pulse(moon[i], ROLL_HOLD),
+                  TABS_START + beat * ROLL_STEP
+                )
+              )
             )
-          )
         }
       }
       display.field = t.open
