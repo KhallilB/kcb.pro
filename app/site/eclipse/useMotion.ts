@@ -154,6 +154,13 @@ export function useMotion(
     type Held = { spring: Spring; route: string }
     let scrub: (Held & { progress: number | null }) | null = null
     let pin: (Held & { value: number }) | null = null
+    // A phase swipe shows `to` ahead of the route; it ends when the route moves or a cancel settles.
+    let swipe: {
+      from: number
+      to: number
+      route: string
+      cancelled: boolean
+    } | null = null
 
     function cancelTick() {
       if (frame !== undefined) window.cancelAnimationFrame(frame)
@@ -199,8 +206,15 @@ export function useMotion(
       phaseCall.length = 0
       moon.forEach(clearPulse)
     }
+    function resetRead(field: number, index: number) {
+      const layer = layers[field][index]
+      if (layer?.dataset.layer !== 'read') return
+      const read = layer.querySelector<HTMLElement>('[data-phase="read"]')
+      if (read) read.scrollTop = 0
+    }
     function aimPhases(t: Targets) {
-      const next = t.phase ?? 0
+      if (swipe && swipe.route !== routeKey(t)) swipe = null
+      const next = swipe?.to ?? t.phase ?? 0
       const opening = display.field !== t.open
       const changing = !opening && display.current !== next
       if (opening || changing || !phaseIdle()) stopPhaseCall()
@@ -210,13 +224,9 @@ export function useMotion(
           display.previous = opening ? next : display.current
           const reveal = wipe[t.open]
           reveal.x = opening ? 1 : 0
+          reveal.target = 1
           reveal.v = 0
-          if (active[next]?.dataset.layer === 'read') {
-            const read = active[next].querySelector<HTMLElement>(
-              '[data-phase="read"]'
-            )
-            if (read) read.scrollTop = 0
-          }
+          resetRead(t.open, next)
         }
         const id = fieldIds[t.open]
         if (opening && phaseIdle() && !tabsCalled.current.has(id)) {
@@ -240,7 +250,10 @@ export function useMotion(
       display.field = t.open
       display.current = next
       const called = moon.findIndex((s) => pulses.has(s))
-      const name = t.moon ?? (called < 0 ? next : called)
+      // A swipe lights its neighbour's moon past halfway.
+      const back = swipe?.cancelled || (scrub && (scrub.progress ?? 0) <= 0.5)
+      const lit = swipe && back ? swipe.from : next
+      const name = t.moon ?? (called < 0 ? lit : called)
       if (opening || name !== display.name) {
         display.name = name
         label.x = 0
@@ -248,7 +261,7 @@ export function useMotion(
       }
       moon.forEach((s, i) => {
         s.target = Number(
-          t.open !== null && (i === next || i === t.moon || i === called)
+          t.open !== null && (i === lit || i === t.moon || i === called)
         )
       })
       grow.forEach((s, i) => {
@@ -305,7 +318,7 @@ export function useMotion(
       // Any route change drops the finger, and frees a pin so it cannot stick.
       if (scrub?.route !== key) scrub = null
       if (scrub && scrub.progress !== null && !media?.matches)
-        follow(scrub.spring, 1 - scrub.progress)
+        follow(scrub.spring, swipe ? scrub.progress : 1 - scrub.progress)
       if (pin) {
         // The spring's target was just aimed at the route.
         if (pin.route === key && pinHolds(pin.value, pin.spring.target))
@@ -323,6 +336,13 @@ export function useMotion(
         )
       )
       last = now
+      if (swipe?.cancelled && t.open !== null && wipe[t.open].x <= 0.001) {
+        const reveal = wipe[t.open]
+        display.current = display.previous
+        reveal.x = reveal.target = 1
+        reveal.v = 0
+        swipe = null
+      }
       if (!sizes) {
         element.style.setProperty('--r', l.r + 'px')
         sizes = measure(element, { layout: l, view })
@@ -363,13 +383,30 @@ export function useMotion(
     }
 
     live.current = {
-      begin(kind) {
-        if (kind === 'phase') throw new Error('not yet')
+      begin(kind, toPhase) {
         const t = current.current
-        if (scrub || pin) return
+        if (scrub || pin || swipe) return
+        const route = routeKey(t)
+        if (kind === 'phase') {
+          const from = t.phase ?? 0
+          const field = t.open
+          if (field === null || toPhase === undefined || toPhase === from)
+            return
+          if (!layers[field][toPhase]) return
+          stopPhaseCall()
+          resetRead(field, toPhase)
+          display.previous = display.current
+          display.current = toPhase
+          const reveal = wipe[field]
+          reveal.x = reveal.target = 0
+          reveal.v = 0
+          swipe = { from, to: toPhase, route, cancelled: false }
+          scrub = { spring: reveal, route, progress: null }
+          return
+        }
         const spring =
           kind === 'bio' ? (t.about ? about : null) : open[t.open ?? -1]
-        if (spring) scrub = { spring, route: routeKey(t), progress: null }
+        if (spring) scrub = { spring, route, progress: null }
       },
       move(progress) {
         if (!scrub || media?.matches) return
@@ -380,13 +417,16 @@ export function useMotion(
       },
       end(commit, velocity) {
         if (!scrub) return
-        const value = commit ? 0 : 1
-        release(scrub.spring, value, -velocity, Boolean(media?.matches))
+        // Close and bio scrub 1 − progress; a phase swipe scrubs the wipe itself.
+        const value = swipe ? Number(commit) : commit ? 0 : 1
+        const v = swipe ? velocity : -velocity
+        release(scrub.spring, value, v, Boolean(media?.matches))
+        if (swipe) swipe.cancelled = !commit
         pin = { ...scrub, value }
         scrub = null
         wake()
       },
-      active: () => scrub !== null || pin !== null,
+      active: () => scrub !== null || pin !== null || swipe !== null,
     }
 
     function remeasure() {

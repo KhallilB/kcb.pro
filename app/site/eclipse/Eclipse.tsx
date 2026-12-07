@@ -16,6 +16,7 @@ import {
   phasePath,
   placeOf,
   sides,
+  type Field,
   type Place,
   type Side,
 } from '@app/eclipse/fields'
@@ -39,6 +40,7 @@ const subscribe = () => () => {}
 const OWN_TOUCH =
   ".crest-game, iframe, [data-own-touch], [data-part='strip'], [data-part='filmstrip']"
 const BIO_CONTROLS = "[data-part='rim'], [data-part='line'] a"
+const PHASE_TRAVEL = 0.6
 // Native video controls sit along the bottom edge.
 const VIDEO_CONTROLS = 56
 
@@ -202,12 +204,15 @@ function Scene({ place }: { place: Place }) {
       if (ownsTouch(target, y)) return []
       const height = window.innerHeight
       if (active && !root.current?.querySelector('.crest-game'))
-        return pullDown(
-          target.closest<HTMLElement>("[data-phase='read']"),
-          height * 0.45,
-          () => scrub.begin('close'),
-          close
-        )
+        return [
+          ...pullDown(
+            target.closest<HTMLElement>("[data-phase='read']"),
+            height * 0.45,
+            () => scrub.begin('close'),
+            close
+          ),
+          ...sideways(active),
+        ]
       if (
         place.bio &&
         target.closest("[data-part='disc']") &&
@@ -222,6 +227,31 @@ function Scene({ place }: { place: Place }) {
       return []
     },
   })
+  function sideways(field: Field): Surface[] {
+    const at = field.phases.indexOf(place.phase ?? field.phases[0])
+    const width =
+      root.current
+        ?.querySelector(`[data-stage="${field.id}"]`)
+        ?.getBoundingClientRect().width || window.innerWidth
+    const steps = [
+      { direction: -1, to: at + 1 },
+      { direction: 1, to: at - 1 },
+    ] as const
+    return steps
+      .filter(({ to }) => to >= 0 && to < field.phases.length)
+      .map(({ direction, to }) => ({
+        spec: {
+          axis: 'x',
+          direction,
+          travel: width * PHASE_TRAVEL,
+          slop: DEFAULT_SLOP,
+        },
+        oneWay: true,
+        begin: () => scrub.begin('phase', to),
+        commit: () =>
+          navigate(phasePath(field, field.phases[to]), { replace: true }),
+      }))
+  }
   useEffect(() => {
     function escape(event: KeyboardEvent) {
       if (event.key === 'Escape' && !event.defaultPrevented) close()

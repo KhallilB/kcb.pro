@@ -391,3 +391,18 @@ test('a third selection and a reversal preserve what is already visible', () => 
     'hidden',
   ])
 })
+
+test('a wipe at 0 shows only the previous layer', () => {
+  const root = homeDom()
+  const stage = q(root, '[data-stage="waveboard"]')
+  paint(root, view, l, ids, { ...opened, wipe: [0, 1] }, sizes, {
+    ...onTry,
+    current: 1,
+  })
+  expect(
+    ['try', 'watch', 'read'].map(
+      (id) => q(stage, `[data-layer="${id}"]`).style.visibility
+    )
+  ).toEqual(['visible', 'hidden', 'hidden'])
+  expect(q(stage, '[data-layer="try"]').style.clipPath).toBe('')
+})

@@ -295,3 +295,121 @@ test('the open game blocks gestures', () => {
   settle()
   expect(r.location()).toBe('/work/waveboard')
 })
+
+test('a touch with no candidates never swallows the click', () => {
+  const r = renderAt('/')
+  settle()
+  const field = screen.getByLabelText('Open kbui')
+  touch('touchstart', field, [[200, 200]])
+  settle(50)
+  touch('touchmove', field, [[200, 240]])
+  settle(50)
+  touch('touchend', field, [])
+  fireEvent.click(field)
+  expect(r.location()).toBe('/work/kbui')
+})
+
+const PHASE_TRAVEL = 390 * 0.6
+const waveLine = (c: HTMLElement) =>
+  c.querySelector('[data-stage="waveboard"] > p')!
+const waveLayer = (c: HTMLElement, id: string) =>
+  c.querySelector<HTMLElement>(`[data-stage="waveboard"] [data-layer="${id}"]`)!
+const visibleLayers = (c: HTMLElement) =>
+  [...c.querySelectorAll<HTMLElement>('[data-stage="waveboard"] [data-layer]')]
+    .filter((layer) => layer.style.visibility === 'visible')
+    .map((layer) => layer.dataset.layer)
+// A settled layer has no clip: treat it as fully revealed.
+const radius = (layer: HTMLElement) =>
+  Number(/circle\(([\d.]+)px/.exec(layer.style.clipPath)?.[1] ?? Infinity)
+const swipeLeft = (target: Element, share: number, lift = true) =>
+  drag(target, [300, 200], [300 - PHASE_TRAVEL * share, 200], { lift })
+
+test("the neighbour's moon lights past halfway", () => {
+  const r = renderAt('/work/waveboard')
+  settle()
+  const line = waveLine(r.container)
+  const look = r.container.querySelector('[data-moon="look"]')!
+  swipeLeft(line, 0.4, false)
+  settle(1000)
+  expect(look.hasAttribute('data-on')).toBe(false)
+  touch('touchmove', line, [[300 - PHASE_TRAVEL * 0.6, 200]])
+  settle(1000)
+  expect(look.hasAttribute('data-on')).toBe(true)
+})
+
+test('phase scrub reveals the neighbour and commit keeps its motion', () => {
+  const r = renderAt('/work/waveboard')
+  settle()
+  const line = waveLine(r.container)
+  const look = waveLayer(r.container, 'look')
+  swipeLeft(line, 0.6, false)
+  settle(16)
+  expect(look.style.visibility).toBe('visible')
+  const radii = [radius(look)]
+  expect(radii[0]).toBeLessThan(Infinity)
+  touch('touchend', line, [])
+  expect(r.location()).toBe('/work/waveboard/look')
+  for (let i = 0; i < 60; i++) {
+    settle(16)
+    radii.push(radius(look))
+  }
+  radii.slice(1).forEach((r, i) => expect(r).toBeGreaterThanOrEqual(radii[i]))
+  expect(radii.at(-1)).toBe(Infinity)
+  expect(visibleLayers(r.container)).toEqual(['look'])
+})
+
+test('phase scrub cancel restores the current view', () => {
+  const r = renderAt('/work/waveboard')
+  settle()
+  const moves = swipeLeft(waveLine(r.container), 0.2)
+  expect(moves.at(-1)!.defaultPrevented).toBe(true)
+  settle()
+  expect(r.location()).toBe('/work/waveboard')
+  expect(visibleLayers(r.container)).toEqual(['watch'])
+  expect(waveLayer(r.container, 'watch').style.clipPath).toBe('')
+})
+
+test('a left swipe moves to the next view and replaces history', () => {
+  const r = renderAt('/work/waveboard')
+  settle()
+  swipeLeft(waveLine(r.container), 0.6)
+  settle()
+  expect(r.location()).toBe('/work/waveboard/look')
+  act(() => r.go(-1))
+  settle()
+  expect(r.location()).toBe('/work/waveboard/look')
+})
+
+test('a swipe with no neighbour does nothing', () => {
+  const r = renderAt('/work/waveboard')
+  settle()
+  const moves = drag(
+    waveLine(r.container),
+    [100, 200],
+    [100 + PHASE_TRAVEL * 0.6, 200]
+  )
+  expect(moves.some((m) => m.defaultPrevented)).toBe(false)
+  settle()
+  expect(r.location()).toBe('/work/waveboard')
+  expect(visibleLayers(r.container)).toEqual(['watch'])
+})
+
+test('swipes over the filmstrip belong to it', () => {
+  const r = renderAt('/work/waveboard/look')
+  settle()
+  const strip = r.container.querySelector(
+    '[data-stage="waveboard"] [data-part="filmstrip"]'
+  )!
+  const moves = swipeLeft(strip, 0.6)
+  expect(moves.some((m) => m.defaultPrevented)).toBe(false)
+  settle()
+  expect(r.location()).toBe('/work/waveboard/look')
+})
+
+test('the playground iframe exists once the project opens', () => {
+  renderAt('/work/kbui/look')
+  settle()
+  const iframe = document.querySelector('[data-stage="kbui"] iframe')
+  expect(iframe).not.toBeNull()
+  expect(iframe!.getAttribute('loading')).toBe('lazy')
+})

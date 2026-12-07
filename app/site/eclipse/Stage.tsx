@@ -19,20 +19,21 @@ interface Props {
   onPlaying?(playing: boolean): void
 }
 
+// Mounts once the project opens, so a swipe toward Try reveals a loaded frame.
 function Playground({
   src,
   name,
-  active,
+  open,
 }: {
   src: string
   name: string
-  active: boolean
+  open: boolean
 }) {
-  const [visited, setVisited] = useState(active)
+  const [visited, setVisited] = useState(open)
   useEffect(() => {
-    if (active) setVisited(true)
-  }, [active])
-  return active || visited ? (
+    if (open) setVisited(true)
+  }, [open])
+  return open || visited ? (
     <iframe
       title={name + ' playground'}
       src={src}
@@ -92,7 +93,7 @@ export function Stage({
                   <Playground
                     src={field.playground}
                     name={field.name}
-                    active={active}
+                    open={open}
                   />
                 ) : (
                   <Demo id={field.demo} mark={field.mark} />

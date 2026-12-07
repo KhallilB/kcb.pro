@@ -745,8 +745,13 @@ describe('the scrub handle', () => {
     expect(scrub.active()).toBe(false)
     expect(stageOpen(r.container)).toBe(0)
   })
-  test('phase scrubbing is not wired yet', () => {
+  test('a phase scrub needs a neighbour other than the current view', () => {
     openKbui()
-    expect(() => scrub.begin('phase', 1)).toThrow('not yet')
+    act(() => scrub.begin('phase', 0))
+    expect(scrub.active()).toBe(false)
+    act(() => scrub.begin('phase', 9))
+    expect(scrub.active()).toBe(false)
+    act(() => scrub.begin('phase', 1))
+    expect(scrub.active()).toBe(true)
   })
 })

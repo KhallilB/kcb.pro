@@ -15,6 +15,8 @@ export interface Surface {
   commit(): void
   /** The scroll box the touch began in: its first move claims only toward progress, at the top. */
   scroller?: HTMLElement
+  /** Locking the other way drops the surface, leaving the axis to a sibling. */
+  oneWay?: boolean
 }
 
 export interface TouchGestureOptions {
@@ -44,11 +46,14 @@ function decide(
 ): GestureState | 'drop' | 'wait' {
   const state = gesture.move(s)
   if (state.kind === 'rejected') return 'drop'
-  const { scroller, spec } = surface
-  if (!scroller) return state.kind === 'dragging' ? state : 'wait'
+  const { scroller, spec, oneWay } = surface
+  const toward = (s[spec.axis] - first[spec.axis]) * spec.direction > 0
+  if (!scroller) {
+    if (state.kind !== 'dragging') return 'wait'
+    return !oneWay || toward ? state : 'drop'
+  }
   if (s.x === first.x && s.y === first.y) return 'wait'
   // Scroller surfaces use slop 0: the first real move decides, else the scroll keeps the touch.
-  const toward = (s[spec.axis] - first[spec.axis]) * spec.direction > 0
   return state.kind === 'dragging' && toward && scroller.scrollTop <= 0
     ? state
     : 'drop'
@@ -128,9 +133,11 @@ export function useTouchGesture(
       const s = sampleOf(event.touches, touch.id, event.timeStamp)
       if (!s) return
       const { first } = touch
+      // Only a touch a gesture could still own may swallow the click.
       if (
+        (touch.winner || touch.candidates.length) &&
         Math.max(Math.abs(s.x - first.x), Math.abs(s.y - first.y)) >
-        DEFAULT_SLOP
+          DEFAULT_SLOP
       )
         arm()
       const { scrub, reduced } = latest.current
@@ -153,7 +160,7 @@ export function useTouchGesture(
       }
       // A refused begin, or a route change under the finger, drops the scrub.
       if (!scrub.active()) return cancel()
-      event.preventDefault()
+      if (event.cancelable) event.preventDefault()
       if (state?.kind === 'dragging' && !reduced) scrub.move(state.progress)
     }
 
@@ -177,7 +184,7 @@ export function useTouchGesture(
       if (document.hidden) cancel()
     }
 
-    element.addEventListener('touchstart', start, { passive: false })
+    element.addEventListener('touchstart', start, { passive: true })
     element.addEventListener('touchmove', move, { passive: false })
     element.addEventListener('touchend', end)
     element.addEventListener('touchcancel', lost)

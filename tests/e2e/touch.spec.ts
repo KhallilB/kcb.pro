@@ -87,3 +87,15 @@ test('a cancelled drag on a link does not follow it @touch', async ({
   await page.waitForTimeout(300)
   await expect(page).toHaveURL(/\/work\/kbui$/)
 })
+
+test('a sideways swipe changes the view without a new history entry @touch', async ({
+  page,
+}) => {
+  await page.goto('/work/kbui')
+  await expect(page.locator('[data-part="root"][data-live]')).toBeAttached()
+  const entries = await page.evaluate(() => history.length)
+  // Starts on the field's margin: the playground iframe below keeps its own touches.
+  await swipe(page, { x: 330, y: 100 }, { x: 60, y: 100 }, 400)
+  await expect(page).toHaveURL(/\/work\/kbui\/look$/)
+  expect(await page.evaluate(() => history.length)).toBe(entries)
+})
