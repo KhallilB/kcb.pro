@@ -39,7 +39,7 @@ const INTRO_HOLD = 250
 const ROLL_START = 1750
 const ROLL_STEP = 1400
 const ROLL_HOLD = 800
-const IDLE_STEP = 5000
+const IDLE_STEP = 7000
 // A winking field leans this far toward the viewer, a softer hover.
 const WINK_SWAY = 0.7
 const WINK_HOLD = 1600

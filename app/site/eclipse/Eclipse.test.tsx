@@ -290,7 +290,7 @@ test('the first idle wink waits out the roll call, plays Waveboard slowly, and l
   const r = renderAt('/')
   const crest = r.container.querySelector('[data-mark="waveboard"] path')!
   const rest = crest.getAttribute('d')
-  settle(9999)
+  settle(13999)
   expect(crest.getAttribute('d')).toBe(rest)
   settle(650)
   expect(crest.getAttribute('d')).not.toBe(rest)
@@ -392,7 +392,7 @@ function idleBeats(c: HTMLElement, from: number, to: number) {
 test('idle winks keep playing while the pointer rests on a field', () => {
   const r = renderAt('/')
   fireEvent.pointerEnter(screen.getByLabelText('Open kbui'))
-  expect(idleBeats(r.container, 8000, 22000).length).toBeGreaterThanOrEqual(2)
+  expect(idleBeats(r.container, 8000, 30000).length).toBeGreaterThanOrEqual(2)
 })
 test('after the roll call the links stay still', () => {
   const r = renderAt('/')
@@ -402,13 +402,13 @@ test('after the roll call the links stay still', () => {
     expect(lit(r.container)).toEqual([])
   }
 })
-test('idle winks come about five seconds apart', () => {
+test('idle winks come about seven seconds apart', () => {
   const r = renderAt('/')
-  const beats = idleBeats(r.container, 8000, 31000)
+  const beats = idleBeats(r.container, 8000, 40000)
   expect(beats.length).toBeGreaterThanOrEqual(4)
   beats.slice(1).forEach((t, i) => {
-    expect(t - beats[i]).toBeGreaterThan(4800)
-    expect(t - beats[i]).toBeLessThan(5200)
+    expect(t - beats[i]).toBeGreaterThan(6800)
+    expect(t - beats[i]).toBeLessThan(7200)
   })
 })
 
