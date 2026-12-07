@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState, type RefObject } from 'react'
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { MARKS } from '@app/eclipse/marks'
 import { Icon } from './Icon'
@@ -15,6 +15,22 @@ export function WaveTransfer({ launcher, water, onFinish }: Props) {
     pose: number
     color: string
   } | null>(null)
+  const copy = useRef<SVGSVGElement>(null)
+  const visible = frame !== null
+  useLayoutEffect(() => {
+    if (!visible) return
+    const source = launcher.current?.querySelectorAll('path')
+    copy.current?.querySelectorAll('path').forEach((path, index) => {
+      const stroke = source?.[index]
+      if (!stroke) return
+      const transform = getComputedStyle(stroke).transform
+      if (transform !== 'none')
+        path.animate([{ transform }, { transform: 'none' }], {
+          duration: 180,
+          easing: 'ease-out',
+        })
+    })
+  }, [launcher, visible])
   useLayoutEffect(() => {
     const icon = launcher.current?.querySelector('svg')
     const source = icon?.getScreenCTM?.()
@@ -49,6 +65,7 @@ export function WaveTransfer({ launcher, water, onFinish }: Props) {
   if (!frame) return null
   return createPortal(
     <svg
+      ref={copy}
       className="crest-transfer"
       aria-hidden="true"
       viewBox="0 0 520 380"

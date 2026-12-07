@@ -9,6 +9,16 @@ test('the clicked wave ripples and travels into the board before the first pearl
   await page.clock.install({ time: new Date('2026-01-01T12:00:00') })
   await page.clock.pauseAt(new Date('2026-01-01T12:00:01'))
   const initial = await launch.locator('path').first().getAttribute('d')
+  await launch
+    .locator('path')
+    .first()
+    .evaluate((path) => {
+      const animation = path.getAnimations()[0]
+      const timing = animation.effect!.getTiming()
+      animation.pause()
+      animation.currentTime =
+        Number(timing.delay) + Number(timing.duration) * 0.08
+    })
   const source = await launch.locator('path').first().boundingBox()
   await launch.press('Enter')
   const wave = page.locator('.crest-transfer path').first()
@@ -183,26 +193,32 @@ test('an existing opt-in still saves scores and counts game activity', async ({
     .toBe('1')
 })
 
-test('the wave mark ripples once and leaves the project open', async ({
+test('the wave invitation repeats with a rest and stops during play', async ({
   page,
 }) => {
   await page.goto('/work/waveboard/look')
   const icon = page.getByRole('button', { name: 'Ride the waves' })
   const strokes = icon.locator('path')
   await expect(strokes).toHaveCount(3)
-  const timings = await strokes.evaluateAll((paths) =>
-    paths.map((path) => path.getAnimations()[0]?.effect?.getTiming())
+  const repeats = await strokes.evaluateAll((paths) =>
+    paths.map((path) => {
+      const animation = path.getAnimations()[0]
+      const timing = animation?.effect?.getTiming()
+      return !!timing && timing.iterations === Infinity
+    })
   )
-  expect(timings.every((timing) => timing?.iterations === 1)).toBe(true)
-  expect(timings[1]!.delay).toBeGreaterThan(timings[0]!.delay!)
-  expect(timings[2]!.delay).toBeGreaterThan(timings[1]!.delay!)
-  await strokes.evaluateAll((paths) =>
-    Promise.all(
-      paths.flatMap((path) =>
-        path.getAnimations().map((a) => a.finished.then(() => null))
-      )
-    )
-  )
+  expect(repeats).toEqual([true, true, true])
+  const poses = await strokes.first().evaluate((path) => {
+    const animation = path.getAnimations()[0]
+    const { duration, delay } = animation.effect!.getTiming()
+    return [0.08, 0.6, 1.08].map((phase) => {
+      animation.currentTime = Number(delay) + Number(duration) * phase
+      return new DOMMatrix(getComputedStyle(path).transform).m42
+    })
+  })
+  expect(poses[0]).toBeLessThan(-18)
+  expect(poses[1]).toBe(0)
+  expect(poses[2]).toBeCloseTo(poses[0])
   await expect(page.getByLabel('Round score')).toHaveCount(0)
   await page.getByRole('button', { name: 'Next shot' }).click()
   await icon.press('Enter')
@@ -211,7 +227,16 @@ test('the wave mark ripples once and leaves the project open', async ({
   await expect(
     page.getByRole('button', { name: /Show screenshot 2/ })
   ).toHaveAttribute('aria-current', 'true')
-  await expect(strokes.first()).toHaveCSS('transform', 'none')
+  await icon.press('Enter')
+  await expect(
+    page.getByRole('button', { name: 'Back to board' })
+  ).toBeVisible()
+  const closeIcon = page.getByRole('button', { name: 'Close wave game' })
+  await expect(closeIcon.locator('path').first()).toHaveCSS(
+    'animation-name',
+    'none'
+  )
+  await page.keyboard.press('Escape')
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.reload()
   await expect(strokes.first()).toHaveCSS('animation-name', 'none')
