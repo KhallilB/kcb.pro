@@ -145,7 +145,7 @@ test('launch content: waveboard and kbui carry fields', () => {
   })
   expect(f('kbui')).toEqual({
     colour: 'verm', mark: 'switch', demo: 'kbui',
-    playground: 'https://kbui.kcb.pro/playground/#playground',
+    playground: 'https://kbui.kcb.pro/playground/?embed=compact',
   })
   expect(profile.bio).toHaveLength(5)
   expect(profile.bio[0]).toMatch(/^I grew up in Jamaica/)

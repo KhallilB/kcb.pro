@@ -1,7 +1,6 @@
 import type { Project } from '../domain/types'
 
 const waveboardCommunity = 'https://github.com/KhallilB/waveboard-community'
-const kbuiPlayground = 'https://kbui.kcb.pro/playground/#playground'
 
 export const projects: Project[] = [
   {
@@ -135,7 +134,7 @@ export const projects: Project[] = [
       colour: 'verm',
       mark: 'switch',
       demo: 'kbui',
-      playground: kbuiPlayground,
+      playground: 'https://kbui.kcb.pro/playground/?embed=compact',
     },
     kind: 'endeavor',
     title: 'kbui',
@@ -154,7 +153,7 @@ export const projects: Project[] = [
     signature:
       'If a bulk action fails, the shared table keeps your selection so you can try again.',
     links: [
-      { label: 'Playground', href: kbuiPlayground },
+      { label: 'Playground', href: 'https://kbui.kcb.pro/playground/#playground' },
       { label: 'Package', href: 'https://www.npmjs.com/package/@kb.ui/react' },
       { label: 'Source', href: 'https://github.com/KhallilB/kbui' },
     ],

@@ -33,15 +33,17 @@ test('a stage shows the demo window, name, one line and project links', () => {
 })
 
 test('kbui loads its live playground on Try and preserves it across phase changes', () => {
-  const url = 'https://kbui.kcb.pro/playground/#playground'
   const { rerender } = render(<Stage field={kbui} open phase="look" />)
   expect(screen.queryByTitle('kbui playground')).toBeNull()
   rerender(<Stage field={kbui} open phase="try" />)
   const frame = screen.getByTitle('kbui playground')
-  expect(frame).toHaveAttribute('src', url)
+  expect(frame).toHaveAttribute(
+    'src',
+    'https://kbui.kcb.pro/playground/?embed=compact'
+  )
   expect(screen.getByRole('link', { name: 'Playground' })).toHaveAttribute(
     'href',
-    url
+    'https://kbui.kcb.pro/playground/#playground'
   )
   rerender(<Stage field={kbui} open phase="read" />)
   expect(frame.closest('[inert]')).not.toBeNull()
