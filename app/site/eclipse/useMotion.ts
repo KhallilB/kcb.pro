@@ -41,7 +41,7 @@ const ROLL_STEP = 1400
 const ROLL_HOLD = 800
 const IDLE_STEP = 2800
 // A winking field leans this far toward the viewer, a softer hover.
-const WINK_SWAY = 0.4
+const WINK_SWAY = 0.7
 
 export function useMotion(
   root: RefObject<HTMLElement | null>,
@@ -318,13 +318,12 @@ export function useMotion(
     })
     if (fanAt > Date.now())
       rollCall.push(window.setTimeout(wake, fanAt - Date.now()))
-    const sequence = [...wink, ...link]
+    // Links speak only in the arrival roll call; idle beats are field winks.
     let next = 0
     const winks = window.setInterval(() => {
       if (!idle() || Date.now() < quietUntil) return
-      let index = next++ % sequence.length
-      if (index === current.current.peek) index = next++ % sequence.length
-      pulse(sequence[index], index < wink.length ? 900 : 1300)
+      const index = next++ % wink.length
+      if (index !== current.current.peek) pulse(wink[index], 900)
     }, IDLE_STEP)
     refresh.current = wake
     element.setAttribute('data-live', '')

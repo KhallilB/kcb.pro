@@ -387,16 +387,18 @@ function idleBeats(c: HTMLElement, from: number, to: number) {
   }
   return beats
 }
-test('idle motion keeps playing while the pointer rests on a field', () => {
+test('idle winks keep playing while the pointer rests on a field', () => {
   const r = renderAt('/')
   fireEvent.pointerEnter(screen.getByLabelText('Open kbui'))
-  const seen: string[] = []
+  expect(idleBeats(r.container, 8000, 20000)).toBeGreaterThanOrEqual(2)
+})
+test('after the roll call the links stay still', () => {
+  const r = renderAt('/')
   settle(8000)
   for (let t = 8000; t < 30000; t += 100) {
     settle(100)
-    for (const n of lit(r.container)) if (!seen.includes(n)) seen.push(n)
+    expect(lit(r.container)).toEqual([])
   }
-  expect(seen).toEqual(['Email', 'GitHub', 'LinkedIn', 'Résumé'])
 })
 test('idle motion comes round about every three seconds', () => {
   const r = renderAt('/')
