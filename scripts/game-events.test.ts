@@ -4,25 +4,18 @@ import worker from '../server/game-events'
 const origin = 'https://kcb.pro'
 const endpoint = origin + '/api/game-events'
 
-test('the worker rejects unrecognized, cross-origin and nonconsenting events', async () => {
+test('the worker rejects unrecognized events and missing or cross-origin requests', async () => {
   const writeDataPoint = vi.fn()
   const env = { GAME_EVENTS: { writeDataPoint }, ASSETS: { fetch: vi.fn() } }
-  const send = (cookie: string, event: string, requestOrigin = origin) =>
-    worker.fetch(
-      new Request(endpoint, {
-        method: 'POST',
-        headers: { cookie, origin: requestOrigin, 'X-Game-Event': event },
-      }),
-      env
-    )
-
-  for (const cookie of ['', 'game_choice=decline', 'game_choice=scores']) {
-    expect((await send(cookie, 'reef')).status).toBe(403)
+  const send = (event: string, requestOrigin?: string) => {
+    const headers = new Headers({ 'X-Game-Event': event })
+    if (requestOrigin) headers.set('Origin', requestOrigin)
+    return worker.fetch(new Request(endpoint, { method: 'POST', headers }), env)
   }
-  expect((await send('game_choice=share', 'anything')).status).toBe(400)
-  expect(
-    (await send('game_choice=share', 'reef', 'https://other.example')).status
-  ).toBe(403)
+
+  expect((await send('anything', origin)).status).toBe(400)
+  expect((await send('reef', 'https://other.example')).status).toBe(403)
+  expect((await send('reef')).status).toBe(403)
   expect(writeDataPoint).not.toHaveBeenCalled()
 })
 
@@ -41,11 +34,7 @@ test('the worker writes just the game name and event label for every supported e
     const response = await worker.fetch(
       new Request(endpoint, {
         method: 'POST',
-        headers: {
-          cookie: 'game_choice=share; wave_best=139',
-          origin,
-          'X-Game-Event': event,
-        },
+        headers: { origin, 'X-Game-Event': event },
       }),
       env
     )
@@ -65,7 +54,7 @@ test('the worker requires POST and a binding for otherwise valid events', async 
   const missingBinding = await worker.fetch(
     new Request(endpoint, {
       method: 'POST',
-      headers: { cookie: 'game_choice=share', origin, 'X-Game-Event': 'reef' },
+      headers: { origin, 'X-Game-Event': 'reef' },
     }),
     env
   )

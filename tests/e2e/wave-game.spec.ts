@@ -122,7 +122,7 @@ test('the first tap teaches steering and a reduced-motion round counts each ring
   await page.close()
 })
 
-test('new visitors can play without cookie settings, saved cookies or event counts', async ({
+test('new visitors can play without saving a preference, score or event counts', async ({
   page,
   context,
 }) => {
@@ -148,24 +148,24 @@ test('new visitors can play without cookie settings, saved cookies or event coun
   expect(
     await page.evaluate(() => localStorage.getItem('wave_best'))
   ).toBeNull()
-  expect((await context.cookies()).some((c) => c.name === 'wave_best')).toBe(
-    false
-  )
+  expect(
+    await page.evaluate(() => localStorage.getItem('game_choice'))
+  ).toBeNull()
+  expect(await context.cookies()).toEqual([])
 
   await page.getByRole('button', { name: 'Back to board' }).click()
   await expect(settings).toHaveCount(0)
-  expect(
-    (await context.cookies()).some((cookie) => cookie.name === 'game_choice')
-  ).toBe(false)
+  expect(await context.cookies()).toEqual([])
 })
 
-test('an existing opt-in still saves scores and counts game activity', async ({
+test('a local sharing preference saves scores and reports without sending cookies', async ({
   page,
   context,
   baseURL,
 }) => {
+  await page.addInitScript(() => localStorage.setItem('game_choice', 'share'))
   await context.addCookies([
-    { name: 'game_choice', value: 'share', url: baseURL! },
+    { name: 'unrelated', value: 'example', url: baseURL! },
   ])
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/work/waveboard')
@@ -179,7 +179,9 @@ test('an existing opt-in still saves scores and counts game activity', async ({
     )
   const opened = received('open-keyboard')
   await page.getByRole('button', { name: 'Ride the waves' }).press('Enter')
-  expect((await opened).status()).toBe(204)
+  const response = await opened
+  expect(response.status()).toBe(204)
+  expect((await response.request().allHeaders()).cookie).toBeUndefined()
   const started = received('start-auto')
   await page.clock.runFor(1500)
   expect((await started).status()).toBe(204)
@@ -196,11 +198,9 @@ test('an existing opt-in still saves scores and counts game activity', async ({
 test('a scores-only preference keeps the best score locally across visits', async ({
   page,
   context,
-  baseURL,
 }) => {
-  await context.addCookies([
-    { name: 'game_choice', value: 'scores', url: baseURL! },
-  ])
+  await page.goto('/work/waveboard')
+  await page.evaluate(() => localStorage.setItem('game_choice', 'scores'))
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.clock.install({ time: 0 })
   await page.clock.pauseAt(10_000)
@@ -217,9 +217,7 @@ test('a scores-only preference keeps the best score locally across visits', asyn
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem('wave_best')))
     .toBe('1')
-  expect((await context.cookies()).map((cookie) => cookie.name)).toEqual([
-    'game_choice',
-  ])
+  expect(await context.cookies()).toEqual([])
 
   await page.reload()
   await launch.click()
@@ -230,7 +228,7 @@ test('a scores-only preference keeps the best score locally across visits', asyn
   expect(events).toEqual([])
 })
 
-test('an existing best score moves from its cookie to localStorage', async ({
+test('an existing scores-only preference and best migrate together', async ({
   page,
   context,
   baseURL,
@@ -251,9 +249,41 @@ test('an existing best score moves from its cookie to localStorage', async ({
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem('wave_best')))
     .toBe('12')
-  expect((await context.cookies()).map((cookie) => cookie.name)).toEqual([
-    'game_choice',
+  expect(await page.evaluate(() => localStorage.getItem('game_choice'))).toBe(
+    'scores'
+  )
+  expect(await context.cookies()).toEqual([])
+})
+
+test('a local decline takes precedence over legacy sharing consent', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await context.addCookies([
+    { name: 'game_choice', value: 'share', url: baseURL! },
   ])
+  await page.addInitScript(() => localStorage.setItem('game_choice', 'decline'))
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.clock.install({ time: 0 })
+  await page.clock.pauseAt(10_000)
+  const events: string[] = []
+  page.on('request', (request) => {
+    if (request.url().endsWith('/api/game-events')) events.push(request.url())
+  })
+  await page.goto('/work/waveboard')
+  await page.getByRole('button', { name: 'Ride the waves' }).click()
+  await page.getByRole('button', { name: 'Move up' }).click()
+
+  await expect(page.getByLabel('Personal best')).toHaveText('HIGH1')
+  expect(events).toEqual([])
+  expect(
+    await page.evaluate(() => localStorage.getItem('wave_best'))
+  ).toBeNull()
+  expect(await page.evaluate(() => localStorage.getItem('game_choice'))).toBe(
+    'decline'
+  )
+  expect(await context.cookies()).toEqual([])
 })
 
 test('blocked localStorage leaves the game and in-memory best playable', async ({
@@ -262,8 +292,12 @@ test('blocked localStorage leaves the game and in-memory best playable', async (
   baseURL,
 }) => {
   await context.addCookies([
-    { name: 'game_choice', value: 'scores', url: baseURL! },
+    { name: 'game_choice', value: 'share', url: baseURL! },
   ])
+  const events: string[] = []
+  page.on('request', (request) => {
+    if (request.url().endsWith('/api/game-events')) events.push(request.url())
+  })
   await page.addInitScript(() => {
     Object.defineProperty(window, 'localStorage', {
       get() {
@@ -279,6 +313,7 @@ test('blocked localStorage leaves the game and in-memory best playable', async (
   await page.getByRole('button', { name: 'Move up' }).click()
 
   await expect(page.getByLabel('Personal best')).toHaveText('HIGH1')
+  expect(events).toEqual([])
   expect((await context.cookies()).map((cookie) => cookie.name)).toEqual([
     'game_choice',
   ])
@@ -287,11 +322,8 @@ test('blocked localStorage leaves the game and in-memory best playable', async (
 test('an opted-in visitor can score when event reporting is offline', async ({
   page,
   context,
-  baseURL,
 }) => {
-  await context.addCookies([
-    { name: 'game_choice', value: 'share', url: baseURL! },
-  ])
+  await page.addInitScript(() => localStorage.setItem('game_choice', 'share'))
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.clock.install({ time: 0 })
   await page.clock.pauseAt(10_000)
@@ -316,7 +348,6 @@ test('the built preview enforces the game event HTTP contract', async ({
 }) => {
   const endpoint = '/api/game-events'
   const headers = {
-    cookie: 'game_choice=share',
     origin: baseURL!,
     'X-Game-Event': 'reef',
   }
@@ -327,7 +358,7 @@ test('the built preview enforces the game event HTTP contract', async ({
   expect(
     (
       await request.post(endpoint, {
-        headers: { ...headers, cookie: 'game_choice=scores' },
+        headers: { 'X-Game-Event': 'reef' },
       })
     ).status()
   ).toBe(403)

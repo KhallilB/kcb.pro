@@ -1,42 +1,33 @@
-import { allowsScoreStorage, cookieValue } from '@app/eclipse/game-preference'
-import { readGameCookies } from './game-cookies'
+import { allowsScoreStorage, readGamePreference } from './game-preference'
 
-const bestKey = 'wave_best'
+export const bestScoreKey = 'wave_best'
 
-function parseBest(value: string | null | undefined) {
+export function parseBest(value: string | null | undefined) {
   const score = Number(value)
   return Number.isSafeInteger(score) && score > 0 ? score : 0
 }
 
 function readLocalBest() {
   try {
-    return parseBest(localStorage.getItem(bestKey))
+    return parseBest(localStorage.getItem(bestScoreKey))
   } catch {
     return 0
   }
 }
 
 export function savedBest() {
-  const cookies = readGameCookies()
-  if (!allowsScoreStorage(cookies)) return 0
-  return Math.max(readLocalBest(), parseBest(cookieValue(cookies, bestKey)))
+  return allowsScoreStorage(readGamePreference()) ? readLocalBest() : 0
 }
 
 export function rememberBest(score: number) {
-  const cookies = readGameCookies()
-  if (!allowsScoreStorage(cookies)) return Math.max(score, 0)
+  if (!allowsScoreStorage(readGamePreference())) return Math.max(score, 0)
 
   const stored = readLocalBest()
-  const legacy = parseBest(cookieValue(cookies, bestKey))
-  const best = Math.max(score, stored, legacy)
+  const best = Math.max(score, stored)
   try {
-    if (best > stored) localStorage.setItem(bestKey, String(best))
-    if (legacy > 0) {
-      const secure = location.protocol === 'https:' ? '; Secure' : ''
-      document.cookie = `${bestKey}=; Path=/work/waveboard; SameSite=Lax; Max-Age=0${secure}`
-    }
+    if (best > stored) localStorage.setItem(bestScoreKey, String(best))
   } catch {
-    /* Play stays available when the browser blocks storage. */
+    /* Keep the current best in memory when saving fails. */
   }
   return best
 }

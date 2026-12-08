@@ -4,7 +4,6 @@ import {
   gameEventPath,
   gameEvents,
 } from '../app/eclipse/game-events'
-import { allowsGameEvents } from '../app/eclipse/game-preference'
 
 interface Dataset {
   writeDataPoint(point: { blobs: string[] }): void
@@ -17,10 +16,7 @@ export function countRequest(request: Request, dataset?: Dataset) {
       status: 405,
       headers: { Allow: gameEventMethod },
     })
-  if (
-    request.headers.get('Origin') !== origin ||
-    !allowsGameEvents(request.headers.get('Cookie') ?? '')
-  ) {
+  if (request.headers.get('Origin') !== origin) {
     return new Response(null, { status: 403 })
   }
   const event = request.headers.get(gameEventHeader)

@@ -4,14 +4,14 @@ import {
   gameEventPath,
   type GameEvent,
 } from '@app/eclipse/game-events'
-import { allowsGameEvents } from '@app/eclipse/game-preference'
-import { readGameCookies } from './game-cookies'
+import { readGamePreference } from './game-preference'
 
 export function reportGameEvent(event: GameEvent) {
-  if (!allowsGameEvents(readGameCookies())) return
+  if (readGamePreference() !== 'share') return
   void fetch(gameEventPath, {
     method: gameEventMethod,
     headers: { [gameEventHeader]: event },
+    credentials: 'omit',
     keepalive: true,
   }).catch(() => {})
 }
