@@ -6,7 +6,8 @@ import {
 } from 'react'
 import { layout } from '@app/eclipse/geometry'
 import { advance, spring, TUNING, type Spring } from '@app/eclipse/spring'
-import { measure, paint, type PhaseDisplay } from './paint'
+import { measureScene, type SceneSizes } from './measureScene'
+import { paint, type PhaseDisplay } from './paint'
 
 export interface Targets {
   displayedSide: string
@@ -118,7 +119,7 @@ export function useMotion(
     let fallback: number | undefined
     let last = performance.now()
     let mounted = true
-    let sizes: ReturnType<typeof measure> | undefined
+    let sizes: SceneSizes | undefined
     const layers = Array.from(
       element.querySelectorAll('[data-stage]'),
       (stage) => [...stage.querySelectorAll<HTMLElement>('[data-layer]')]
@@ -284,10 +285,7 @@ export function useMotion(
         Boolean(media?.matches || (firstPaint && t.openFieldIndex !== null))
       )
       last = now
-      if (!sizes) {
-        element.style.setProperty('--r', l.r + 'px')
-        sizes = measure(element, { layout: l, view })
-      }
+      sizes ??= measureScene(element, l, view)
       paint(
         element,
         view,

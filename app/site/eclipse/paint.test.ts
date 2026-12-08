@@ -2,7 +2,8 @@ import { createElement as h } from 'react'
 import { render } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { expect, test, vi } from 'vitest'
-import { measure, paint } from './paint'
+import { measureScene } from './measureScene'
+import { paint } from './paint'
 import { layout } from '@app/eclipse/geometry'
 import { contactLinks, fieldsFor } from '@app/eclipse/fields'
 import { content, profile } from '@app/portfolio/content'
@@ -55,7 +56,7 @@ function homeDom(fields = demoFields()) {
 const view = { width: 1280, height: 800 },
   l = layout(view, 2),
   ids = ['waveboard', 'kbui']
-const sizes = { rest: 143, full: 565, faceW: 537.92, labels: [47, 62, 74, 70] }
+const sizes = { rest: 143, full: 565, faceW: 537.92, labels: [47, 62, 74, 70], below: [0, 0] }
 const rest = {
   wipe: [1, 1],
   grow: [0, 0],
@@ -216,7 +217,7 @@ test('measure reads untransformed content and full labels even before the arc is
     value: length,
   })
   try {
-    expect(measure(root)).toEqual({
+    expect(measureScene(root, l, view)).toEqual({
       rest: 143,
       full: 565,
       faceW: 538,

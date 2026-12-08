@@ -28,74 +28,19 @@ import {
   type IconDef,
 } from '@app/eclipse/marks'
 
-function part<T extends Element = HTMLElement>(
-  parent: Element,
-  name: string
-): T {
-  return parent.querySelector<T>(`[data-part="${name}"]`)!
-}
+import type { SceneSizes } from './measureScene'
+import { part, style } from './sceneDom'
 
 function attr(node: Element, key: string, value: string | number) {
   const text = String(value)
   if (node.getAttribute(key) !== text) node.setAttribute(key, text)
 }
 
-function style(node: HTMLElement, key: string, value: string | number) {
-  const text = String(value)
-  if (node.style.getPropertyValue(key) !== text)
-    node.style.setProperty(key, text)
-}
-
-type SceneSizes = Sizes & { below?: number[] }
-
 export interface PhaseDisplay {
   field: number | null
   current: number
   previous: number
   name: number
-}
-
-export function measure(
-  root: HTMLElement,
-  scene?: { layout: Layout; view: Viewport }
-): SceneSizes {
-  const stages = [...root.querySelectorAll<HTMLElement>('[data-stage]')]
-  if (scene) {
-    const { layout, view } = scene
-    stages.forEach((stage, i) => {
-      const width = stage.querySelector('[data-layer]:nth-child(2)')
-        ? phaseWindow(layout, view, layout.slots[i], 0).width
-        : layout.stageW
-      style(stage, 'width', `${width}px`)
-    })
-  }
-  const face = part(root, 'face')
-  const bio = part(root, 'bio')
-  const labels = Array.from(
-    root.querySelectorAll<SVGTextElement>('[data-link] text'),
-    (text) => {
-      // A textPath can clip the measured name to the short pre-hydration arc.
-      const probe = text.cloneNode(false) as SVGTextElement
-      probe.textContent = text.textContent
-      text.after(probe)
-      try {
-        return probe.getComputedTextLength?.() ?? 0
-      } finally {
-        probe.remove()
-      }
-    }
-  )
-  return {
-    rest: face.offsetHeight - bio.offsetHeight,
-    full: (bio.firstElementChild as HTMLElement).offsetHeight,
-    faceW: face.offsetWidth,
-    labels,
-    below: stages.map(
-      (stage) =>
-        stage.getBoundingClientRect().height -
-        part(stage, 'window').getBoundingClientRect().height
-    ),
-  }
 }
 
 const lastPoses = new WeakMap<Element, { def: IconDef; pose: number }>()
@@ -273,7 +218,7 @@ function paintWindow(
   const layers = win.querySelectorAll<HTMLElement>('[data-layer]')
   const slot = l.slots[i]
   const current = i === selected.field ? selected.current : 0
-  const below = sizes.below?.[i] ?? 0
+  const below = sizes.below[i]
   const single = layers.length === 1 ? layers[0] : undefined
   const shot = single?.querySelector<HTMLElement>('figure[data-current="true"]')
   const aspect = Number((shot ?? single)?.dataset.aspect)
@@ -283,7 +228,7 @@ function paintWindow(
       ? single.clientHeight - (shot.querySelector('img')?.clientHeight ?? 0)
       : 0
   const bounds = !single
-    ? phaseWindow(l, view, slot, Math.max(0, ...(sizes.below ?? [])))
+    ? phaseWindow(l, view, slot, Math.max(0, ...sizes.below))
     : i === selected.field && (playground || aspect)
       ? theaterLayout(
           l,

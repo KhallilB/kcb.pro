@@ -1,4 +1,4 @@
-import * as painter from './paint'
+import * as measurement from './measureScene'
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { profile } from '@app/portfolio/content'
 import { withProjectFields } from '@app/portfolio/domain/fixtures'
@@ -323,7 +323,7 @@ test('Back cancels a pending flip before it swaps the fields', () => {
 })
 
 test('motion reuses text metrics until viewport or content geometry changes', () => {
-  const measure = vi.spyOn(painter, 'measure')
+  const measure = vi.spyOn(measurement, 'measureScene')
   try {
     renderAt('/')
     const initial = measure.mock.calls.length
