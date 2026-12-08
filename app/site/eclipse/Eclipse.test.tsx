@@ -19,10 +19,13 @@ const settle = (ms = 4000) =>
   act(() => {
     vi.advanceTimersByTime(ms)
   })
-const lit = (c: HTMLElement) =>
-  [...c.querySelectorAll('[data-link][data-on]')].map((a) =>
-    a.getAttribute('aria-label')
-  )
+const litLinkLabels = (container: HTMLElement) =>
+  [...container.querySelectorAll('[data-link][data-on]')].map((link) => {
+    const label = link.getAttribute('aria-label')
+    if (!label)
+      throw new Error('Expected a lit contact link to have an aria-label')
+    return label
+  })
 test('Review 1: with no animation frames at all, the page still reaches rest', () => {
   vi.stubGlobal('requestAnimationFrame', () => 0)
   vi.stubGlobal('cancelAnimationFrame', () => {})
@@ -149,22 +152,22 @@ test('pointing at a link lights only that link; leaving clears it', () => {
   settle(8000) // past the roll call
   fireEvent.pointerEnter(screen.getByRole('link', { name: 'GitHub' }))
   settle(1000)
-  expect(lit(r.container)).toEqual(['GitHub'])
+  expect(litLinkLabels(r.container)).toEqual(['GitHub'])
   fireEvent.pointerLeave(r.container.querySelector('[data-part="rim"]')!)
   settle(1000)
-  expect(lit(r.container)).toEqual([])
+  expect(litLinkLabels(r.container)).toEqual([])
 })
 test('on arrival the links say their names once, one at a time, then rest', () => {
   const r = renderAt('/')
   const seen: string[] = []
   for (let t = 0; t < 8000; t += 50) {
     settle(50)
-    const now = lit(r.container)
+    const now = litLinkLabels(r.container)
     expect(now.length).toBeLessThanOrEqual(1)
     for (const n of now) if (!seen.includes(n)) seen.push(n)
   }
   expect(seen).toEqual(['Email', 'GitHub', 'LinkedIn', 'Résumé'])
-  expect(lit(r.container)).toEqual([])
+  expect(litLinkLabels(r.container)).toEqual([])
 })
 // Field 1's leading edge sits at a0 + fan * pi, with a0 pointing straight down.
 const fanOf = (c: HTMLElement) => {
@@ -196,7 +199,7 @@ test('reduced motion: end states at once, and nothing plays by itself', () => {
   const home = renderAt('/')
   for (let t = 0; t < 20000; t += 500) {
     settle(500)
-    expect(lit(home.container)).toEqual([])
+    expect(litLinkLabels(home.container)).toEqual([])
   }
 })
 test('tab order at home: the bio toggle, the four links, then the fields', () => {
@@ -398,7 +401,7 @@ function idleBeats(c: HTMLElement, from: number, to: number) {
   for (let t = from; t < to; t += 50) {
     settle(50)
     const active = [
-      ...lit(c),
+      ...litLinkLabels(c),
       ...marks
         .filter((m, i) => m.innerHTML !== rest[i])
         .map((m) => m.dataset.mark!),
@@ -420,7 +423,7 @@ test('after the roll call the links stay still', () => {
   settle(8000)
   for (let t = 8000; t < 30000; t += 100) {
     settle(100)
-    expect(lit(r.container)).toEqual([])
+    expect(litLinkLabels(r.container)).toEqual([])
   }
 })
 test('idle winks come about seven seconds apart', () => {
@@ -444,14 +447,14 @@ test('idle motion stays quiet through focus changes as the stage becomes inert',
   })
   settle(13000)
   expect(document.activeElement).toBe(player)
-  expect(lit(r.container)).toEqual([])
+  expect(litLinkLabels(r.container)).toEqual([])
   fireEvent.keyDown(window, { key: 'Escape' })
   settle(13000)
   expect(r.container.querySelector('[data-stage="waveboard"]')).toHaveAttribute(
     'inert'
   )
   expect(document.activeElement).toBe(screen.getByLabelText('Open Waveboard'))
-  expect(lit(r.container)).toEqual([])
+  expect(litLinkLabels(r.container)).toEqual([])
 })
 
 test('a direct Watch address selects the layer and current moon', () => {

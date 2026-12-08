@@ -11,7 +11,7 @@ GitHub Actions builds and tests the site, then uploads the gated `build/` artifa
 
 The gate runs `bun run check` in the official Playwright container, which includes Chromium and its system dependencies. When you upgrade Playwright, match the image tag in the workflow to the version resolved in `bun.lock`.
 
-The build typechecks application and worker sources. Unit and SSR integration tests run separately. Playwright starts a fresh preview of that build, and CI uploads the same directory after the browser tests pass. The deploy job downloads the artifact from that run and uses Wrangler to upload it. A failed gate leaves the current deployment in place. See the [CI workflow](../.github/workflows/ci.yml).
+The gate typechecks the Vitest and Playwright suites before the build. The build typechecks application and worker sources. Unit and SSR integration tests run separately. Playwright starts a fresh preview of that build, and CI uploads the same directory after the browser tests pass. The deploy job downloads the artifact from that run and uses Wrangler to upload it. A failed gate leaves the current deployment in place. See the [CI workflow](../.github/workflows/ci.yml).
 
 ## Configuration
 
