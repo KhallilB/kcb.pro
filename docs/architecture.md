@@ -50,9 +50,10 @@ The playground loads from kbui’s site when you first open Try. Its iframe stay
 
 | Command | What it checks |
 | --- | --- |
+| `bun run typecheck:tests` | TypeScript checks for Vitest and Playwright in separate projects |
 | `bun run test` | Domain rules, components, motion and the event handler |
 | `bun run test:integration` | Prerendered HTML and route contracts |
 | `bun run test:e2e` | Navigation, keyboard focus, reduced motion and real browser layout |
-| `bun run check` | Lint, build once, run both Vitest suites and test that build in Chromium, WebKit and Firefox |
+| `bun run check` | Lint, typecheck tests, build once, run both Vitest suites and test that build in Chromium, WebKit and Firefox |
 
 The previous 3D engine is preserved with its integration code. [Book archive](../archive/tome/README.md).

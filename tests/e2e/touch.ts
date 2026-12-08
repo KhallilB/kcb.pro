@@ -76,8 +76,14 @@ async function dispatchAll(page: Page, steps: Step[]): Promise<void> {
       // WebKit has no Touch constructor and wants TouchLists; Gecko is the reverse.
       const pageX = p.x + window.scrollX
       const pageY = p.y + window.scrollY
-      const touch = document.createTouch
-        ? document.createTouch(
+      // createTouch/createTouchList are legacy WebKit APIs, absent from lib.dom.
+      const legacy = document as Document & {
+        createTouch?(...args: unknown[]): Touch
+        // Returns a TouchList; typed as Touch[] because TouchEventInit only names arrays.
+        createTouchList?(...touches: Touch[]): Touch[]
+      }
+      const touch = legacy.createTouch
+        ? legacy.createTouch(
             window,
             target,
             0,
@@ -97,7 +103,7 @@ async function dispatchAll(page: Page, steps: Step[]): Promise<void> {
             pageY,
           })
       const list = (...t: Touch[]) =>
-        document.createTouchList ? document.createTouchList(...t) : t
+        legacy.createTouchList ? legacy.createTouchList(...t) : t
       const live = phase === 'end' ? list() : list(touch)
       target.dispatchEvent(
         new TouchEvent(
@@ -132,7 +138,11 @@ export async function finger(page: Page, start: Point): Promise<Finger> {
     const cdp = await page.context().newCDPSession(page)
     const t0 = Date.now() / 1000
     // A caller-planned offset keeps event times off CDP's per-step latency.
-    const send = (type: string, atMs?: number, p?: Point) =>
+    const send = (
+      type: 'touchStart' | 'touchMove' | 'touchEnd',
+      atMs?: number,
+      p?: Point
+    ) =>
       cdp.send('Input.dispatchTouchEvent', {
         type,
         touchPoints: p ? [{ x: p.x, y: p.y }] : [],

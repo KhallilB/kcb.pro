@@ -8,10 +8,11 @@
     "preview": "bun scripts/serve-build.ts",
     "lint": "eslint .",
     "typecheck": "tsc -b",
+    "typecheck:tests": "tsc -p tsconfig.vitest.json && tsc -p tsconfig.playwright.json",
     "test": "vitest run --config vitest.config.ts --exclude '**/*.integration.test.*'",
     "test:integration": "vitest run --config vitest.config.ts integration",
     "test:e2e": "bun run build && bun run test:e2e:prebuilt",
-    "check": "bun run lint && bun run build && bun run test && bun run test:integration && bun run test:e2e:prebuilt",
+    "check": "bun run lint && bun run typecheck:tests && bun run build && bun run test && bun run test:integration && bun run test:e2e:prebuilt",
     "deploy": "wrangler pages deploy ./build --project-name kcb-pro",
     "test:e2e:prebuilt": "playwright test --config=playwright.config.ts"
   },
