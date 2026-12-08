@@ -20,6 +20,14 @@ test('the clicked wave ripples and travels into the board before the first pearl
       animation.currentTime =
         Number(timing.delay) + Number(timing.duration) * 0.08
     })
+  // The icon's swell runs in real time; hold it at rest so the box cannot drift.
+  await launch.evaluate((el) => {
+    for (const a of el.getAnimations({ subtree: true }))
+      if ((a as CSSAnimation).animationName === 'wave-swell') {
+        a.pause()
+        a.currentTime = 0
+      }
+  })
   const source = await launch.locator('path').first().boundingBox()
   await launch.press('Enter')
   const wave = page.locator('.crest-transfer path').first()
@@ -245,8 +253,12 @@ test('the wave invitation repeats with a rest and stops during play', async ({
 
 test('hover sends the strokes sideways over a clear background', async ({
   page,
+  browserName,
 }) => {
   await page.goto('/work/waveboard')
+  const hovers = await page.evaluate(() => matchMedia('(hover: hover)').matches)
+  // Headless Firefox on Linux reports (hover: hover) false, so the hover rule never applies.
+  test.skip(browserName === 'firefox' && !hovers)
   const icon = page.getByRole('button', { name: 'Ride the waves' })
   const stroke = icon.locator('path').first()
   await icon.hover()

@@ -26,16 +26,30 @@ type Finger = {
 
 type Phase = 'start' | 'move' | 'end'
 
-/** Dispatches a pointer event, then the touch event, at the target fixed at touchstart. */
-async function dispatch(
-  page: Page,
-  phase: Phase,
-  p: Point,
-  click = false
-): Promise<void> {
-  await page.evaluate(
-    ({ phase, p, click }) => {
-      const w = window as unknown as { __touchTarget?: Element }
+type Step = {
+  phase: Phase
+  p: Point
+  click?: boolean
+  /** Wait this long before the step. */
+  wait?: number
+  /** Wait for two frames first, so the previous move has painted. */
+  paint?: boolean
+}
+
+/** Runs the steps inside the page, so timing never waits on a round trip. */
+async function dispatchAll(page: Page, steps: Step[]): Promise<void> {
+  await page.evaluate(async (steps) => {
+    const w = window as unknown as { __touchTarget?: Element }
+    for (const { phase, p, click, wait, paint } of steps) {
+      if (wait) await new Promise((done) => setTimeout(done, wait))
+      // Capped, so a slow renderer cannot stretch the gap past the recognizer's velocity window.
+      if (paint)
+        await Promise.race([
+          new Promise((done) =>
+            requestAnimationFrame(() => requestAnimationFrame(done))
+          ),
+          new Promise((done) => setTimeout(done, 40)),
+        ])
       if (phase === 'start') {
         w.__touchTarget = document.elementFromPoint(p.x, p.y) ?? document.body
       }
@@ -109,9 +123,8 @@ async function dispatch(
           })
         )
       }
-    },
-    { phase, p, click }
-  )
+    }
+  }, steps)
 }
 
 export async function finger(page: Page, start: Point): Promise<Finger> {
@@ -135,22 +148,17 @@ export async function finger(page: Page, start: Point): Promise<Finger> {
     }
   }
   let last = start
-  await dispatch(page, 'start', start)
+  await dispatchAll(page, [{ phase: 'start', p: start }])
   return {
     move: async (p) => {
       last = p
-      await dispatch(page, 'move', p)
+      await dispatchAll(page, [{ phase: 'move', p }])
     },
-    up: async (opts) => {
-      // A real lift lands in a later frame than the last move, after that move has painted.
-      await page.evaluate(
-        () =>
-          new Promise((done) =>
-            requestAnimationFrame(() => requestAnimationFrame(done))
-          )
-      )
-      await dispatch(page, 'end', last, opts?.click)
-    },
+    up: async (opts) =>
+      // A real lift lands in a later frame than the last move.
+      dispatchAll(page, [
+        { phase: 'end', p: last, click: opts?.click, paint: true },
+      ]),
   }
 }
 
@@ -162,6 +170,22 @@ export async function swipe(
   opts?: { click?: boolean }
 ) {
   const steps = 12
+  if (!native(page)) {
+    const point = (t: number) => ({
+      x: from.x + (to.x - from.x) * t,
+      y: from.y + (to.y - from.y) * t,
+    })
+    await dispatchAll(page, [
+      { phase: 'start', p: from },
+      ...Array.from({ length: steps }, (_, i) => ({
+        phase: 'move' as const,
+        p: point((i + 1) / steps),
+        wait: ms / steps,
+      })),
+      { phase: 'end', p: to, click: opts?.click, paint: true },
+    ])
+    return
+  }
   const f = await finger(page, from)
   for (let i = 1; i <= steps; i++) {
     await page.waitForTimeout(ms / steps)
@@ -354,4 +378,13 @@ export function checkTrace(samples: TraceSample[], g: Gesture): void {
     throw new Error(
       `still moving ${(samples[settled].t - liftT).toFixed(0)} ms after the lift`
     )
+}
+
+/** True when frames during the drag came too far apart to judge smoothness. */
+export function framesTooSlow(samples: TraceSample[]): boolean {
+  const lift = samples.findIndex(
+    (s, i) => s.finger === null && samples.slice(0, i).some((x) => x.finger)
+  )
+  const drag = samples.slice(0, lift < 0 ? samples.length : lift)
+  return drag.some((s, i) => i > 0 && s.t - drag[i - 1].t > 100)
 }

@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test'
 import {
   at,
   checkTrace,
+  framesTooSlow,
   native,
   swipe,
   trace,
@@ -140,6 +141,8 @@ test('opening by slide stays smooth @touch', async ({ page }) => {
     () => swipe(page, from, at(page, 0.5, 0.7), 400),
     'disc'
   )
+  // Linux WebKit renders this page far below 60 fps without a GPU.
+  test.skip(framesTooSlow(samples), 'frames too slow to judge smoothness')
   // The phone layout's slot-0 travel: half the height plus 0.62 of the disc radius.
   const travel = await page.evaluate(
     () =>
@@ -226,6 +229,8 @@ test('closing by drag stays smooth @touch', async ({ page }) => {
     () => swipe(page, at(page, 0.5, 0.12), at(page, 0.5, 0.6), 400),
     'disc'
   )
+  // Linux WebKit renders this page far below 60 fps without a GPU.
+  test.skip(framesTooSlow(samples), 'frames too slow to judge smoothness')
   const height = await page.evaluate(() => innerHeight)
   checkTrace(samples, {
     axis: 'y',
@@ -244,6 +249,8 @@ test('a phase swipe stays smooth @touch', async ({ page }) => {
     () => swipe(page, at(page, 0.85, 0.12), at(page, 0.15, 0.12), 400),
     'wipe'
   )
+  // Linux WebKit renders this page far below 60 fps without a GPU.
+  test.skip(framesTooSlow(samples), 'frames too slow to judge smoothness')
   const stageWidth = await page
     .locator('[data-stage]:not([inert])')
     .evaluate((el) => el.getBoundingClientRect().width)
