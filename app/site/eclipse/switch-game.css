@@ -25,15 +25,16 @@
 @media (prefers-reduced-motion: no-preference) {
   [data-stage]:not([inert]) .switch-launch svg {
     transform-origin: center;
-    animation: var(--switch-shake, switch-shake) 4.4s ease-in-out 1.2s infinite;
-    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: var(--switch-shake, switch-shake) 4.4s var(--ease-spring) 1.2s
+      infinite;
+    transition: transform var(--dur-move) var(--ease-spring);
   }
   [data-stage]:not([inert]) .switch-launch circle {
-    animation: var(--switch-idle, switch-invitation) 4.4s
-      cubic-bezier(0.45, 0, 0.55, 1) 1.2s infinite;
+    animation: var(--switch-idle, switch-invitation) 4.4s var(--ease-spring)
+      1.2s infinite;
     transition:
-      transform 340ms cubic-bezier(0.22, 1, 0.36, 1),
-      fill-opacity 280ms ease-out;
+      transform var(--dur-move) var(--ease-spring),
+      fill-opacity var(--dur-move) ease-out;
   }
   [data-stage]:has(.switch-game[data-phase='flying'])
     .switch-launch
@@ -146,7 +147,7 @@
   container-type: inline-size;
   outline: none;
   touch-action: manipulation;
-  transition: background-color 220ms ease-out;
+  transition: background-color var(--dur-move) var(--ease-spring);
 }
 
 .switch-game[data-phase='flying'] {
@@ -167,7 +168,7 @@
   align-items: center;
   padding-inline: 2px;
   height: 44px;
-  transition: opacity 220ms ease-out;
+  transition: opacity var(--dur-move) var(--ease-spring);
 }
 
 .switch-control {
@@ -264,9 +265,10 @@
   position: relative;
   width: min(100cqw, calc(100cqh * 322 / 156));
   height: min(100cqh, calc(100cqw * 156 / 322));
+  will-change: transform, opacity;
   transition:
-    opacity 220ms cubic-bezier(0.4, 0, 0.2, 1),
-    transform 220ms cubic-bezier(0.4, 0, 0.2, 1);
+    opacity var(--dur-move) var(--ease-spring),
+    transform var(--dur-move) var(--ease-spring);
 }
 
 .switch-board-box[data-leaving] {
@@ -276,18 +278,18 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .switch-board-box[data-board-enter] {
-    animation: switch-board-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: switch-board-in var(--dur-move) var(--ease-spring) both;
   }
   .switch-board-box[data-board-enter] .switch-unit {
-    animation: switch-unit-in 280ms cubic-bezier(0.22, 1, 0.36, 1)
+    animation: switch-unit-in var(--dur-move) var(--ease-spring)
       var(--enter-delay, 0ms) both;
   }
   .switch-board-box[data-board-enter] .switch-wire {
     stroke-dasharray: 1;
-    animation: switch-wire-draw 300ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+    animation: switch-wire-draw var(--dur-move) var(--ease-spring) 80ms both;
   }
   .switch-game[data-status='cleared'] .switch-unit {
-    animation: switch-clear-wave 360ms cubic-bezier(0.22, 1, 0.36, 1)
+    animation: switch-clear-wave 360ms var(--ease-spring)
       var(--clear-delay, 0ms) both;
   }
 }
@@ -350,8 +352,8 @@
   stroke-linejoin: round;
   opacity: 1;
   transition:
-    stroke-width 160ms ease-out,
-    opacity 240ms ease-out;
+    stroke-width var(--dur-press) var(--ease-spring),
+    opacity var(--dur-move) var(--ease-spring);
 }
 .switch-wire[data-active='true'] {
   stroke-width: 3.6;
@@ -367,7 +369,7 @@
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-dasharray: 0.3 1;
-  animation: switch-pulse 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: switch-pulse var(--dur-move) var(--ease-spring) forwards;
 }
 
 @keyframes switch-pulse {
@@ -389,7 +391,7 @@
   fill-opacity: 0;
   stroke: var(--mark);
   stroke-width: 3.5;
-  transition: fill-opacity 220ms cubic-bezier(0.22, 1, 0.36, 1)
+  transition: fill-opacity var(--dur-move) var(--ease-spring)
     var(--flip-delay, 0ms);
 }
 .switch-track[data-on='true'] {
@@ -403,10 +405,10 @@
   fill-opacity: 0;
   transform: translateY(var(--thumb-y, 0px));
   transition:
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1) var(--flip-delay, 0ms),
-    fill 200ms ease-out var(--flip-delay, 0ms),
-    stroke 200ms ease-out var(--flip-delay, 0ms),
-    fill-opacity 200ms ease-out var(--flip-delay, 0ms);
+    transform var(--dur-move) var(--ease-spring) var(--flip-delay, 0ms),
+    fill var(--dur-press) ease-out var(--flip-delay, 0ms),
+    stroke var(--dur-press) ease-out var(--flip-delay, 0ms),
+    fill-opacity var(--dur-press) ease-out var(--flip-delay, 0ms);
 }
 .switch-thumb[data-on='true'] {
   fill: var(--fg);
