@@ -41,7 +41,7 @@ function Playground({
   ) : null
 }
 
-export function Stage({
+export function FieldPanel({
   field,
   open,
   phase = field.phases[0],

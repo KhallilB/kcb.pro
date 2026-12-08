@@ -31,6 +31,7 @@ input {
   outline-offset: 3px;
 }
 
+/* Scene */
 [data-part='root'] {
   --r: min(41vh, 30vw);
   position: relative;
@@ -46,6 +47,8 @@ input {
 [data-part='back'] {
   position: absolute;
 }
+
+/* Fields */
 [data-part='fields'] {
   inset: 0;
   display: block;
@@ -79,6 +82,8 @@ input {
 [data-part='root']:not([data-live]) [data-mark] {
   display: none;
 }
+
+/* Disc and bio */
 [data-part='disc'] {
   z-index: 2;
   top: 0;
@@ -200,6 +205,8 @@ input {
 [data-part='bio'] p + p {
   margin-top: 0.8em;
 }
+
+/* Contact links */
 [data-part='rim'] {
   pointer-events: none;
 }
@@ -256,6 +263,8 @@ input {
   letter-spacing: 0.005em;
   font-size: clamp(15px, calc(0.056 * var(--r)), 19px);
 }
+
+/* Field panel and project views */
 [data-stage] {
   z-index: 1;
   visibility: hidden;
@@ -484,6 +493,8 @@ input {
   font-size: 0.88em;
   opacity: 0.76;
 }
+
+/* Project view navigation */
 [data-part='orbit'] {
   position: absolute;
   inset: 0;
@@ -514,6 +525,7 @@ input {
   display: none;
 }
 
+/* Field panel title and links */
 [data-stage] h2 {
   margin-top: clamp(12px, 3vh, 22px);
   font-size: clamp(26px, 3.2vw, 40px);
@@ -564,6 +576,8 @@ input {
   visibility: hidden;
   pointer-events: none;
 }
+
+/* Prerendered navigation */
 [data-part='plain'] {
   display: none;
 }

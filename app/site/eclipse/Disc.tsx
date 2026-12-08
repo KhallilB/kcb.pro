@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import type { ContactLink, Side } from '@app/eclipse/fields'
 import { Bio } from './Bio'
-import { Moons } from './Moons'
+import { ContactLinks } from './ContactLinks'
 import { SideSwitch } from './SideSwitch'
 
 interface Props {
@@ -50,7 +50,7 @@ export function Disc({
           </p>
           <Bio paragraphs={bio} open={bioOpen} />
         </div>
-        <Moons links={links} inert={inert} onLight={onLight} />
+        <ContactLinks links={links} inert={inert} onLight={onLight} />
       </div>
     </div>
   )
