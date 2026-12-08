@@ -9,6 +9,7 @@ import { advance, spring, TUNING, type Spring } from '@app/eclipse/spring'
 import { measureGalleryControls, measureScene, type SceneSizes } from './measureScene'
 import { paintScene, type ViewDisplay } from './paint'
 import { createSceneAims } from './sceneAims'
+import { watchSceneMotion } from './sceneMotion'
 
 export interface Targets {
   displayedSide: string
@@ -250,61 +251,21 @@ export function useMotion(
       )
       wake()
     }
-    const rollCall: number[] = []
-    link.forEach((s, i) => {
-      const delay = arrival.current! + ROLL_START + i * ROLL_STEP - Date.now()
-      if (delay > 0)
-        rollCall.push(window.setTimeout(() => pulse(s, ROLL_HOLD), delay))
-    })
-    if (fanAt > Date.now())
-      rollCall.push(window.setTimeout(wake, fanAt - Date.now()))
-    // Links speak only in the arrival roll call; idle beats are field winks.
-    let next = 0
-    const winks = window.setInterval(() => {
-      if (!idle() || Date.now() < quietUntil) return
-      const index = next++ % wink.length
-      if (index !== current.current.previewFieldIndex) pulse(wink[index], WINK_HOLD)
-    }, IDLE_STEP)
     refresh.current = wake
-    element.setAttribute('data-live', '')
-    wake()
-    const observer =
-      typeof ResizeObserver === 'undefined'
-        ? null
-        : new ResizeObserver(remeasure)
-    element
-      .querySelectorAll(
-        '[data-part="line"], [data-part="switch"], h1, [data-part="bio"] > div, [data-stage] > h2, [data-stage] > p, [data-stage] > nav'
-      )
-      .forEach((el) => observer?.observe(el))
-    const galleryObserver =
-      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(wake)
-    element
-      .querySelectorAll(
-        '[data-layer="look"]:only-child :is(figcaption, [data-part="filmstrip"])'
-      )
-      .forEach((el) => galleryObserver?.observe(el))
-    document.fonts?.ready.then(() => {
-      if (mounted) remeasure()
+    const unwatch = watchSceneMotion({
+      element, media, arrival: arrival.current, fanAt, quietUntil, link, wink, idle: idle, pulse,
+      previewFieldIndex: () => current.current.previewFieldIndex,
+      wake, remeasure, isMounted: () => mounted,
+      rollStart: ROLL_START, rollStep: ROLL_STEP, rollHold: ROLL_HOLD,
+      idleStep: IDLE_STEP, winkHold: WINK_HOLD,
     })
-    document.fonts?.addEventListener('loadingdone', remeasure)
-    window.addEventListener('resize', remeasure)
-    document.addEventListener('visibilitychange', wake)
-    media?.addEventListener('change', wake)
     return () => {
       mounted = false
       refresh.current = null
       cancelTick()
       stopTabCall()
       for (const s of pulses.keys()) clearPulse(s)
-      rollCall.forEach((timer) => window.clearTimeout(timer))
-      window.clearInterval(winks)
-      observer?.disconnect()
-      galleryObserver?.disconnect()
-      window.removeEventListener('resize', remeasure)
-      document.removeEventListener('visibilitychange', wake)
-      document.fonts?.removeEventListener('loadingdone', remeasure)
-      media?.removeEventListener('change', wake)
+      unwatch()
     }
   }, [root, fieldIds, displayedSide])
 }
