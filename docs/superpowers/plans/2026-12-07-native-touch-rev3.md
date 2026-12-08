@@ -28,7 +28,7 @@
 - Reduced motion: gestures are recognized but not tracked. On release the change snaps.
 - Finger moves never set React state. Paint happens at most once per animation frame. The wave highlight may set state on press, on a lane change and on release, never per move.
 - Desktop at 1280 × 800 looks and behaves as today. The desktop suite stays green in all three engines.
-- Tests are never weakened. No `test.skip` by engine, no looser thresholds, no deleted assertions. An engine-specific failure is either a test-helper fix or a product bug, handled Red then Green (Task 1, Step 4).
+- Tests are never weakened: no looser thresholds, no deleted assertions. An engine-specific failure is a test-helper fix or a product bug, handled Red then Green (Task 1, Step 4). An engine-scoped `test.skip` is allowed only when it is conditioned on a measured engine limit, carries a one-line reason, and is recorded in the ledger (R35, R40, R42); it is never a way past a product bug.
 - Commits are SSH-signed (`git commit -S`), with no AI attribution and no `Co-authored-by` trailer.
 - Comments: one line inline, three lines at most for a doc comment, and only for intent, an invariant or a constraint.
 - Work continues on `khallil/touch-native-feel` (PR 177).
