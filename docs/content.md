@@ -29,7 +29,7 @@ Work needs two to six fields. Studies may have zero, or two to six. One shipped 
 
 When the home layout changes, run `bun scripts/capture-og.ts` against your local preview to recapture `public/og.png`. Check the screenshot and update `SHARE_ALT` in `app/site/meta.ts` to describe it. Check any colour-specific guide copy. The Waveboard game launcher is reserved for the `waveboard` slug.
 
-To keep an entry in the catalog without publishing a field, omit `field`. Setting a project’s `listed` to `false` also hides it. The build validates the overall catalog, including hidden entries.
+To keep an entry in the catalog without publishing a field, omit `field`. Setting a project’s `listed` to `false` also hides it. The build validates the overall catalog, including hidden entries. [Why we check hidden entries](adr/003-validate-the-full-catalog.md).
 
 ## Give a project more views
 
@@ -42,7 +42,7 @@ The project window opens on the first view its content supports. When two or mor
 | Look | Add `image` entries to `media` in display order. Give each a descriptive `alt` and a short `caption` beneath the image. Visitors can choose thumbnails or open a screenshot at full size. |
 | Read | Add at least one section to `brief`. The write-up opens with `about` and ends with the project's role and stack. |
 
-The views follow the order above. The first uses `/work/<slug>`. The others add their phase name, as in `/work/waveboard/read`. Waveboard opens on its recorded walkthrough. Watch plays muted in a larger window and pauses when you leave. With reduced motion, you start playback yourself. Studies have a single Try view.
+The views follow the order above. The first uses `/work/<slug>`. The others add their phase name, as in `/work/waveboard/read`. Waveboard opens on its recorded walkthrough. Watch plays muted in a larger window and pauses when you leave. With reduced motion, you start playback yourself. Studies have a single Try view. [Why content determines the views](adr/004-derive-views-from-content.md).
 
 ## Write a project’s Read page
 

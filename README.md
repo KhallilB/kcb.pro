@@ -13,10 +13,15 @@ bun run dev
 
 To check the production site locally, run `bun run build` followed by `bun run preview`. The preview serves the prerendered pages on port 4173, including redirects and 404s.
 
-## Work on the site
+## Where documentation and work belong
 
-- To change the introduction, contact links, projects or studies, follow the [content guide](docs/content.md).
-- For the route model, animation and static build, read the [architecture guide](docs/architecture.md).
-- GitHub Actions checks each change and uploads the site to Cloudflare Pages. See the [deployment guide](docs/deploying.md).
+| What you’re writing | Where it goes |
+| --- | --- |
+| How to edit projects, views, studies or profile copy | [Content guide](docs/content.md) |
+| How routes, rendering and motion work today | [Architecture guide](docs/architecture.md) |
+| How to check, preview or deploy the site | [Deployment guide](docs/deploying.md) |
+| Why we made an architectural choice | One numbered record in the [ADR index](docs/adr/README.md) |
+| A proposal, implementation plan or unfinished task | A [GitHub issue](https://github.com/KhallilB/kcb.pro/issues) for work that spans PRs, or the PR description for a single change |
+| How to run or reuse the retired 3D book | [Book archive](archive/tome/README.md) (runnable tag `tome-v1`) |
 
-The earlier portfolio was a 3D book. The runnable version is tagged `tome-v1`. Its engine, React components and reuse instructions are in the [book archive](archive/tome/README.md).
+Update the relevant guide in the same PR as the behavior it describes. If a change has a tracking issue, link it from the PR. If it makes an architectural decision, link the ADR from the PR and the guide where readers will encounter that choice.
