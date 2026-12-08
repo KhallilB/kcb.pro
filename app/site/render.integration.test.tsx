@@ -1,3 +1,4 @@
+import { withProjectFields } from '../portfolio/domain/fixtures'
 import { renderPage } from '../entry-server'
 import { profile } from '../portfolio/content'
 test('home HTML is complete without scripts', () => {
@@ -28,4 +29,13 @@ it('renders the not-found page with a 404 status', () => {
   const page = renderPage('/missing')
   expect(page.status).toBe(404)
   expect(page.html).toContain('There’s nothing at this address.')
+})
+
+test('an injected Studies catalog supplies both the HTML and its metadata', () => {
+  const catalog = withProjectFields(['ultra', 'verm'], ['ultra', 'verm'])
+  const page = renderPage('/studies/s0', catalog)
+  expect(page.status).toBe(200)
+  expect(page.title).toBe('Study one · Khallil Bailey')
+  expect(page.description).toBe(catalog.studies[0].question)
+  expect(page.html).toContain('data-stage="s0"')
 })

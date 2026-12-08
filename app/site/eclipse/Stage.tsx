@@ -6,7 +6,6 @@ import type { PhaseId } from '@app/portfolio/domain/types'
 import { Watch } from './phases/Watch'
 import { Look } from './phases/Look'
 import { Read } from './phases/Read'
-import { Demo } from './demos'
 import { Icon } from './Icon'
 import { countGame } from './game-cookies'
 import { WaveGame } from './WaveGame'
@@ -96,7 +95,11 @@ export function Stage({
                     open={open}
                   />
                 ) : (
-                  <Demo id={field.demo} mark={field.mark} />
+                  <div className="field-mark">
+                    <svg viewBox="0 0 520 380" aria-hidden="true">
+                      <Icon def={MARKS[field.mark]} pose={1} />
+                    </svg>
+                  </div>
                 ))}
               {id === 'watch' && field.video && (
                 <Watch

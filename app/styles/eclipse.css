@@ -292,9 +292,9 @@ input {
   position: relative;
   aspect-ratio: 8 / 5;
 }
-/* Clip the original Try-only demo surface to preserve its fractional-pixel edges. */
+/* Clip the mark itself when it fills a single-view panel. */
 [data-part='window']:not(:has(> [data-layer='try']:only-child)),
-[data-layer='try']:only-child > .eclipse-demo {
+[data-layer='try']:only-child > .field-mark {
   overflow: hidden;
   clip-path: circle(calc(var(--o, 1) * 76%) at 50% 50%);
 }
@@ -321,7 +321,16 @@ input {
   border: 0;
   background: var(--bone);
 }
-[data-layer] > .eclipse-demo,
+.field-mark {
+  display: grid;
+  place-items: center;
+  background: var(--bone);
+  color: var(--ink);
+}
+.field-mark svg {
+  width: 42%;
+}
+[data-layer] > .field-mark,
 [data-phase] {
   width: 100%;
   height: 100%;
@@ -765,9 +774,7 @@ html[data-js]
 /* Press feedback uses the scale property, never transform: paint owns that. */
 [data-part='back'] svg,
 [data-part='switch'] a,
-[data-part='filmstrip'] button,
-.demo-wave button > *,
-.demo-board-foot button {
+[data-part='filmstrip'] button {
   transition:
     scale 150ms ease-out,
     opacity 150ms ease-out;
@@ -781,9 +788,7 @@ html[data-js]
 [data-part='back']:active svg,
 [data-part='line'] a:active span,
 [data-part='switch'] a:active,
-[data-part='filmstrip'] button:active,
-.demo-wave button:active > *,
-.demo-board-foot button:active {
+[data-part='filmstrip'] button:active {
   scale: 0.96;
   opacity: 0.85;
 }
@@ -791,9 +796,7 @@ html[data-js]
   [data-part='back'] svg,
   [data-part='line'] span,
   [data-part='switch'] a,
-  [data-part='filmstrip'] button,
-  .demo-wave button > *,
-  .demo-board-foot button {
+  [data-part='filmstrip'] button {
     transition: none;
   }
 }

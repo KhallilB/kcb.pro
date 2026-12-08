@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
-import { phasePath, type Field } from '@app/eclipse/fields'
+import type { Field } from '@app/eclipse/fields'
+import { fieldViewPath } from '@app/eclipse/routes'
 import { PHASE_GLYPHS } from '@app/eclipse/marks'
 import { PHASE_NAME } from '@app/eclipse/phases'
 import type { PhaseId } from '@app/portfolio/domain/types'
@@ -27,7 +28,7 @@ export function Orbit({
         {field.phases.map((id, index) => (
           <Link
             key={id}
-            to={phasePath(field, id)}
+            to={fieldViewPath(field, id)}
             replace
             role="link"
             data-moon={id}

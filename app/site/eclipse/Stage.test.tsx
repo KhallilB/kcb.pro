@@ -135,10 +135,10 @@ test('kbui layers follow the available phases and close together', () => {
   expect(layers.every((layer) => layer.hasAttribute('inert'))).toBe(true)
 })
 
-test('a one-phase project has just its original demo in the window', () => {
+test('a one-phase project shows its project mark in the window', () => {
   const { container } = render(
     <Stage
-      field={{ ...wave, demo: 'waveboard', phases: ['try'] }}
+      field={{ ...wave, phases: ['try'] }}
       open
       phase="try"
       onPlaying={() => {}}
@@ -149,9 +149,5 @@ test('a one-phase project has just its original demo in the window', () => {
   )
   expect(layers).toHaveLength(1)
   expect(layers[0]).toHaveAttribute('data-layer', 'try')
-  expect(
-    within(layers[0] as HTMLElement).getByRole('button', {
-      name: 'Tokens, ready',
-    })
-  ).toBeInTheDocument()
+  expect(layers[0].querySelector('[data-icon]')).toBeInTheDocument()
 })

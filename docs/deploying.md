@@ -1,6 +1,6 @@
 # Deploying kcb.pro
 
-GitHub Actions builds and tests the site, then uploads the gated `build/` artifact to Cloudflare Pages. Merge to `main` to ship to production. For a preview, open a pull request in this repository and follow the deployment URL in the workflow summary.
+GitHub Actions builds and tests the site, then uploads the gated `build/` artifact to Cloudflare Pages. Merge to `main` to ship to production. For a preview, open a pull request in this repository. After each successful deployment, CI updates one PR comment with the preview URL, the tested merge commit and the PR head.
 
 | Event | Result after checks pass |
 | --- | --- |
@@ -9,7 +9,9 @@ GitHub Actions builds and tests the site, then uploads the gated `build/` artifa
 | Open or update a fork pull request | Checks run without a deployment |
 | Manually run CI on `main` | Production deployment |
 
-The gate runs lint, TypeScript, the production build, Vitest, server-rendering integration tests and Playwright in Chromium. The deploy job downloads the artifact from that run and uses Wrangler to upload it. A failed gate leaves the current deployment in place. See the [CI workflow](../.github/workflows/ci.yml).
+The gate runs `bun run check` in the official Playwright container, which includes Chromium and its system dependencies. When you upgrade Playwright, match the image tag in the workflow to the version resolved in `bun.lock`.
+
+The build typechecks application and worker sources. Unit and SSR integration tests run separately. Playwright starts a fresh preview of that build, and CI uploads the same directory after the browser tests pass. The deploy job downloads the artifact from that run and uses Wrangler to upload it. A failed gate leaves the current deployment in place. See the [CI workflow](../.github/workflows/ci.yml).
 
 ## Configuration
 
@@ -41,6 +43,8 @@ Use the preview or production URL from the workflow summary. Check the response 
 | Request | Expected response |
 | --- | --- |
 | `/`, `/work/waveboard`, `/work/kbui`, `/about` | 200 with the requested place’s HTML |
+| `/work/waveboard/look`, `/work/waveboard/read`, `/work/kbui/look`, `/work/kbui/read` | 200 with the requested view |
+| `/work/waveboard/watch` | 302 to `/work/waveboard` |
 | `/work`, `/work/gallery` | 302 to `/` |
 | `/work/bezl` | 302 to `/work/waveboard` |
 | `/definitely-not-a-page` | 404 with the site’s 404 page |

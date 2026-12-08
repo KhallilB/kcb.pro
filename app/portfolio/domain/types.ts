@@ -3,13 +3,11 @@ export type { FieldColour } from '../../eclipse/palette'
 
 export type PhaseId = 'try' | 'watch' | 'look' | 'read'
 export type MarkId = 'wave' | 'switch' | 'ring'
-export type DemoId = 'waveboard' | 'kbui' | 'none'
 export type GlyphId = 'email' | 'github' | 'linkedin' | 'resume'
 
 export interface FieldSpec {
   colour: FieldColour
   mark: MarkId
-  demo: DemoId
   playground?: string
 }
 

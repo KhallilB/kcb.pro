@@ -16,7 +16,6 @@ function demoFields() {
   const fields = fieldsFor(content, 'work')
   fields[0] = {
     ...fields[0],
-    demo: 'waveboard',
     phases: ['try', 'watch', 'read'],
   }
   return fields
