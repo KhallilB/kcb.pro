@@ -141,7 +141,16 @@ export async function finger(page: Page, start: Point): Promise<Finger> {
       last = p
       await dispatch(page, 'move', p)
     },
-    up: async (opts) => dispatch(page, 'end', last, opts?.click),
+    up: async (opts) => {
+      // A real lift lands in a later frame than the last move, after that move has painted.
+      await page.evaluate(
+        () =>
+          new Promise((done) =>
+            requestAnimationFrame(() => requestAnimationFrame(done))
+          )
+      )
+      await dispatch(page, 'end', last, opts?.click)
+    },
   }
 }
 
