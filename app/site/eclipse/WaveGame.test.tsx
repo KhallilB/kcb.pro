@@ -227,6 +227,16 @@ test('a click with no press still steers, and a stale press cannot swallow it', 
     expect(target(sea)).toBe('Ride the low wave')
   }))
 
+test('a failed pointer capture still steers', () =>
+  withTouchSea(() => {
+    const sea = openSea() as unknown as { setPointerCapture: () => void }
+    sea.setPointerCapture = () => {
+      throw new DOMException('no active pointer', 'NotFoundError')
+    }
+    press(sea as unknown as Element, 'pointerdown', 300)
+    expect(target(sea as unknown as Element)).toBe('Ride the low wave')
+  }))
+
 test('dragging crosses lanes while running and not while paused', () =>
   withTouchSea(() => {
     const sea = openSea()

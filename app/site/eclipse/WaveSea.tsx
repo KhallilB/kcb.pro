@@ -104,8 +104,13 @@ export function WaveSea({
         window.clearTimeout(clearHandled.current)
         handledByPointer.current = true
         pressed.current = { id: e.pointerId, lane }
-        e.currentTarget.setPointerCapture?.(e.pointerId)
         onLane(lane)
+        // A synthetic or lifted pointer can refuse capture; steering already happened.
+        try {
+          e.currentTarget.setPointerCapture?.(e.pointerId)
+        } catch {
+          /* no active pointer */
+        }
       }}
       onPointerMove={(e) => {
         const press = pressed.current
