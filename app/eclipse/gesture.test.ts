@@ -114,3 +114,7 @@ it('rubberBand moves a fifth at first and never reaches its limit', () => {
   expect(steps).toEqual([...steps].sort((a, b) => a - b))
   expect(new Set(steps).size).toBe(4)
 })
+
+it('rubberBand with no limit yet holds still', () => {
+  for (const x of [0, 40, -40]) expect(rubberBand(x, 0)).toBe(0)
+})

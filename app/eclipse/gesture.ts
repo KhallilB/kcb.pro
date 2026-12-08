@@ -92,6 +92,7 @@ export function startGesture(spec: GestureSpec, first: Sample): Gesture {
 
 // Slope DRIFT at 0, asymptote at limit.
 export function rubberBand(offset: number, limit: number): number {
+  if (limit <= 0) return 0
   return (
     Math.sign(offset) *
     limit *
