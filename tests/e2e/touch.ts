@@ -388,3 +388,11 @@ export function framesTooSlow(samples: TraceSample[]): boolean {
   const drag = samples.slice(0, lift < 0 ? samples.length : lift)
   return drag.some((s, i) => i > 0 && s.t - drag[i - 1].t > 100)
 }
+
+/** Linux only: its software renderer paints too slowly to judge. On macOS a slow frame is retried, never skipped. */
+export function skipIfSlow(samples: TraceSample[]): void {
+  test.skip(
+    process.platform === 'linux' && framesTooSlow(samples),
+    'frames too slow to judge smoothness'
+  )
+}

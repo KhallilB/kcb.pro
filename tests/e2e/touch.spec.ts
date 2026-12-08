@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test'
 import {
   at,
   checkTrace,
-  framesTooSlow,
+  skipIfSlow,
   native,
   swipe,
   trace,
@@ -132,26 +132,6 @@ test('a short slide springs back @touch', async ({ page }) => {
   await expect(page).toHaveURL(/\/$/)
 })
 
-test('opening by slide stays smooth @touch', async ({ page }) => {
-  await home(page)
-  const from = at(page, 0.5, 0.3)
-  await expectOpenStart(page, from)
-  const samples = await trace(
-    page,
-    () => swipe(page, from, at(page, 0.5, 0.7), 400),
-    'disc'
-  )
-  // Linux WebKit renders this page far below 60 fps without a GPU.
-  test.skip(framesTooSlow(samples), 'frames too slow to judge smoothness')
-  // The phone layout's slot-0 travel: half the height plus 0.62 of the disc radius.
-  const travel = await page.evaluate(
-    () =>
-      innerHeight / 2 + 0.62 * Math.min(innerWidth * 0.65, innerHeight * 0.36)
-  )
-  checkTrace(samples, { axis: 'y', direction: 1, travel, follow: 'disc' })
-  await expect(page).toHaveURL(/\/work\/waveboard$/)
-})
-
 test('a cancelled drag on a link does not follow it @touch', async ({
   page,
 }) => {
@@ -219,48 +199,6 @@ test('wrapping jumps without scrolling past every shot @touch', async ({
   )
   // An instant wrap lands in one scroll event, not a pass through shot 2.
   expect(seen.some((x) => x > width * 0.4 && x < width * 1.6)).toBe(false)
-})
-
-test('closing by drag stays smooth @touch', async ({ page }) => {
-  await page.goto('/work/kbui')
-  await expect(page.locator('[data-part="root"][data-live]')).toBeAttached()
-  const samples = await trace(
-    page,
-    () => swipe(page, at(page, 0.5, 0.12), at(page, 0.5, 0.6), 400),
-    'disc'
-  )
-  // Linux WebKit renders this page far below 60 fps without a GPU.
-  test.skip(framesTooSlow(samples), 'frames too slow to judge smoothness')
-  const height = await page.evaluate(() => innerHeight)
-  checkTrace(samples, {
-    axis: 'y',
-    direction: 1,
-    travel: 0.45 * height,
-    follow: 'disc',
-  })
-  await expect(page).toHaveURL(/\/$/)
-})
-
-test('a phase swipe stays smooth @touch', async ({ page }) => {
-  await page.goto('/work/kbui')
-  await expect(page.locator('[data-part="root"][data-live]')).toBeAttached()
-  const samples = await trace(
-    page,
-    () => swipe(page, at(page, 0.85, 0.12), at(page, 0.15, 0.12), 400),
-    'wipe'
-  )
-  // Linux WebKit renders this page far below 60 fps without a GPU.
-  test.skip(framesTooSlow(samples), 'frames too slow to judge smoothness')
-  const stageWidth = await page
-    .locator('[data-stage]:not([inert])')
-    .evaluate((el) => el.getBoundingClientRect().width)
-  checkTrace(samples, {
-    axis: 'x',
-    direction: -1,
-    travel: 0.6 * stageWidth,
-    follow: 'wipe',
-  })
-  await expect(page).toHaveURL(/\/work\/kbui\/look$/)
 })
 
 test('checkTrace catches a reversal, a jump, a snap back and a slow settle @touch', () => {
@@ -367,4 +305,68 @@ test('a mouse drag on the home disc opens nothing', async ({ page }) => {
   await page.mouse.up()
   await page.waitForTimeout(300)
   await expect(page).toHaveURL(/\/$/)
+})
+
+// A loaded Mac can paint slowly for a moment, so retry there; Linux skips instead (skipIfSlow).
+test.describe('smooth traces', () => {
+  test.describe.configure({ retries: process.platform === 'darwin' ? 2 : 0 })
+
+  test('opening by slide stays smooth @touch', async ({ page }) => {
+    await home(page)
+    const from = at(page, 0.5, 0.3)
+    await expectOpenStart(page, from)
+    const samples = await trace(
+      page,
+      () => swipe(page, from, at(page, 0.5, 0.7), 400),
+      'disc'
+    )
+    skipIfSlow(samples)
+    // The phone layout's slot-0 travel: half the height plus 0.62 of the disc radius.
+    const travel = await page.evaluate(
+      () =>
+        innerHeight / 2 + 0.62 * Math.min(innerWidth * 0.65, innerHeight * 0.36)
+    )
+    checkTrace(samples, { axis: 'y', direction: 1, travel, follow: 'disc' })
+    await expect(page).toHaveURL(/\/work\/waveboard$/)
+  })
+
+  test('closing by drag stays smooth @touch', async ({ page }) => {
+    await page.goto('/work/kbui')
+    await expect(page.locator('[data-part="root"][data-live]')).toBeAttached()
+    const samples = await trace(
+      page,
+      () => swipe(page, at(page, 0.5, 0.12), at(page, 0.5, 0.6), 400),
+      'disc'
+    )
+    skipIfSlow(samples)
+    const height = await page.evaluate(() => innerHeight)
+    checkTrace(samples, {
+      axis: 'y',
+      direction: 1,
+      travel: 0.45 * height,
+      follow: 'disc',
+    })
+    await expect(page).toHaveURL(/\/$/)
+  })
+
+  test('a phase swipe stays smooth @touch', async ({ page }) => {
+    await page.goto('/work/kbui')
+    await expect(page.locator('[data-part="root"][data-live]')).toBeAttached()
+    const samples = await trace(
+      page,
+      () => swipe(page, at(page, 0.85, 0.12), at(page, 0.15, 0.12), 400),
+      'wipe'
+    )
+    skipIfSlow(samples)
+    const stageWidth = await page
+      .locator('[data-stage]:not([inert])')
+      .evaluate((el) => el.getBoundingClientRect().width)
+    checkTrace(samples, {
+      axis: 'x',
+      direction: -1,
+      travel: 0.6 * stageWidth,
+      follow: 'wipe',
+    })
+    await expect(page).toHaveURL(/\/work\/kbui\/look$/)
+  })
 })
