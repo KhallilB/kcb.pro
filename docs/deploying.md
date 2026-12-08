@@ -11,7 +11,7 @@ GitHub Actions builds and tests the site, then uploads the gated `build/` artifa
 
 The gate runs `bun run check` in the official Playwright container, which includes Chromium, WebKit, Firefox and their system dependencies. When you upgrade Playwright, match the image tag in the workflow to the version resolved in `bun.lock`.
 
-The gate typechecks the Vitest and Playwright suites before the build. The build typechecks application and worker sources. Unit and SSR integration tests run separately. Playwright starts a fresh preview of that build, and CI uploads the same directory after the browser tests pass. The deploy job downloads the artifact from that run and uses Wrangler to upload it. A failed gate leaves the current deployment in place. See the [CI workflow](../.github/workflows/ci.yml).
+The gate typechecks the Vitest and Playwright suites before the build. The build typechecks application and worker sources. Unit and SSR integration tests run separately. Playwright starts a fresh preview of that build, and CI uploads the same directory after the browser tests pass. The deploy job downloads the artifact from that run and uses Wrangler to upload it. A failed gate leaves the current deployment in place. [CI workflow](../.github/workflows/ci.yml) · [Why we deploy the tested build](adr/007-deploy-the-tested-build.md).
 
 ## Configuration
 
@@ -70,7 +70,7 @@ bun run check && bun run deploy
 
 In the `kcb-pro` Pages project's **Settings → Bindings**, add an Analytics Engine binding named `GAME_EVENTS`. Use `kcb_game_events` for production and a separate dataset for previews. Redeploy after setting the bindings. The build includes the Pages worker and limits its route to `/api/game-events`. [Cloudflare Pages bindings](https://developers.cloudflare.com/pages/functions/bindings/#analytics-engine)
 
-A shared event contains the game name and the interaction. Scores stay in the player's browser. To see how often people find the game and keep playing, run this query through the Analytics Engine SQL API.
+A shared event contains the game name and the interaction. Scores stay in the player's browser. [How score storage and sharing work](adr/006-keep-game-preferences-local.md). To see how often people find the game and keep playing, run this query through the Analytics Engine SQL API.
 
 ```sql
 SELECT blob1 AS game, blob2 AS interaction, SUM(_sample_interval) AS events

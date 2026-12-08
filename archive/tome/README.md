@@ -2,6 +2,8 @@
 
 The Tome was the interactive 3D book on the portfolio's home page. To run the original site, check out the signed tag `tome-v1`, then run `bun install --frozen-lockfile` and `bun run dev`.
 
+[Why we archived the book](../../docs/adr/001-archive-the-book.md).
+
 ## Reuse the engine
 
 Copy this folder into your project. Install the three packages the book uses.
@@ -23,7 +25,7 @@ Load the Cinzel and EB Garamond fonts before mounting the book so it can paint t
 | `app/site/home-view.ts` | Visitor's stored view preference |
 | `app/styles/tome.css` | Book styles and transitions |
 | `app/site/tome.test.tsx` | Book integration tests from the original site |
-| `docs/the-tome.md` | Book interaction and rendering guide |
+| [Book interaction and rendering guide](docs/the-tome.md) | Controls, page turns and rendering details |
 
 ## Engine contract
 

@@ -6,7 +6,7 @@ Eclipse shows one screen with a place for each published project. Each place has
 
 `app/portfolio/content/` holds the profile, projects and studies. A project’s field describes its colour, mark and optional playground URL. The build validates `fullCatalog` before prerendering. The site uses `listedCatalog`, which filters out hidden projects and keeps all studies. [Content guide](content.md).
 
-`app/eclipse/fields.ts` selects listed project fields and shipped study fields and orders them by colour. The shell, metadata and prerenderer use `app/eclipse/routes.ts` to resolve and enumerate public routes.
+`app/eclipse/fields.ts` selects listed project fields and shipped study fields and orders them by colour. The shell, metadata and prerenderer use `app/eclipse/routes.ts` to resolve and enumerate public routes. [Why each view has a URL](adr/002-give-each-view-a-url.md).
 
 | Path | What opens |
 | --- | --- |
@@ -40,7 +40,9 @@ React Router owns the current place. Following a field link, opening the bio, or
 | Touch wiring and gesture surfaces | `app/site/eclipse/useTouchGesture.ts` |
 | Snapping after browser back gestures | `app/site/eclipse/ua-transition.ts` |
 
-The core modules are independent of the DOM. After hydration, the motion loop advances springs with elapsed time. A timer keeps them moving if animation frames stall. Reduced motion snaps to the target. The bio scrolls within the disc when its paragraphs exceed the available room.
+The core modules are independent of the DOM. After hydration, the motion loop advances springs with elapsed time. A timer keeps them moving if animation frames stall. [Why one scheduler owns motion](adr/005-use-one-motion-scheduler.md). Reduced motion snaps to the target. The bio scrolls within the disc when its paragraphs exceed the available room.
+
+On touchscreens, a one-finger drag moves the scene. Releasing it either follows the same route as the matching control or returns the scene to rest. [Why touch uses the existing springs](adr/009-drive-touch-with-scene-springs.md).
 
 ## Build and checks
 
@@ -55,5 +57,7 @@ The playground loads from kbui’s site when you first open Try. Its iframe stay
 | `bun run test:integration` | Prerendered HTML and route contracts |
 | `bun run test:e2e` | Navigation, keyboard focus, reduced motion and real browser layout |
 | `bun run check` | Lint, typecheck tests, build once, run both Vitest suites and test that build in Chromium, WebKit and Firefox |
+
+For the reason each test runner has its own TypeScript project, see [ADR 008](adr/008-typecheck-each-test-runner.md).
 
 The previous 3D engine is preserved with its integration code. [Book archive](../archive/tome/README.md).
