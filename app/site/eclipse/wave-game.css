@@ -157,6 +157,7 @@
     scale(1.35);
 }
 .wave-control {
+  position: relative;
   display: grid;
   place-items: center;
   width: 44px;
@@ -168,26 +169,37 @@
   background: transparent;
   cursor: pointer;
   pointer-events: auto;
-  transition:
-    background-color var(--dur-press) var(--ease-spring),
-    box-shadow var(--dur-move) var(--ease-spring);
 }
-.crest-game[data-settled] .wave-actions .wave-control {
-  box-shadow: inset 0 0 0 1.25px
-    color-mix(in srgb, currentColor 34%, transparent);
+.wave-hud .wave-control::before,
+.wave-hud .wave-control::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  opacity: 0;
+  pointer-events: none;
+}
+.wave-hud .wave-control::before {
+  background: currentColor;
+  transition: opacity var(--dur-press) var(--ease-spring);
+}
+.wave-hud .wave-control::after {
+  border: 1.25px solid currentColor;
+  transition: opacity var(--dur-move) var(--ease-spring);
+}
+.crest-game[data-settled] .wave-actions .wave-control::after {
+  opacity: 0.36;
 }
 @media (hover: hover) {
-  .wave-control:hover {
-    background: color-mix(in srgb, currentColor 12%, transparent);
+  .wave-hud .wave-control:hover::before {
+    opacity: 0.12;
   }
-  .crest-game[data-settled] .wave-actions .wave-control:hover {
-    background: color-mix(in srgb, currentColor 14%, transparent);
-    box-shadow: inset 0 0 0 1.25px
-      color-mix(in srgb, currentColor 68%, transparent);
+  .crest-game[data-settled] .wave-actions .wave-control:hover::after {
+    opacity: 0.72;
   }
 }
-.wave-control:active {
-  background: color-mix(in srgb, currentColor 20%, transparent);
+.wave-hud .wave-control:active::before {
+  opacity: 0.2;
 }
 .wave-control svg {
   width: 20px;
@@ -308,7 +320,9 @@
     transform-origin: right center;
     animation: wave-score-enter 280ms ease-out both;
   }
-  .wave-hud:has(.wave-count) .wave-actions > button:nth-child(2) {
+  .wave-hud:has(.wave-count)
+    .wave-actions
+    > button:nth-child(2):not(.wave-replay) {
     animation: wave-cues-enter var(--dur-press) var(--ease-spring) both;
   }
   .wave-actions > .wave-replay {
@@ -571,6 +585,8 @@
   .wave-hud,
   .wave-actions,
   .wave-control,
+  .wave-control::before,
+  .wave-control::after,
   .wave-control svg,
   .wave-launch {
     transition: none;

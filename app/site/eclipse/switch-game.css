@@ -172,6 +172,7 @@
 }
 
 .switch-control {
+  position: relative;
   display: grid;
   place-items: center;
   width: 44px;
@@ -182,21 +183,29 @@
   background: transparent;
   color: var(--fg);
   cursor: pointer;
-  transition:
-    background-color var(--dur-press) var(--ease-spring),
-    opacity var(--dur-press) ease-out;
+  transition: opacity var(--dur-press) ease-out;
+}
+.switch-control::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-press) var(--ease-spring);
 }
 .switch-control:disabled {
   opacity: 0.28;
   cursor: default;
 }
 @media (hover: hover) {
-  .switch-control:not(:disabled):hover {
-    background: color-mix(in srgb, currentColor 12%, transparent);
+  .switch-control:not(:disabled):hover::before {
+    opacity: 0.12;
   }
 }
-.switch-control:not(:disabled):active {
-  background: color-mix(in srgb, currentColor 20%, transparent);
+.switch-control:not(:disabled):active::before {
+  opacity: 0.2;
 }
 .switch-control svg {
   width: 20px;
@@ -462,6 +471,7 @@
   .switch-launch svg,
   .switch-launch circle,
   .switch-control,
+  .switch-control::before,
   .switch-control svg,
   .switch-game,
   .switch-hud,
