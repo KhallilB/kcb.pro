@@ -2,11 +2,11 @@ import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { expect, test } from 'vitest'
 import { fieldsFor } from '@app/eclipse/fields'
-import { content } from '@app/portfolio/content'
+import { listedCatalog } from '@app/portfolio/content'
 import { FieldPanel } from './FieldPanel'
 import { BackButton } from './BackButton'
 
-const [wave, kbui] = fieldsFor(content, 'work')
+const [wave, kbui] = fieldsFor(listedCatalog, 'work')
 
 test('a stage shows the demo window, name, one line and project links', () => {
   render(

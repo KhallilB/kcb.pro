@@ -4,9 +4,9 @@ Eclipse shows one screen with a place for each published project. Each place has
 
 ## From a field to a page
 
-`app/portfolio/content/` holds the profile, projects and studies. A project’s field describes its colour, mark and optional playground URL. The catalog validator checks the complete collection before prerendering. [Content guide](content.md).
+`app/portfolio/content/` holds the profile, projects and studies. A project’s field describes its colour, mark and optional playground URL. The build validates `fullCatalog` before prerendering. The site uses `listedCatalog`, which filters out hidden projects and keeps all studies. [Content guide](content.md).
 
-`app/eclipse/fields.ts` selects listed project fields and shipped study fields and orders them by colour,. The shell, metadata and prerenderer use `app/eclipse/routes.ts` to resolve and enumerate public routes.
+`app/eclipse/fields.ts` selects listed project fields and shipped study fields and orders them by colour. The shell, metadata and prerenderer use `app/eclipse/routes.ts` to resolve and enumerate public routes.
 
 | Path | What opens |
 | --- | --- |

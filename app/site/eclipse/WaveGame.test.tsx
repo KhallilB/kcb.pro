@@ -2,12 +2,12 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import { MARKS, posed } from '@app/eclipse/marks'
 import { fieldsFor } from '@app/eclipse/fields'
-import { content } from '@app/portfolio/content'
+import { listedCatalog } from '@app/portfolio/content'
 import { startRun, steer, stepRun } from '@app/eclipse/wave-runner'
 import { WaveSea } from './WaveSea'
 import { FieldPanel } from './FieldPanel'
 
-const [wave] = fieldsFor(content, 'work')
+const [wave] = fieldsFor(listedCatalog, 'work')
 
 test('the unchanged mark starts play and collecting a pearl reveals the first score', () => {
   vi.useFakeTimers()

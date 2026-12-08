@@ -1,6 +1,6 @@
 import * as measurement from './measureScene'
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
-import { content, profile } from '@app/portfolio/content'
+import { listedCatalog, profile } from '@app/portfolio/content'
 import { withProjectFields } from '@app/portfolio/domain/fixtures'
 import { renderAt, stubViewport, stubReducedMotion } from './test-site'
 import { vi } from 'vitest'
@@ -561,7 +561,7 @@ test('Waveboard names its tabs even while the walkthrough plays', () => {
 
 test('the first-open tab sequence survives a side change only within the mounted scene', () => {
   const { studies } = withProjectFields([], ['ultra', 'verm'])
-  const catalog = { ...content, studies }
+  const catalog = { ...listedCatalog, studies }
   const r = renderAt('/work/kbui', catalog)
   const names = (container: HTMLElement, duration: number) =>
     phaseNames(container, duration).map(([, name]) => name)

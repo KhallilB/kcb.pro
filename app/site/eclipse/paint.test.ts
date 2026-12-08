@@ -6,7 +6,7 @@ import { measureGalleryControls, measureScene } from './measureScene'
 import { paintScene } from './paint'
 import { layout, phaseWindow, theaterLayout } from '@app/eclipse/geometry'
 import { contactLinks, fieldsFor } from '@app/eclipse/fields'
-import { content, profile } from '@app/portfolio/content'
+import { listedCatalog, profile } from '@app/portfolio/content'
 import { Fields } from './Fields'
 import { Disc } from './Disc'
 import { ProjectViewNav } from './ProjectViewNav'
@@ -14,7 +14,7 @@ import { FieldPanel } from './FieldPanel'
 import { BackButton } from './BackButton'
 
 function demoFields() {
-  const fields = fieldsFor(content, 'work')
+  const fields = fieldsFor(listedCatalog, 'work')
   fields[0] = {
     ...fields[0],
     phases: ['try', 'watch', 'read'],
@@ -323,7 +323,7 @@ test('on a phone Read grows into the room above the moons', () => {
 })
 
 test('a Try-only window keeps its native aspect ratio at fractional pixel widths', () => {
-  const fields = fieldsFor(content, 'work')
+  const fields = fieldsFor(listedCatalog, 'work')
   fields[0] = { ...fields[0], phases: ['try'] }
   const root = homeDom(fields)
   paintScene(root, view, l, ids, opened, sizes, onTry)
@@ -338,7 +338,7 @@ test.each([
 ])(
   'both projects keep the same window size through every phase at $width × $height',
   (view) => {
-    const fields = fieldsFor(content, 'work')
+    const fields = fieldsFor(listedCatalog, 'work')
     const root = homeDom(fields)
     const layoutView = layout(view, fields.length)
     let sharedSize: number[] | undefined
@@ -419,7 +419,7 @@ test('a third selection and a reversal preserve what is already visible', () => 
 })
 
 test('a Look-only panel uses measured gallery controls when fitting its image', () => {
-  const fields = fieldsFor(content, 'work')
+  const fields = fieldsFor(listedCatalog, 'work')
   fields[0] = { ...fields[0], phases: ['look'] }
   const root = homeDom(fields)
   const win = q(root, '[data-part="window"]')
