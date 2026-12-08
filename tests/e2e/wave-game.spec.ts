@@ -122,7 +122,7 @@ test('the first tap teaches steering and a reduced-motion round counts each ring
   await page.close()
 })
 
-test('new visitors can play without cookie settings, saved cookies or event counts', async ({
+test('new visitors can play without saving a preference, score or event counts', async ({
   page,
   context,
 }) => {
@@ -145,24 +145,27 @@ test('new visitors can play without cookie settings, saved cookies or event coun
   const high = page.getByLabel('Personal best')
   await expect(high).toHaveText('HIGH1')
   expect(events).toEqual([])
-  expect((await context.cookies()).some((c) => c.name === 'wave_best')).toBe(
-    false
-  )
+  expect(
+    await page.evaluate(() => localStorage.getItem('wave_best'))
+  ).toBeNull()
+  expect(
+    await page.evaluate(() => localStorage.getItem('game_choice'))
+  ).toBeNull()
+  expect(await context.cookies()).toEqual([])
 
   await page.getByRole('button', { name: 'Back to board' }).click()
   await expect(settings).toHaveCount(0)
-  expect(
-    (await context.cookies()).some((cookie) => cookie.name === 'game_choice')
-  ).toBe(false)
+  expect(await context.cookies()).toEqual([])
 })
 
-test('an existing opt-in still saves scores and counts game activity', async ({
+test('a local sharing preference saves scores and reports without sending cookies', async ({
   page,
   context,
   baseURL,
 }) => {
+  await page.addInitScript(() => localStorage.setItem('game_choice', 'share'))
   await context.addCookies([
-    { name: 'game_choice', value: 'share', url: baseURL! },
+    { name: 'unrelated', value: 'example', url: baseURL! },
   ])
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/work/waveboard')
@@ -176,7 +179,9 @@ test('an existing opt-in still saves scores and counts game activity', async ({
     )
   const opened = received('open-keyboard')
   await page.getByRole('button', { name: 'Ride the waves' }).press('Enter')
-  expect((await opened).status()).toBe(204)
+  const response = await opened
+  expect(response.status()).toBe(204)
+  expect((await response.request().allHeaders()).cookie).toBeUndefined()
   const started = received('start-auto')
   await page.clock.runFor(1500)
   expect((await started).status()).toBe(204)
@@ -186,11 +191,192 @@ test('an existing opt-in still saves scores and counts game activity', async ({
   await page.getByRole('button', { name: 'Ride the high wave' }).click()
   await expect(page.getByLabel('Personal best')).toHaveText('HIGH1')
   await expect
-    .poll(
-      async () =>
-        (await context.cookies()).find((c) => c.name === 'wave_best')?.value
-    )
+    .poll(() => page.evaluate(() => localStorage.getItem('wave_best')))
     .toBe('1')
+})
+
+test('a scores-only preference keeps the best score locally across visits', async ({
+  page,
+  context,
+}) => {
+  await page.goto('/work/waveboard')
+  await page.evaluate(() => localStorage.setItem('game_choice', 'scores'))
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.clock.install({ time: 0 })
+  await page.clock.pauseAt(10_000)
+  const events: string[] = []
+  page.on('request', (request) => {
+    if (request.url().endsWith('/api/game-events')) events.push(request.url())
+  })
+
+  await page.goto('/work/waveboard')
+  const launch = page.getByRole('button', { name: 'Ride the waves' })
+  await launch.click()
+  await page.getByRole('button', { name: 'Move up' }).click()
+  await expect(page.getByLabel('Personal best')).toHaveText('HIGH1')
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('wave_best')))
+    .toBe('1')
+  expect(await context.cookies()).toEqual([])
+
+  await page.reload()
+  await launch.click()
+  await page.getByRole('button', { name: 'Move down' }).click()
+  await expect(page.getByLabel('Round score')).toHaveText('0')
+  await expect(page.getByLabel('Personal best')).toHaveText('HIGH1')
+  expect(await page.evaluate(() => localStorage.getItem('wave_best'))).toBe('1')
+  expect(events).toEqual([])
+})
+
+test('an existing scores-only preference and best migrate together', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await context.addCookies([
+    { name: 'game_choice', value: 'scores', url: baseURL! },
+    {
+      name: 'wave_best',
+      value: '12',
+      domain: new URL(baseURL!).hostname,
+      path: '/work/waveboard',
+    },
+  ])
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/work/waveboard')
+  await page.getByRole('button', { name: 'Ride the waves' }).click()
+
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('wave_best')))
+    .toBe('12')
+  expect(await page.evaluate(() => localStorage.getItem('game_choice'))).toBe(
+    'scores'
+  )
+  expect(await context.cookies()).toEqual([])
+})
+
+test('a local decline takes precedence over legacy sharing consent', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await context.addCookies([
+    { name: 'game_choice', value: 'share', url: baseURL! },
+  ])
+  await page.addInitScript(() => localStorage.setItem('game_choice', 'decline'))
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.clock.install({ time: 0 })
+  await page.clock.pauseAt(10_000)
+  const events: string[] = []
+  page.on('request', (request) => {
+    if (request.url().endsWith('/api/game-events')) events.push(request.url())
+  })
+  await page.goto('/work/waveboard')
+  await page.getByRole('button', { name: 'Ride the waves' }).click()
+  await page.getByRole('button', { name: 'Move up' }).click()
+
+  await expect(page.getByLabel('Personal best')).toHaveText('HIGH1')
+  expect(events).toEqual([])
+  expect(
+    await page.evaluate(() => localStorage.getItem('wave_best'))
+  ).toBeNull()
+  expect(await page.evaluate(() => localStorage.getItem('game_choice'))).toBe(
+    'decline'
+  )
+  expect(await context.cookies()).toEqual([])
+})
+
+test('blocked localStorage leaves the game and in-memory best playable', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await context.addCookies([
+    { name: 'game_choice', value: 'share', url: baseURL! },
+  ])
+  const events: string[] = []
+  page.on('request', (request) => {
+    if (request.url().endsWith('/api/game-events')) events.push(request.url())
+  })
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', {
+      get() {
+        throw new DOMException('Storage is blocked', 'SecurityError')
+      },
+    })
+  })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.clock.install({ time: 0 })
+  await page.clock.pauseAt(10_000)
+  await page.goto('/work/waveboard')
+  await page.getByRole('button', { name: 'Ride the waves' }).click()
+  await page.getByRole('button', { name: 'Move up' }).click()
+
+  await expect(page.getByLabel('Personal best')).toHaveText('HIGH1')
+  expect(events).toEqual([])
+  expect((await context.cookies()).map((cookie) => cookie.name)).toEqual([
+    'game_choice',
+  ])
+})
+
+test('an opted-in visitor can score when event reporting is offline', async ({
+  page,
+  context,
+}) => {
+  await page.addInitScript(() => localStorage.setItem('game_choice', 'share'))
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.clock.install({ time: 0 })
+  await page.clock.pauseAt(10_000)
+  await page.goto('/work/waveboard')
+  const launch = page.getByRole('button', { name: 'Ride the waves' })
+  await expect(launch).toBeVisible()
+
+  await context.setOffline(true)
+  const failed = page.waitForEvent('requestfailed', (request) =>
+    request.url().endsWith('/api/game-events')
+  )
+  await launch.press('Enter')
+  expect((await failed).headers()['x-game-event']).toBe('open-keyboard')
+  await page.getByRole('button', { name: 'Move up' }).click()
+  await expect(page.getByLabel('Personal best')).toHaveText('HIGH1')
+  await expect(page.getByLabel('Round score')).toHaveText('1')
+})
+
+test('the built preview enforces the game event HTTP contract', async ({
+  request,
+  baseURL,
+}) => {
+  const endpoint = '/api/game-events'
+  const headers = {
+    origin: baseURL!,
+    'X-Game-Event': 'reef',
+  }
+
+  const wrongMethod = await request.get(endpoint)
+  expect(wrongMethod.status()).toBe(405)
+  expect(wrongMethod.headers().allow).toBe('POST')
+  expect(
+    (
+      await request.post(endpoint, {
+        headers: { 'X-Game-Event': 'reef' },
+      })
+    ).status()
+  ).toBe(403)
+  expect(
+    (
+      await request.post(endpoint, {
+        headers: { ...headers, origin: 'https://other.example' },
+      })
+    ).status()
+  ).toBe(403)
+  expect(
+    (
+      await request.post(endpoint, {
+        headers: { ...headers, 'X-Game-Event': 'anything' },
+      })
+    ).status()
+  ).toBe(400)
+  expect((await request.post(endpoint, { headers })).status()).toBe(204)
 })
 
 test('the wave invitation repeats with a rest and stops during play', async ({
