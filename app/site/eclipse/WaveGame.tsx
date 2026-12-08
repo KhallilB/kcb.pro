@@ -20,7 +20,8 @@ import { WaveSea } from './WaveSea'
 import { WaveTransfer } from './WaveTransfer'
 import { useReducedMotion } from './useMotion'
 import { markTouchSeen, touchSeen } from './touch-seen'
-import { countGame, rememberBest, savedBest } from './game-cookies'
+import { reportGameEvent } from './report-game-event'
+import { rememberBest, savedBest } from './wave-score'
 import './wave-game.css'
 
 const cueDurationMs = 750
@@ -83,7 +84,7 @@ export function WaveGame({ launcher, onExit }: Props) {
   }, [run.score, best])
   useEffect(() => {
     if (run.status !== 'hit') return
-    countGame('reef')
+    reportGameEvent('reef')
     if (!document.hidden) navigator.vibrate?.(15)
   }, [run.status])
   const [settle, setSettle] = useState(0)
@@ -115,7 +116,7 @@ export function WaveGame({ launcher, onExit }: Props) {
       if (document.hidden) return
       down = window.setTimeout(() => setCue('down'), cueDurationMs)
       play = window.setTimeout(() => {
-        countGame('start-auto')
+        reportGameEvent('start-auto')
         setCue('play')
       }, 2 * cueDurationMs)
     }
@@ -165,7 +166,7 @@ export function WaveGame({ launcher, onExit }: Props) {
 
   function choose(lane: Lane) {
     if (entering || finished) return
-    if (!started) countGame('start-steer')
+    if (!started) reportGameEvent('start-steer')
     setCue('play')
     setRun((current) => {
       const choice = steer(current, lane)
@@ -173,7 +174,7 @@ export function WaveGame({ launcher, onExit }: Props) {
     })
   }
   function replay() {
-    countGame('replay')
+    reportGameEvent('replay')
     setSettle(0)
     setRun(startRun())
     setPaused(false)

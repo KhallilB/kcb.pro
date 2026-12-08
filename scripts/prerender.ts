@@ -9,15 +9,14 @@ const server = await import(join(process.cwd(), SSR, 'entry-server.js'))
 const {
   renderPage,
   listPublicPaths,
-  catalog,
-  content,
+  fullCatalog,
+  listedCatalog,
   validateCatalog,
   escapeAttr,
   socialTags,
 } = server
 
-// Hidden entries stay valid so they can come back by deleting one line.
-const errors: string[] = validateCatalog(catalog)
+const errors: string[] = validateCatalog(fullCatalog)
 if (errors.length > 0) {
   console.error(`Catalog failed validation:\n${errors.join('\n')}`)
   process.exit(1)
@@ -42,7 +41,7 @@ function page(path: string): string {
     .replace('<!--app-->', html)
 }
 
-const paths: string[] = listPublicPaths(content)
+const paths: string[] = listPublicPaths(listedCatalog)
 for (const path of paths) {
   // <path>.html, not <path>/index.html: Pages 308s a folder index to a trailing-slash URL.
   const file = path === '/' ? join(BUILD, 'index.html') : join(BUILD, `${path}.html`)

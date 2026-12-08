@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Media } from '@app/portfolio/domain/types'
+import type { ImageMedia } from '@app/portfolio/domain/types'
 
-export function Look({ shots }: { shots: Media[] }) {
+export function Look({ shots }: { shots: ImageMedia[] }) {
   const [current, setCurrent] = useState(0)
   const multiple = shots.length > 1
   const stripRef = useRef<HTMLDivElement>(null)

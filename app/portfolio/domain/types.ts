@@ -16,7 +16,6 @@ export type IsoDay = string
 
 export type ProjectStatus = 'planned' | 'in-progress' | 'shipped'
 
-// The site is a project too, but it is never what "now building" names.
 export type ProjectKind = 'endeavor' | 'site'
 
 export interface Link {
@@ -25,17 +24,25 @@ export interface Link {
 }
 
 // Width and height reserve the space before it loads, so the page never jumps.
-export interface Media {
-  kind: 'image' | 'video'
+interface MediaAsset {
   src: string
-  poster?: string
-  mp4?: string
   alt: string
   width: number
   height: number
-  // Shown under the shot; says what it is and when, since alt is for screen readers.
   caption?: string
 }
+
+export interface ImageMedia extends MediaAsset {
+  kind: 'image'
+}
+
+export interface VideoMedia extends MediaAsset {
+  kind: 'video'
+  poster: string
+  mp4?: string
+}
+
+export type Media = ImageMedia | VideoMedia
 
 export interface BriefSection {
   heading: string
@@ -56,7 +63,7 @@ export interface Project extends Dated {
   summary: string
   // What it is, in a short paragraph; the only picture when media is absent.
   about: string
-  // Shots of the real thing, in reading order; the first one is the book's plate.
+  // Gallery images appear in this order.
   media?: Media[]
   // Season sequence; lower ships first.
   order: number
@@ -72,7 +79,7 @@ export interface Project extends Dated {
   repo?: string
   // Where the project is heading, in one sentence; required with repo.
   goal?: string
-  // Place in Selected work; set by hand, never derived.
+  // Optional editorial rank assigned by hand.
   rank?: 1 | 2 | 3
 }
 

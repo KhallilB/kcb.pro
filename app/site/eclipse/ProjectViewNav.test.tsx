@@ -2,13 +2,13 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { expect, test, vi } from 'vitest'
 import { fieldsFor } from '@app/eclipse/fields'
-import { content } from '@app/portfolio/content'
-import { Orbit } from './Orbit'
+import { listedCatalog } from '@app/portfolio/content'
+import { ProjectViewNav } from './ProjectViewNav'
 
-const [waveboard] = fieldsFor(content, 'work')
+const [waveboard] = fieldsFor(listedCatalog, 'work')
 
 test('Waveboard links to each available view and marks Watch current', () => {
-  render(<Orbit field={waveboard} phase="watch" onPoint={vi.fn()} />, {
+  render(<ProjectViewNav field={waveboard} phase="watch" onPoint={vi.fn()} />, {
     wrapper: MemoryRouter,
   })
   const links = within(
@@ -33,12 +33,12 @@ test('Waveboard links to each available view and marks Watch current', () => {
 
 test('a closed project and a project with one phase have no orbit', () => {
   const { rerender } = render(
-    <Orbit field={null} phase={null} onPoint={vi.fn()} />,
+    <ProjectViewNav field={null} phase={null} onPoint={vi.fn()} />,
     { wrapper: MemoryRouter }
   )
   expect(screen.queryByRole('navigation')).toBeNull()
   rerender(
-    <Orbit
+    <ProjectViewNav
       field={{ ...waveboard, phases: ['try'] }}
       phase="try"
       onPoint={vi.fn()}
@@ -49,7 +49,7 @@ test('a closed project and a project with one phase have no orbit', () => {
 
 test('keyboard focus and pointing light the named moon', () => {
   const onPoint = vi.fn()
-  render(<Orbit field={waveboard} phase="watch" onPoint={onPoint} />, {
+  render(<ProjectViewNav field={waveboard} phase="watch" onPoint={onPoint} />, {
     wrapper: MemoryRouter,
   })
   const read = screen.getByRole('link', { name: 'Read' })
@@ -66,7 +66,7 @@ test('keyboard focus and pointing light the named moon', () => {
 test('a touch press lights the moon and release clears it', () => {
   const onPress = vi.fn()
   render(
-    <Orbit
+    <ProjectViewNav
       field={waveboard}
       phase="read"
       onPoint={vi.fn()}
@@ -83,7 +83,7 @@ test('a touch press lights the moon and release clears it', () => {
 test('only an unmodified activation of the current Watch link toggles playback', () => {
   const toggle = vi.fn()
   const { rerender } = render(
-    <Orbit
+    <ProjectViewNav
       field={waveboard}
       phase="watch"
       onPoint={vi.fn()}
@@ -97,7 +97,7 @@ test('only an unmodified activation of the current Watch link toggles playback',
   fireEvent.click(watch)
   expect(toggle).toHaveBeenCalledTimes(1)
   rerender(
-    <Orbit
+    <ProjectViewNav
       field={waveboard}
       phase="read"
       onPoint={vi.fn()}

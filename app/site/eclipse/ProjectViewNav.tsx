@@ -14,7 +14,7 @@ interface Props {
   onToggleWatch?(): void
 }
 
-export function Orbit({
+export function ProjectViewNav({
   field,
   phase,
   onPoint,

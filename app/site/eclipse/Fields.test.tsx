@@ -4,10 +4,10 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { fieldsFor } from '@app/eclipse/fields'
 import { MARKS } from '@app/eclipse/marks'
-import { content } from '@app/portfolio/content'
+import { listedCatalog } from '@app/portfolio/content'
 import { Fields } from './Fields'
 import { Icon } from './Icon'
-const work = fieldsFor(content, 'work')
+const work = fieldsFor(listedCatalog, 'work')
 test('one link per field, in order, with real hrefs', () => {
   render(
     <MemoryRouter>

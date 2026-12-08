@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react'
-import type { Media } from '@app/portfolio/domain/types'
+import type { VideoMedia } from '@app/portfolio/domain/types'
 
 interface Props {
-  video: Media
+  video: VideoMedia
   active: boolean
   onPlaying(playing: boolean): void
 }

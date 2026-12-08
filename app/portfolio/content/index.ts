@@ -3,11 +3,10 @@ import type { Catalog } from '../domain/types'
 import { projects } from './projects'
 import { studies } from './studies'
 
-// Every entry, hidden ones included; the build validates this.
-export const catalog: Catalog = { projects, studies }
+// The build validates every entry, including hidden projects.
+export const fullCatalog: Catalog = { projects, studies }
 
-// Listed content is available to the site.
-export const content: Catalog = published(catalog)
+export const listedCatalog: Catalog = published(fullCatalog)
 
 export const profile = {
   name: 'Khallil Bailey',

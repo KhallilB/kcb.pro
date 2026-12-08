@@ -2,10 +2,10 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { MARKS, posed } from '@app/eclipse/marks'
 import { fieldsFor } from '@app/eclipse/fields'
-import { content } from '@app/portfolio/content'
+import { listedCatalog } from '@app/portfolio/content'
 import { startRun, steer, stepRun } from '@app/eclipse/wave-runner'
 import { WaveSea } from './WaveSea'
-import { Stage } from './Stage'
+import { FieldPanel } from './FieldPanel'
 import { forgetTouch } from './touch-seen'
 import { stubMedia } from './test-site'
 
@@ -14,12 +14,12 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const [wave] = fieldsFor(content, 'work')
+const [wave] = fieldsFor(listedCatalog, 'work')
 
 test('the unchanged mark starts play and collecting a pearl reveals the first score', () => {
   vi.useFakeTimers()
   try {
-    render(<Stage field={wave} open />)
+    render(<FieldPanel field={wave} open />)
     const stage = within(screen.getByRole('region', { name: 'Waveboard' }))
     const mark = stage.getByRole('button', { name: 'Ride the waves' })
     expect(
@@ -70,7 +70,7 @@ test('the unchanged mark starts play and collecting a pearl reveals the first sc
 test('a reef stops play and the waves return to the mark before replay', () => {
   vi.useFakeTimers()
   try {
-    render(<Stage field={wave} open />)
+    render(<FieldPanel field={wave} open />)
     const stage = within(screen.getByRole('region', { name: 'Waveboard' }))
     fireEvent.click(stage.getByRole('button', { name: 'Ride the waves' }))
     act(() => vi.advanceTimersByTime(650))
@@ -143,7 +143,7 @@ test('a lane landing compresses, rebounds once, and returns to round', () => {
 test('the arrow cues teach up, then down, then start the course hands-free', () => {
   vi.useFakeTimers()
   try {
-    render(<Stage field={wave} open />)
+    render(<FieldPanel field={wave} open />)
     fireEvent.click(screen.getByRole('button', { name: 'Ride the waves' }))
     const cues = screen.getByRole('group', { name: 'Steer' })
     expect(cues).toHaveAttribute('data-cue', 'up')
@@ -170,7 +170,7 @@ test('a coarse pointer gets wave cues: top, then bottom, then play', () => {
   stubMedia({ coarse: true })
   vi.useFakeTimers()
   try {
-    render(<Stage field={wave} open />)
+    render(<FieldPanel field={wave} open />)
     fireEvent.click(screen.getByRole('button', { name: 'Ride the waves' }))
     act(() => vi.advanceTimersByTime(650))
     expect(screen.queryByRole('group', { name: 'Steer' })).toBeNull()
@@ -193,7 +193,7 @@ test('a coarse pointer gets wave cues: top, then bottom, then play', () => {
 })
 
 function openSea() {
-  render(<Stage field={wave} open />)
+  render(<FieldPanel field={wave} open />)
   fireEvent.click(screen.getByRole('button', { name: 'Ride the waves' }))
   act(() => vi.advanceTimersByTime(650))
   return screen.getByRole('group', { name: 'Choose a wave' })

@@ -1,11 +1,11 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import { fieldsFor } from '@app/eclipse/fields'
-import { content } from '@app/portfolio/content'
-import { Stage } from './Stage'
+import { listedCatalog } from '@app/portfolio/content'
+import { FieldPanel } from './FieldPanel'
 import { stubMedia } from './test-site'
 
-const [wave] = fieldsFor(content, 'work')
+const [wave] = fieldsFor(listedCatalog, 'work')
 
 function open() {
   fireEvent.click(screen.getByRole('button', { name: 'Ride the waves' }))
@@ -33,7 +33,7 @@ test('a mouse press keeps the arrow cues', () => {
   stubMedia({})
   vi.useFakeTimers()
   try {
-    render(<Stage field={wave} open />)
+    render(<FieldPanel field={wave} open />)
     open()
     down(screen.getByRole('group', { name: 'Choose a wave' }), 'mouse')
     fireEvent.click(screen.getByRole('button', { name: 'Back to board' }))
@@ -53,7 +53,7 @@ test('the first touch press switches to wave cues for the rest of the visit', ()
   proto.getScreenCTM = ctm
   vi.useFakeTimers()
   try {
-    render(<Stage field={wave} open />)
+    render(<FieldPanel field={wave} open />)
     open()
     expect(screen.getByRole('group', { name: 'Steer' })).toBeInTheDocument()
     down(screen.getByRole('group', { name: 'Choose a wave' }), 'touch')

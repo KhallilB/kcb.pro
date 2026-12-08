@@ -7,7 +7,8 @@ import { Watch } from './phases/Watch'
 import { Look } from './phases/Look'
 import { Read } from './phases/Read'
 import { Icon } from './Icon'
-import { countGame } from './game-cookies'
+import { migrateGameCookies } from './migrate-game-cookies'
+import { reportGameEvent } from './report-game-event'
 import { WaveGame } from './WaveGame'
 
 interface Props {
@@ -42,7 +43,7 @@ function Playground({
   ) : null
 }
 
-export function Stage({
+export function FieldPanel({
   field,
   open,
   phase = field.phases[0],
@@ -128,7 +129,8 @@ export function Stage({
               if (playing) return returnToBoard()
               const source =
                 event.detail === 0 ? 'open-keyboard' : 'open-pointer'
-              countGame(source)
+              migrateGameCookies()
+              reportGameEvent(source)
               onPlaying(false)
               setGamePhase(phase)
             }}
