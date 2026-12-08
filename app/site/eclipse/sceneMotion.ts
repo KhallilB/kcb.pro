@@ -49,8 +49,48 @@ export function startSceneMotion(
   const intro = Date.now() - arrival < ROLL_START
   const fanAt = intro ? arrival + INTRO_HOLD : 0
   const quietUntil = arrival + ROLL_START + 4 * ROLL_STEP
+  const group = (
+    length: number,
+    tune: readonly [number, number],
+    initial = 0
+  ) => Array.from({ length }, () => spring(initial, tune))
   const initialTargets = getTargets()
-  const { fan, about, leanX, leanY, open, peek, sway, wink, link, wipe, grow, moon, label, play, springs } = sceneSprings(fieldIds, initialTargets, intro)
+  const fan = spring(
+    initialTargets.isBioOpen || initialTargets.openFieldIndex !== null ? 1 : 0,
+    intro ? TUNING.intro : TUNING.fan
+  )
+  const about = spring(Number(initialTargets.isBioOpen), TUNING.about)
+  const leanX = spring(0, TUNING.lean),
+    leanY = spring(0, TUNING.lean)
+  const open = group(fieldIds.length, TUNING.open),
+    peek = group(fieldIds.length, TUNING.lean)
+  // Idle sway has its own slow springs so hover stays quick.
+  const sway = group(fieldIds.length, TUNING.sway)
+  const wink = group(fieldIds.length, TUNING.wink),
+    link = group(4, TUNING.lean)
+  const wipe = group(fieldIds.length, TUNING.wipe, 1)
+  const grow = group(fieldIds.length, TUNING.grow)
+  const moon = group(4, TUNING.moon)
+  const label = spring(1, TUNING.label)
+  const play = spring(0, TUNING.play)
+  if (initialTargets.openFieldIndex !== null)
+    open[initialTargets.openFieldIndex].x = 1
+  const springs = [
+    fan,
+    about,
+    leanX,
+    leanY,
+    ...open,
+    ...peek,
+    ...wink,
+    ...sway,
+    ...link,
+    ...wipe,
+    ...grow,
+    ...moon,
+    label,
+    play,
+  ]
   const pulses = new Map<Spring, number>()
   let frameHandle: number | undefined
   let fallbackTimer: number | undefined
@@ -309,60 +349,21 @@ export function startSceneMotion(
     )
     wake()
   }
-  const unwatch = watchSceneMotion({
-    element, media, arrival, fanAt, quietUntil, link, wink, idle: () => idle(getTargets()), pulse,
-    previewFieldIndex: () => getTargets().previewFieldIndex,
-    wake, remeasure, isMounted: () => mounted,
-    rollStart: ROLL_START, rollStep: ROLL_STEP, rollHold: ROLL_HOLD,
-    idleStep: IDLE_STEP, winkHold: WINK_HOLD,
-  })
-  function stop() {
-    mounted = false
-    cancelTick()
-    stopTabCall()
-    for (const s of pulses.keys()) clearPulse(s)
-    unwatch()
-  }
-  return { wake, stop }
-}
-
-function watchSceneMotion(scene: {
-  element: HTMLElement
-  media: MediaQueryList | undefined
-  arrival: number
-  fanAt: number
-  quietUntil: number
-  link: Spring[]
-  wink: Spring[]
-  idle: () => boolean
-  pulse: (spring: Spring, duration: number) => void
-  previewFieldIndex: () => number | null
-  wake: () => void
-  remeasure: () => void
-  isMounted: () => boolean
-  rollStart: number
-  rollStep: number
-  rollHold: number
-  idleStep: number
-  winkHold: number
-}) {
-  const { rollStart, rollStep, rollHold, idleStep, winkHold } = scene
-  const { element, media, arrival, fanAt, quietUntil, link, wink, idle, pulse, previewFieldIndex, wake, remeasure, isMounted } = scene
   const rollCall: number[] = []
   link.forEach((s, i) => {
-    const delay = arrival + rollStart + i * rollStep - Date.now()
+    const delay = arrival + ROLL_START + i * ROLL_STEP - Date.now()
     if (delay > 0)
-      rollCall.push(window.setTimeout(() => pulse(s, rollHold), delay))
+      rollCall.push(window.setTimeout(() => pulse(s, ROLL_HOLD), delay))
   })
   if (fanAt > Date.now())
     rollCall.push(window.setTimeout(wake, fanAt - Date.now()))
   // Links speak only in the arrival roll call; idle beats are field winks.
   let next = 0
   const winks = window.setInterval(() => {
-    if (!idle() || Date.now() < quietUntil) return
+    if (!idle(getTargets()) || Date.now() < quietUntil) return
     const index = next++ % wink.length
-    if (index !== previewFieldIndex()) pulse(wink[index], winkHold)
-  }, idleStep)
+    if (index !== getTargets().previewFieldIndex) pulse(wink[index], WINK_HOLD)
+  }, IDLE_STEP)
   element.setAttribute('data-live', '')
   wake()
   const observer =
@@ -380,13 +381,17 @@ function watchSceneMotion(scene: {
     )
     .forEach((el) => galleryObserver?.observe(el))
   document.fonts?.ready.then(() => {
-    if (isMounted()) remeasure()
+    if (mounted) remeasure()
   })
   document.fonts?.addEventListener('loadingdone', remeasure)
   window.addEventListener('resize', remeasure)
   document.addEventListener('visibilitychange', wake)
   media?.addEventListener('change', wake)
-  return () => {
+  function stop() {
+    mounted = false
+    cancelTick()
+    stopTabCall()
+    for (const s of pulses.keys()) clearPulse(s)
     rollCall.forEach((timer) => window.clearTimeout(timer))
     window.clearInterval(winks)
     observer?.disconnect()
@@ -396,49 +401,5 @@ function watchSceneMotion(scene: {
     document.fonts?.removeEventListener('loadingdone', remeasure)
     media?.removeEventListener('change', wake)
   }
-}
-
-function sceneSprings(fieldIds: string[], initialTargets: Targets, intro: boolean) {
-  const group = (
-    length: number,
-    tune: readonly [number, number],
-    initial = 0
-  ) => Array.from({ length }, () => spring(initial, tune))
-  const fan = spring(
-    initialTargets.isBioOpen || initialTargets.openFieldIndex !== null ? 1 : 0,
-    intro ? TUNING.intro : TUNING.fan
-  )
-  const about = spring(Number(initialTargets.isBioOpen), TUNING.about)
-  const leanX = spring(0, TUNING.lean),
-    leanY = spring(0, TUNING.lean)
-  const open = group(fieldIds.length, TUNING.open),
-    peek = group(fieldIds.length, TUNING.lean)
-  // Idle sway has its own slow springs so hover stays quick.
-  const sway = group(fieldIds.length, TUNING.sway)
-  const wink = group(fieldIds.length, TUNING.wink),
-    link = group(4, TUNING.lean)
-  const wipe = group(fieldIds.length, TUNING.wipe, 1)
-  const grow = group(fieldIds.length, TUNING.grow)
-  const moon = group(4, TUNING.moon)
-  const label = spring(1, TUNING.label)
-  const play = spring(0, TUNING.play)
-  if (initialTargets.openFieldIndex !== null)
-    open[initialTargets.openFieldIndex].x = 1
-  const springs = [
-    fan,
-    about,
-    leanX,
-    leanY,
-    ...open,
-    ...peek,
-    ...wink,
-    ...sway,
-    ...link,
-    ...wipe,
-    ...grow,
-    ...moon,
-    label,
-    play,
-  ]
-  return { fan, about, leanX, leanY, open, peek, sway, wink, link, wipe, grow, moon, label, play, springs }
+  return { wake, stop }
 }
