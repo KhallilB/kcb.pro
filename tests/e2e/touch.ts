@@ -283,6 +283,8 @@ export function checkTrace(samples: TraceSample[], g: Gesture): void {
   const d0 = samples[0].disc
   const dEnd = samples[samples.length - 1].disc
   const span = (dEnd.x - d0.x) ** 2 + (dEnd.y - d0.y) ** 2
+  const still = g.follow === 'disc' ? span < 1 : samples.every((s) => !s.wipe)
+  if (still) throw new Error('trace: follower never moved')
   const clamp = (v: number) => Math.min(1, Math.max(0, v))
   const fp = (s: TraceSample) =>
     s.finger
@@ -312,14 +314,20 @@ export function checkTrace(samples: TraceSample[], g: Gesture): void {
     prevDfp = dfp
   }
   const last = idx[idx.length - 1]
-  // Input arrives slower than frames, so the last dragged step is one whole input interval.
-  const moved = (a: number, b: number) =>
-    samples[a].finger!.x !== samples[b].finger!.x ||
-    samples[a].finger!.y !== samples[b].finger!.y
-  let c = idx.length - 1
-  while (c > 0 && !moved(idx[c], idx[idx.length - 1])) c--
-  while (c > 0 && !moved(idx[c - 1], idx[c])) c--
-  const stepBefore = Math.abs(p(samples[last]) - p(samples[idx[c]]))
+  // Input can be slower than frames: compare with the fastest frame since the previous input.
+  const key = (k: number) =>
+    `${samples[idx[k]].finger!.x},${samples[idx[k]].finger!.y}`
+  const n = idx.length
+  let c = n - 1
+  while (c > 0 && key(c - 1) === key(n - 1)) c--
+  let d = Math.max(c - 1, 0)
+  while (d > 0 && key(d - 1) === key(c - 1)) d--
+  let stepBefore = 0
+  for (let k = d + 1; k < n; k++)
+    stepBefore = Math.max(
+      stepBefore,
+      Math.abs(p(samples[idx[k]]) - p(samples[idx[k - 1]]))
+    )
   const step = p(samples[lift]) - p(samples[last])
   if (step < -0.5 * px || Math.abs(step) > stepBefore + 4 * px)
     throw new Error(

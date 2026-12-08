@@ -30,7 +30,9 @@ test('foundations: no tap flash, manipulation on root, overscroll none @touch', 
 
 test('a tapped filmstrip button keeps no hover style @touch', async ({
   page,
-}) => {
+}, testInfo) => {
+  // Playwright Firefox cannot emulate a device without hover.
+  test.skip(testInfo.project.name === 'mobile-firefox')
   await page.goto('/work/kbui/look')
   const next = page.getByRole('button', { name: 'Next shot' })
   await next.tap()
@@ -209,6 +211,41 @@ test('checkTrace catches a reversal, a jump, a snap back and a slow settle @touc
   ]
   for (const [bad, message] of cases)
     expect(() => checkTrace(make(bad), g)).toThrow(message)
+})
+
+test('checkTrace judges the release against the last input interval @touch', () => {
+  const g = { axis: 'y', direction: 1, travel: 400, follow: 'disc' } as const
+  // Input every second frame (sparse, like the fallback), disc moves every frame.
+  const make = (disc: (i: number) => number, frames = 140): TraceSample[] =>
+    Array.from({ length: frames }, (_, i) => ({
+      t: i * 16,
+      finger: i < 40 ? { x: 0, y: Math.floor(i / 2) * 20 } : null,
+      disc: { x: disc(i), y: 0 },
+      wipe: null,
+    }))
+  const smooth = (i: number) =>
+    i < 40 ? Math.max(0, i - 1) * 10 : 380 + 60 * (1 - Math.exp(-(i - 39) / 6))
+  const forward = (i: number) => (i >= 40 ? smooth(i) + 20 : smooth(i))
+  const back = (i: number) => (i === 40 ? 300 : smooth(i))
+  expect(() => checkTrace(make(forward), g)).toThrow(/release/)
+  expect(() => checkTrace(make(back), g)).toThrow(/release/)
+})
+
+test('checkTrace fails when the follower never moves @touch', () => {
+  const still: TraceSample[] = Array.from({ length: 60 }, (_, i) => ({
+    t: i * 16,
+    finger: i < 20 ? { x: 0, y: i * 20 } : null,
+    disc: { x: 5, y: 5 },
+    wipe: null,
+  }))
+  expect(() =>
+    checkTrace(still, {
+      axis: 'y',
+      direction: 1,
+      travel: 400,
+      follow: 'disc',
+    })
+  ).toThrow(/never moved/)
 })
 
 test('a mouse drag on an open project starts nothing', async ({ page }) => {
