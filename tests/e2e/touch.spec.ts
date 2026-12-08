@@ -3,10 +3,12 @@ import type { Page } from '@playwright/test'
 import {
   at,
   checkTrace,
+  RECORD_AFTER_LIFT_MS,
   skipIfSlow,
   native,
   swipe,
   trace,
+  type Gesture,
   type Point,
   type TraceSample,
 } from './touch'
@@ -201,6 +203,12 @@ test('wrapping jumps without scrolling past every shot @touch', async ({
   expect(seen.some((x) => x > width * 0.4 && x < width * 1.6)).toBe(false)
 })
 
+// The follower ends where the finger's travel ends, so progress units match pixels.
+const fit = (samples: TraceSample[], g: Gesture): Gesture => ({
+  ...g,
+  travel: samples[samples.length - 1].disc.x,
+})
+
 test('checkTrace catches a reversal, a jump, a snap back and a slow settle @touch', () => {
   const g = { axis: 'y', direction: 1, travel: 400, follow: 'disc' } as const
   // 20 drag frames at 20 px, a lift, then settling; disc x follows finger y 1:1.
@@ -213,7 +221,7 @@ test('checkTrace catches a reversal, a jump, a snap back and a slow settle @touc
     }))
   const clean = (i: number) =>
     i < 20 ? i * 20 : 380 + 20 * (1 - Math.exp(-(i - 20) / 6))
-  expect(() => checkTrace(make(clean), g)).not.toThrow()
+  expect(() => checkTrace(make(clean), fit(make(clean), g))).not.toThrow()
   const reversal = (i: number) => (i === 5 ? 60 : clean(i))
   const jump = (i: number) => (i >= 5 && i < 20 ? clean(i) + 60 : clean(i))
   const snap = (i: number) => (i === 20 ? 100 : clean(i))
@@ -225,7 +233,7 @@ test('checkTrace catches a reversal, a jump, a snap back and a slow settle @touc
     [slow, /still moving/],
   ]
   for (const [bad, message] of cases)
-    expect(() => checkTrace(make(bad), g)).toThrow(message)
+    expect(() => checkTrace(make(bad), fit(make(bad), g))).toThrow(message)
 })
 
 test('checkTrace judges the release against the last input interval @touch', () => {
@@ -242,8 +250,10 @@ test('checkTrace judges the release against the last input interval @touch', () 
     i < 40 ? Math.max(0, i - 1) * 10 : 380 + 60 * (1 - Math.exp(-(i - 39) / 6))
   const forward = (i: number) => (i >= 40 ? smooth(i) + 20 : smooth(i))
   const back = (i: number) => (i === 40 ? 300 : smooth(i))
-  expect(() => checkTrace(make(forward), g)).toThrow(/release/)
-  expect(() => checkTrace(make(back), g)).toThrow(/release/)
+  expect(() => checkTrace(make(forward), fit(make(forward), g))).toThrow(
+    /release/
+  )
+  expect(() => checkTrace(make(back), fit(make(back), g))).toThrow(/release/)
 })
 
 test('checkTrace judges a long release frame by its speed @touch', () => {
@@ -262,8 +272,58 @@ test('checkTrace judges a long release frame by its speed @touch', () => {
       wipe: null,
     }))
   }
-  expect(() => checkTrace(make(1.25), g)).not.toThrow()
-  expect(() => checkTrace(make(2.5), g)).toThrow(/release/)
+  expect(() => checkTrace(make(1.25), fit(make(1.25), g))).not.toThrow()
+  expect(() => checkTrace(make(2.5), fit(make(2.5), g))).toThrow(/release/)
+})
+
+test('checkTrace fails a disc frozen during the drag then springing open after lift @touch', () => {
+  const g = { axis: 'y', direction: 1, travel: 400, follow: 'disc' } as const
+  const frozen: TraceSample[] = Array.from({ length: 140 }, (_, i) => ({
+    t: i * 16,
+    finger: i < 20 ? { x: 0, y: i * 20 } : null,
+    disc: { x: i < 20 ? 0 : 400 * (1 - Math.exp(-(i - 20) / 6)), y: 0 },
+    wipe: null,
+  }))
+  expect(() => checkTrace(frozen, fit(frozen, g))).toThrow(
+    /did not follow the finger/
+  )
+  const wipe = frozen.map((s) => ({ ...s, wipe: s.disc.x / 400 }))
+  expect(() => checkTrace(wipe, { ...g, follow: 'wipe' })).toThrow(
+    /did not follow the finger/
+  )
+})
+
+test('checkTrace fails a disc still moving near the settle bound in any frame phase @touch', () => {
+  const frame = 16.6
+  const liftAt = 19 * frame + 5
+  const movingFrames = Math.floor(1100 / frame)
+  // The disc ends where the finger's travel ends, so progress units match pixels.
+  const g = {
+    axis: 'y',
+    direction: 1,
+    travel: 380 + 2 * movingFrames,
+    follow: 'disc',
+  } as const
+  for (const phase of [1, 8, 15]) {
+    // 20 drag frames, then 2 px per frame until about 1100 ms; samples end where the recorder stops.
+    const samples: TraceSample[] = []
+    for (let i = 0; ; i++) {
+      const t = i < 20 ? i * frame : liftAt + phase + (i - 20) * frame
+      if (i >= 20 && t > liftAt + RECORD_AFTER_LIFT_MS) break
+      samples.push({
+        t,
+        finger: i < 20 ? { x: 0, y: i * 20 } : null,
+        disc: {
+          x: i < 20 ? i * 20 : 380 + 2 * Math.min(i - 20, movingFrames),
+          y: 0,
+        },
+        wipe: null,
+      })
+    }
+    expect(() => checkTrace(samples, g), `phase ${phase}`).toThrow(
+      /still moving/
+    )
+  }
 })
 
 test('checkTrace fails when the follower never moves @touch', () => {

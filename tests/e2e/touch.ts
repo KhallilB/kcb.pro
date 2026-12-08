@@ -204,13 +204,17 @@ type Recorder = {
   done: boolean
 }
 
-/** Samples finger, disc and wipe once per painted frame until 1 s after the lift. */
+/** Recording runs past the settle bound so a late frame cannot hide motion. */
+export const RECORD_AFTER_LIFT_MS = 1300
+export const SETTLE_BOUND_MS = 1000
+
+/** Samples finger, disc and wipe once per painted frame until RECORD_AFTER_LIFT_MS after the lift. */
 export async function trace(
   page: Page,
   gesture: () => Promise<void>,
   follow: 'disc' | 'wipe'
 ): Promise<TraceSample[]> {
-  await page.evaluate(() => {
+  await page.evaluate((after) => {
     const w = window as unknown as { __trace: Recorder }
     const rec: Recorder = { samples: [], liftAt: null, done: false }
     w.__trace = rec
@@ -254,7 +258,7 @@ export async function trace(
       )
       return (R - r0) / (r1 - r0)
     }
-    const sample = () => {
+    const snapshot = () => {
       const d = document
         .querySelector("[data-part='disc']")!
         .getBoundingClientRect()
@@ -265,11 +269,17 @@ export async function trace(
         disc: { x: d.x + d.width / 2, y: d.y + d.height / 2 },
         wipe: wipe(),
       })
-      if (rec.liftAt !== null && t > rec.liftAt + 1000) rec.done = true
+      return t
+    }
+    // The touch-down frame is the drag's origin; a painted frame can miss it.
+    document.addEventListener('touchstart', snapshot, true)
+    const sample = () => {
+      const t = snapshot()
+      if (rec.liftAt !== null && t > rec.liftAt + after) rec.done = true
       else requestAnimationFrame(() => setTimeout(sample, 0))
     }
     requestAnimationFrame(() => setTimeout(sample, 0))
-  })
+  }, RECORD_AFTER_LIFT_MS)
   await gesture()
   await page.waitForFunction(
     () => (window as unknown as { __trace: Recorder }).__trace.done,
@@ -300,7 +310,7 @@ export async function trace(
   return samples
 }
 
-type Gesture = {
+export type Gesture = {
   axis: 'x' | 'y'
   direction: 1 | -1
   travel: number
@@ -336,6 +346,7 @@ export function checkTrace(samples: TraceSample[], g: Gesture): void {
   const idx = samples.slice(0, lift).flatMap((s, i) => (s.finger ? [i] : []))
   const frame = (i: number) => `frame ${i} (t=${samples[i].t.toFixed(0)} ms)`
   let prevDfp = 0
+  let [stepBefore, stepNow] = [0, Math.abs(fp(samples[idx[0]]))]
   for (let k = 1; k < idx.length; k++) {
     const [a, b] = [idx[k - 1], idx[k]]
     const dfp = fp(samples[b]) - fp(samples[a])
@@ -347,6 +358,13 @@ export function checkTrace(samples: TraceSample[], g: Gesture): void {
     if (Math.abs(dp) > Math.max(Math.abs(dfp), Math.abs(prevDfp)) + 4 * px)
       throw new Error(
         `follower jumped ${(dp / px).toFixed(1)} px at ${frame(b)}`
+      )
+    // Input can arrive every few frames: the allowed lag is the finger's last two input steps.
+    if (dfp !== 0) [stepBefore, stepNow] = [stepNow, Math.abs(dfp)]
+    const lag = Math.abs(p(samples[b]) - fp(samples[b]))
+    if (lag > Math.max(stepBefore, stepNow) + 4 * px)
+      throw new Error(
+        `follower did not follow the finger: ${(lag / px).toFixed(1)} px off at ${frame(b)}`
       )
     prevDfp = dfp
   }
@@ -374,7 +392,7 @@ export function checkTrace(samples: TraceSample[], g: Gesture): void {
   for (let i = lift + 1; i < samples.length; i++)
     if (Math.abs(p(samples[i]) - p(samples[i - 1])) > 0.5 * px) settled = i
   const liftT = samples[lift].t
-  if (samples[settled].t - liftT > 1000)
+  if (samples[settled].t - liftT > SETTLE_BOUND_MS)
     throw new Error(
       `still moving ${(samples[settled].t - liftT).toFixed(0)} ms after the lift`
     )
