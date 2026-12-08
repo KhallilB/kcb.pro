@@ -1,5 +1,10 @@
 import '@testing-library/jest-dom/vitest'
 
+// Fake-timer files can run synchronously past Vitest's 60 s worker RPC timeout;
+// a real macrotask after each test lets the worker read its replies.
+const realSetTimeout = globalThis.setTimeout
+afterEach(() => new Promise<void>((resolve) => realSetTimeout(resolve, 0)))
+
 // Media playback is exercised in the browser suite.
 HTMLMediaElement.prototype.play = async () => {}
 HTMLMediaElement.prototype.pause = () => {}
