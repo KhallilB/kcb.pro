@@ -314,3 +314,46 @@ An external review of revision 1 found six blockers and several gaps. All were c
 One recommendation was replaced: the review suggested accepting a stacked caption bar on desktop. Instead, the strip applies only below 720 px, so desktop is unchanged.
 
 Touch input moved to Touch Events, so no surface needs a `pinch-zoom` keyword or a `touch-action: none` fallback.
+
+## Revision 3
+
+Device testing on an iPhone 16 found that drag-to-close and sideways swipes work. It asked for three more things: open a field by sliding the eclipse, a calmer wave game with touch-aware onboarding, and proof that gestures work and stay smooth in every browser engine.
+
+### Slide the eclipse to open a field
+
+- **Where:** on the home stage, with no field open and the bio closed. The listener is the same `[data-part='root']` and the same recognizer, scrub input and commit rules as drag-to-close.
+- **Which field:** each field's open animation moves the disc along a direction (from its slot in `geometry.ts`). A drag opens the field whose disc travel best matches the drag: dragging the disc down uncovers the field above it, and dragging it up uncovers the field below. On the phone layout that is Waveboard above and the second field below. On wider layouts with more fields, each field is a one-way surface on the axis of its travel, and the recognizer's axis lock picks it.
+- **While dragging:** `open[field]` follows `progress`, so the field's whole open animation plays at the finger's pace. That includes the disc moving, the wedge growing and the stage fading in. Movement across the locked axis moves the disc too, at 0.2 of the finger with rubber-band resistance, so the disc feels free to slide but the field choice stays put.
+- **Travel:** the disc's own travel distance for that field's open animation. Commit and cancel use the same rules as close: past half the travel, or a flick above 1.5 travel per second; a backward flick below −0.5 cancels.
+- **On commit:** `navigate(fieldPath)`, exactly like tapping the field. Its tabs and phases then open as they do after a tap.
+- **On cancel:** `open[field]` springs back to 0, and the disc returns to centre with the finger's velocity.
+- **Excluded starts:** the contact links on the disc's rim, the bio toggle, and anything `ownsTouch` already excludes. A tap on a field still opens it. A tap on the disc still does what it does today.
+- **Reduced motion:** the drag is recognised but not tracked. On release the same commit rule applies, and the field opens without animation.
+- **Mouse and pen:** still start nothing. Desktop mouse drag stays a non-goal.
+
+### Wave game
+
+- **Lane highlight:** while a finger or mouse button is down on the sea, the lane under it is highlighted with a soft fill on its band. A quick tap flashes the band for 150 ms. The highlight follows drag steering. It is decorative only and doesn't change the screen-reader output.
+- **Calmer drag:**
+  - Drag steering starts only after the pointer moves 16 CSS px from where it landed, so a tap with a little wobble stays one tap.
+  - After that, a lane change needs the pointer to be 20 viewBox units inside the new band (hysteresis), so jitter on a boundary can't flip lanes back and forth.
+  - One steer per band crossing. The first press still steers at once.
+- **Touch-aware onboarding:** on a touch device, the two opening cues light the top wave and then the bottom wave, each with a tap mark, instead of the up and down arrow buttons. A device counts as touch when `matchMedia('(pointer: coarse)')` matches. It switches to touch, for the rest of the visit, as soon as a `pointerdown` with `pointerType: 'touch'` reaches the game. Keyboard and mouse users keep the arrow cues. The group's `aria-label` keeps naming both ways to steer.
+- **No focus boxes on tap:** a pointer press on a lane must not leave the dashed focus outline. `pointerdown` on the sea calls `preventDefault()` for mouse and touch, so the press steers without moving focus. Keyboard focus keeps its `:focus-visible` outline. **My call:** removing focus outlines altogether would leave keyboard players unable to see where they are. Only pointer presses lose the box.
+
+### Cross-browser proof
+
+- **Engines:** the `@touch` suite runs in three Playwright projects:
+  - `mobile`: Chromium, real touch input over CDP.
+  - `mobile-webkit`: WebKit with the iPhone 15 descriptor.
+  - `mobile-firefox`: Firefox with `hasTouch`.
+- **Touch input outside Chromium:** WebKit and Firefox have no CDP touch input. There, the `swipe` helper dispatches `TouchEvent`s with real `Touch` objects at the element under the finger, on the same schedule. This proves the gesture code in each engine. It doesn't prove the browser's own scroll arbitration, which only a device shows.
+- **Desktop engines:** the desktop suite also runs on WebKit and Firefox, to prove mouse input starts nothing and the desktop layout is unchanged.
+- **Smoothness check:** a `trace` helper records, on every animation frame during a drag and for 600 ms after release, the finger position and the disc's rendered centre. Assertions:
+  - the disc moves the same way as the finger, with no reversal while the finger moves one way;
+  - no frame-to-frame jump of the disc exceeds the finger's own step plus 4 px;
+  - the first frame after release continues from the last dragged frame, within 4 px;
+  - the disc settles within 1 s.
+  
+  This runs for close, open, and a phase swipe in all three mobile engines. Frame timings are logged, not asserted, because headless frame pacing is noisy.
+- **Real devices:** once Xcode is installed, the iOS Simulator runs the device checklist in Safari. The checklist gains: slide the eclipse up and down on the home screen; the wave game's lane highlight and tap cues; no focus box after tapping a lane.
