@@ -76,16 +76,17 @@ export function WaveSea({
     },
     []
   )
+  const releaseNow = useRef<(pointerId: number) => void>(() => {})
   useEffect(() => {
     // A lift outside the svg, after a refused capture, still ends the press.
-    const lift = (e: globalThis.PointerEvent) => release(e.pointerId)
+    const lift = (e: globalThis.PointerEvent) => releaseNow.current(e.pointerId)
     window.addEventListener('pointerup', lift)
     window.addEventListener('pointercancel', lift)
     return () => {
       window.removeEventListener('pointerup', lift)
       window.removeEventListener('pointercancel', lift)
     }
-  })
+  }, [])
   function seaY(e: PointerEvent<SVGSVGElement>) {
     const matrix = e.currentTarget.getScreenCTM?.()?.inverse()
     return matrix
@@ -110,6 +111,7 @@ export function WaveSea({
       400
     )
   }
+  releaseNow.current = release
   const { distance, landing, gate } = run
   const waves = useMemo(
     () => courseWaves({ distance, landing, gate }, reducedMotion, settle),
