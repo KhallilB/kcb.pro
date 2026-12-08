@@ -40,6 +40,25 @@ test('Review 1: with no animation frames at all, the page still reaches rest', (
     container.querySelector('[data-field="waveboard"] path')?.getAttribute('d')
   ).toMatch(/^M640,400L640\.0,2480\.0/)
 })
+test('the fallback timer finishes a view wipe when animation frames never fire', () => {
+  vi.stubGlobal('requestAnimationFrame', () => 0)
+  vi.stubGlobal('cancelAnimationFrame', () => {})
+  stubViewport(375, 812)
+  const { container, location } = renderAt('/work/waveboard')
+  // Let the arrival timers finish so they cannot advance the wipe.
+  settle(8000)
+  const watch = container.querySelector<HTMLElement>('[data-layer="watch"]')!
+  const look = container.querySelector<HTMLElement>('[data-layer="look"]')!
+
+  fireEvent.click(screen.getByRole('link', { name: 'Look' }))
+  expect(location()).toBe('/work/waveboard/look')
+  expect(look.style.clipPath).toMatch(/^circle\(/)
+  expect(watch.style.visibility).toBe('visible')
+
+  settle(1300)
+  expect(look.style.clipPath).toBe('')
+  expect(watch.style.visibility).toBe('hidden')
+})
 test('activating a field navigates, opens its stage, and moves focus to Back', () => {
   const r = renderAt('/')
   fireEvent.click(screen.getByLabelText('Open Waveboard'))
