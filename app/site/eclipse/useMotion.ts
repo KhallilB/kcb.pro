@@ -9,15 +9,15 @@ import { advance, spring, TUNING, type Spring } from '@app/eclipse/spring'
 import { measure, paint, type PhaseDisplay } from './paint'
 
 export interface Targets {
-  deal: string
-  open: number | null
-  about: boolean
-  peek: number | null
-  press: boolean
-  link: number | null
-  phase: number | null
-  moon: number | null
-  playing: boolean
+  displayedSide: string
+  openFieldIndex: number | null
+  isBioOpen: boolean
+  previewFieldIndex: number | null
+  isFieldPressed: boolean
+  activeContactIndex: number | null
+  selectedViewIndex: number | null
+  pointedViewIndex: number | null
+  isWatchPlaying: boolean
 }
 
 const preference = () => window.matchMedia?.('(prefers-reduced-motion: reduce)')
@@ -56,7 +56,7 @@ export function useMotion(
   const refresh = useRef<(() => void) | null>(null)
   const arrival = useRef<number | null>(null)
   const tabsCalled = useRef(new Set<string>())
-  const deal = targets.deal
+  const displayedSide = targets.displayedSide
   useLayoutEffect(() => {
     current.current = targets
     refresh.current?.()
@@ -75,10 +75,12 @@ export function useMotion(
       initial = 0
     ) => Array.from({ length }, () => spring(initial, tune))
     const fan = spring(
-      current.current.about || current.current.open !== null ? 1 : 0,
+      current.current.isBioOpen || current.current.openFieldIndex !== null
+        ? 1
+        : 0,
       intro ? TUNING.intro : TUNING.fan
     )
-    const about = spring(Number(current.current.about), TUNING.about)
+    const about = spring(Number(current.current.isBioOpen), TUNING.about)
     const leanX = spring(0, TUNING.lean),
       leanY = spring(0, TUNING.lean)
     const open = group(fieldIds.length, TUNING.open),
@@ -92,7 +94,8 @@ export function useMotion(
     const moon = group(4, TUNING.moon)
     const label = spring(1, TUNING.label)
     const play = spring(0, TUNING.play)
-    if (current.current.open !== null) open[current.current.open].x = 1
+    if (current.current.openFieldIndex !== null)
+      open[current.current.openFieldIndex].x = 1
     const springs = [
       fan,
       about,
@@ -140,9 +143,9 @@ export function useMotion(
       return (
         !media?.matches &&
         !document.hidden &&
-        !t.about &&
-        t.open === null &&
-        t.link === null &&
+        !t.isBioOpen &&
+        t.openFieldIndex === null &&
+        t.activeContactIndex === null &&
         !keyboardFocusInside()
       )
     }
@@ -160,8 +163,8 @@ export function useMotion(
       return (
         !media?.matches &&
         !document.hidden &&
-        t.open !== null &&
-        t.moon === null
+        t.openFieldIndex !== null &&
+        t.pointedViewIndex === null
       )
     }
     function clearPulse(s: Spring) {
@@ -174,15 +177,15 @@ export function useMotion(
       moon.forEach(clearPulse)
     }
     function aimPhases(t: Targets) {
-      const next = t.phase ?? 0
-      const opening = display.field !== t.open
+      const next = t.selectedViewIndex ?? 0
+      const opening = display.field !== t.openFieldIndex
       const changing = !opening && display.current !== next
       if (opening || changing || !phaseIdle()) stopPhaseCall()
-      if (t.open !== null) {
-        const active = layers[t.open]
+      if (t.openFieldIndex !== null) {
+        const active = layers[t.openFieldIndex]
         if (opening || changing) {
           display.previous = opening ? next : display.current
-          const reveal = wipe[t.open]
+          const reveal = wipe[t.openFieldIndex]
           reveal.x = opening ? 1 : 0
           reveal.v = 0
           if (active[next]?.dataset.layer === 'read') {
@@ -192,7 +195,7 @@ export function useMotion(
             if (read) read.scrollTop = 0
           }
         }
-        const id = fieldIds[t.open]
+        const id = fieldIds[t.openFieldIndex]
         if (opening && phaseIdle() && !tabsCalled.current.has(id)) {
           tabsCalled.current.add(id)
           active
@@ -211,10 +214,10 @@ export function useMotion(
             )
         }
       }
-      display.field = t.open
+      display.field = t.openFieldIndex
       display.current = next
       const called = moon.findIndex((s) => pulses.has(s))
-      const name = t.moon ?? (called < 0 ? next : called)
+      const name = t.pointedViewIndex ?? (called < 0 ? next : called)
       if (opening || name !== display.name) {
         display.name = name
         label.x = 0
@@ -222,17 +225,18 @@ export function useMotion(
       }
       moon.forEach((s, i) => {
         s.target = Number(
-          t.open !== null && (i === next || i === t.moon || i === called)
+          t.openFieldIndex !== null &&
+            (i === next || i === t.pointedViewIndex || i === called)
         )
       })
       grow.forEach((s, i) => {
         s.target = Number(
-          i === t.open &&
+          i === t.openFieldIndex &&
             layers[i].length === 1 &&
             layers[i][next]?.dataset.layer === 'read'
         )
       })
-      play.target = Number(t.playing)
+      play.target = Number(t.isWatchPlaying)
     }
     const value = (s: Spring) => s.x
     function tick() {
@@ -247,17 +251,20 @@ export function useMotion(
       }
       aimPhases(t)
       const amount =
-        t.open === null && t.peek !== null ? (t.press ? 1.5 : 1) : 0
-      const slot = t.peek === null ? undefined : l.slots[t.peek]
+        t.openFieldIndex === null && t.previewFieldIndex !== null
+          ? (t.isFieldPressed ? 1.5 : 1)
+          : 0
+      const slot =
+        t.previewFieldIndex === null ? undefined : l.slots[t.previewFieldIndex]
       fan.target = Number(Date.now() >= fanAt)
-      about.target = Number(t.about)
+      about.target = Number(t.isBioOpen)
       leanX.target = (slot?.dx ?? 0) * l.r * 0.07 * amount
       leanY.target = (slot?.dy ?? 0) * l.r * 0.07 * amount
       open.forEach((s, i) => {
-        s.target = Number(i === t.open)
+        s.target = Number(i === t.openFieldIndex)
       })
       peek.forEach((s, i) => {
-        s.target = i === t.peek ? amount : 0
+        s.target = i === t.previewFieldIndex ? amount : 0
       })
       sway.forEach((s, i) => {
         s.target = WINK_SWAY * Number(pulses.has(wink[i]))
@@ -266,12 +273,15 @@ export function useMotion(
         s.target = Number(pulses.has(s))
       })
       link.forEach((s, i) => {
-        s.target = Number(t.open === null && (t.link === i || pulses.has(s)))
+        s.target = Number(
+          t.openFieldIndex === null &&
+            (t.activeContactIndex === i || pulses.has(s))
+        )
       })
       const moving = advance(
         springs,
         (now - last) / 1000,
-        Boolean(media?.matches || (firstPaint && t.open !== null))
+        Boolean(media?.matches || (firstPaint && t.openFieldIndex !== null))
       )
       last = now
       if (!sizes) {
@@ -343,7 +353,7 @@ export function useMotion(
     const winks = window.setInterval(() => {
       if (!idle() || Date.now() < quietUntil) return
       const index = next++ % wink.length
-      if (index !== current.current.peek) pulse(wink[index], WINK_HOLD)
+      if (index !== current.current.previewFieldIndex) pulse(wink[index], WINK_HOLD)
     }, IDLE_STEP)
     refresh.current = wake
     element.setAttribute('data-live', '')
@@ -386,5 +396,5 @@ export function useMotion(
       document.fonts?.removeEventListener('loadingdone', remeasure)
       media?.removeEventListener('change', wake)
     }
-  }, [root, fieldIds, deal])
+  }, [root, fieldIds, displayedSide])
 }
