@@ -5,7 +5,7 @@ import {
   published,
   workIndex,
 } from './catalog'
-import { sitePaths } from '../../eclipse/fields'
+import { listPublicPaths } from '../../eclipse/routes'
 import { content } from '../content'
 import { catalog, project, study, withProjectFields } from './fixtures'
 
@@ -57,7 +57,7 @@ describe('catalog', () => {
   })
 
   it('prerenders only the canonical launch places and phases', () => {
-    expect(sitePaths(content)).toEqual([
+    expect(listPublicPaths(content)).toEqual([
       '/',
       '/work/waveboard',
       '/work/waveboard/look',
@@ -70,7 +70,7 @@ describe('catalog', () => {
   })
   it('prerenders a populated Studies side', () => {
     expect(
-      sitePaths(withProjectFields(['ultra', 'verm'], ['ultra', 'verm']))
+      listPublicPaths(withProjectFields(['ultra', 'verm'], ['ultra', 'verm']))
     ).toEqual([
       '/',
       '/work/p0',

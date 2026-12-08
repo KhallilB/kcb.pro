@@ -141,10 +141,9 @@ test('launch content: waveboard and kbui carry fields', () => {
   expect(f('waveboard')).toEqual({
     colour: 'ultra',
     mark: 'wave',
-    demo: 'none',
   })
   expect(f('kbui')).toEqual({
-    colour: 'verm', mark: 'switch', demo: 'kbui',
+    colour: 'verm', mark: 'switch',
     playground: 'https://kbui.kcb.pro/playground/?embed=compact',
   })
   expect(profile.bio).toHaveLength(5)

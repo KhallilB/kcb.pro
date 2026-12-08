@@ -9,16 +9,8 @@ import {
   type CSSProperties,
 } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import {
-  contactLinks,
-  fieldsFor,
-  pathOf,
-  phasePath,
-  placeOf,
-  sides,
-  type Place,
-  type Side,
-} from '@app/eclipse/fields'
+import { contactLinks, fieldsFor, sides } from '@app/eclipse/fields'
+import { fieldViewPath, resolveSiteRoute, sideHomePath, type SiteRoute } from '@app/eclipse/routes'
 import { PHASE_NAME } from '@app/eclipse/phases'
 import { Orbit } from './Orbit'
 import { FIELD } from '@app/eclipse/palette'
@@ -30,18 +22,19 @@ import { Stage } from './Stage'
 import { BackButton } from './BackButton'
 import { useMotion, useReducedMotion } from './useMotion'
 
-const sideHref = (side: Side) =>
-  pathOf({ side, open: null, bio: false, phase: null })
 const subscribe = () => () => {}
 
 export function Eclipse() {
   const { catalog } = useSite()
   const { pathname } = useLocation()
-  const place = placeOf(pathname, catalog)
-  return place ? <Scene place={place} /> : <NotFound />
+  const route = resolveSiteRoute(pathname, catalog)
+  return route ? <Scene route={route} /> : <NotFound />
 }
 
-function Scene({ place }: { place: Place }) {
+function Scene({ route }: { route: SiteRoute }) {
+  const bioOpen = route.kind === 'bio'
+  const fieldId = route.kind === 'field' ? route.field.id : null
+  const view = route.kind === 'field' ? route.view : null
   const { catalog, profile } = useSite()
   const navigate = useNavigate()
   const root = useRef<HTMLElement>(null)
@@ -51,13 +44,13 @@ function Scene({ place }: { place: Place }) {
     () => true,
     () => false
   )
-  const [shown, setShown] = useState(place.side)
+  const [shown, setShown] = useState(route.side)
   const visibleSide = useRef(shown)
   useLayoutEffect(() => {
-    if (place.side === visibleSide.current) return
+    if (route.side === visibleSide.current) return
     function swap() {
-      visibleSide.current = place.side
-      setShown(place.side)
+      visibleSide.current = route.side
+      setShown(route.side)
     }
     if (reduced) {
       swap()
@@ -77,7 +70,7 @@ function Scene({ place }: { place: Place }) {
       window.clearTimeout(timer)
       flip?.cancel()
     }
-  }, [place.side, reduced])
+  }, [route.side, reduced])
 
   const fields = useMemo(() => fieldsFor(catalog, shown), [catalog, shown])
   const ids = useMemo(() => fields.map((field) => field.id), [fields])
@@ -90,19 +83,19 @@ function Scene({ place }: { place: Place }) {
   const [link, light] = useState<number | null>(null)
   const [moon, pointAtMoon] = useState<number | null>(null)
   const [playing, setPlaying] = useState(false)
-  const active = fields.find((field) => field.id === place.open)
+  const active = fields.find((field) => field.id === fieldId)
   const peek = point.id === null ? -1 : ids.indexOf(point.id)
   const opened = !!active
-  const home = sideHref(place.side)
+  const home = sideHomePath(route.side)
   const previous = useRef<string | null>(null)
   const targets = useMemo(
     () => ({
       deal: shown,
       open: active ? ids.indexOf(active.id) : null,
-      phase: active && place.phase ? active.phases.indexOf(place.phase) : null,
+      phase: active && view ? active.phases.indexOf(view) : null,
       moon,
-      playing: place.phase === 'watch' && playing,
-      about: place.bio,
+      playing: view === 'watch' && playing,
+      about: bioOpen,
       peek: peek < 0 ? null : peek,
       press: point.amount > 1,
       link,
@@ -111,8 +104,8 @@ function Scene({ place }: { place: Place }) {
       shown,
       active,
       ids,
-      place.phase,
-      place.bio,
+      view,
+      bioOpen,
       peek,
       point.amount,
       link,
@@ -140,7 +133,7 @@ function Scene({ place }: { place: Place }) {
 
   useLayoutEffect(() => {
     setPlaying(false)
-  }, [active, place.phase])
+  }, [active, view])
 
   function toggleWatch() {
     const video = root.current?.querySelector<HTMLVideoElement>(
@@ -152,8 +145,8 @@ function Scene({ place }: { place: Place }) {
   }
 
   const close = useCallback(() => {
-    if (place.open || place.bio) navigate(home)
-  }, [place.open, place.bio, navigate, home])
+    if (fieldId || bioOpen) navigate(home)
+  }, [fieldId, bioOpen, navigate, home])
   useEffect(() => {
     function escape(event: KeyboardEvent) {
       if (event.key === 'Escape' && !event.defaultPrevented) close()
@@ -168,7 +161,7 @@ function Scene({ place }: { place: Place }) {
       ref={root}
       data-part="root"
       data-field-count={fields.length}
-      data-place={opened ? 'field' : place.bio ? 'bio' : 'home'}
+      data-place={opened ? 'field' : bioOpen ? 'bio' : 'home'}
       style={
         colours
           ? ({ '--bg': colours.bg, '--fg': colours.text } as CSSProperties)
@@ -189,10 +182,10 @@ function Scene({ place }: { place: Place }) {
         links={links}
         sides={availableSides}
         side={shown}
-        sideHref={sideHref}
+        sideHref={sideHomePath}
         inert={opened}
-        bioOpen={place.bio}
-        bioHref={place.bio ? home : '/about'}
+        bioOpen={bioOpen}
+        bioHref={bioOpen ? home : '/about'}
         onLight={light}
       />
       <div inert={opened}>
@@ -205,7 +198,7 @@ function Scene({ place }: { place: Place }) {
       <BackButton to={home} active={opened} />
       <Orbit
         field={active ?? null}
-        phase={place.phase}
+        phase={view}
         onPoint={pointAtMoon}
         onToggleWatch={toggleWatch}
       />
@@ -214,14 +207,14 @@ function Scene({ place }: { place: Place }) {
           key={field.id}
           field={field}
           open={field === active}
-          phase={field === active ? place.phase : field.phases[0]}
+          phase={field === active ? view : field.phases[0]}
           interactive={live}
           onPlaying={setPlaying}
         />
       ))}
-      {!live && (place.bio || opened) && (
+      {!live && (bioOpen || opened) && (
         <nav data-part="plain">
-          {place.bio &&
+          {bioOpen &&
             links.map((link) => (
               <a key={link.glyph} href={link.href}>
                 {link.label}
@@ -232,9 +225,9 @@ function Scene({ place }: { place: Place }) {
             active.phases.map((id) => (
               <Link
                 key={id}
-                to={phasePath(active, id)}
+                to={fieldViewPath(active, id)}
                 replace
-                aria-current={id === place.phase ? 'page' : undefined}
+                aria-current={id === view ? 'page' : undefined}
               >
                 {PHASE_NAME[id]}
               </Link>

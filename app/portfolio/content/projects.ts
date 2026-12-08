@@ -54,7 +54,7 @@ export const projects: Project[] = [
   },
   {
     slug: 'waveboard',
-    field: { colour: 'ultra', mark: 'wave', demo: 'none' },
+    field: { colour: 'ultra', mark: 'wave' },
     kind: 'endeavor',
     title: 'Waveboard',
     media: [
@@ -134,7 +134,6 @@ export const projects: Project[] = [
     field: {
       colour: 'verm',
       mark: 'switch',
-      demo: 'kbui',
       playground: 'https://kbui.kcb.pro/playground/?embed=compact',
     },
     kind: 'endeavor',

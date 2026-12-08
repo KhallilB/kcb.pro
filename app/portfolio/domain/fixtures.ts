@@ -61,7 +61,7 @@ export function withProjectFields(
     colours.map((colour, i) =>
       project({
         slug: `p${i}`,
-        field: { colour, mark: 'ring', demo: 'none' },
+        field: { colour, mark: 'ring' },
       })
     ),
     studyColours.map((colour, i) =>
@@ -69,7 +69,7 @@ export function withProjectFields(
         slug: `s${i}`,
         status: 'shipped',
         shippedOn: '2026-11-09',
-        field: { colour, mark: 'ring', demo: 'none' },
+        field: { colour, mark: 'ring' },
       })
     )
   )

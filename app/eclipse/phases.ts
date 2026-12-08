@@ -26,7 +26,7 @@ export function phasesFor(project: {
   brief?: BriefSection[]
 }): PhaseId[] {
   const available = {
-    try: !!project.field && project.field.demo !== 'none',
+    try: Boolean(project.field?.playground),
     watch: project.media?.some((item) => item.kind === 'video'),
     look: project.media?.some((item) => item.kind === 'image'),
     read: !!project.brief?.length,
