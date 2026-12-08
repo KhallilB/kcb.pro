@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test'
 import {
   at,
   checkTrace,
+  finger,
   framesTooSlow,
   RECORD_AFTER_LIFT_MS,
   skipIfSlow,
@@ -404,6 +405,35 @@ test.describe('smooth traces', () => {
     await expect(page).toHaveURL(/\/work\/waveboard$/)
   })
 
+  test('a slide reversed through rest stays with the finger @touch', async ({
+    page,
+  }) => {
+    await home(page)
+    const from = at(page, 0.5, 0.45)
+    await expectOpenStart(page, from)
+    // Down a fifth of the screen, then up through the start to 0.3 the other way.
+    const h = page.viewportSize()!.height
+    const path = [
+      ...Array.from({ length: 8 }, (_, i) => 0.025 * (i + 1)),
+      ...Array.from({ length: 20 }, (_, i) => 0.2 - 0.025 * (i + 1)),
+    ]
+    const samples = await trace(
+      page,
+      async () => {
+        const f = await finger(page, from)
+        for (const [i, share] of path.entries()) {
+          await page.waitForTimeout(20)
+          await f.move({ x: from.x, y: from.y + share * h }, 20 * (i + 1))
+        }
+        await f.up({ atMs: 20 * (path.length + 1) })
+      },
+      'disc'
+    )
+    skipIfSlow(samples)
+    checkFollowsThroughRest(samples)
+    await expect(page).toHaveURL(/\/work\/kbui$/)
+  })
+
   test('closing by drag stays smooth @touch', async ({ page }) => {
     await page.goto('/work/kbui')
     await expect(page.locator('[data-part="root"][data-live]')).toBeAttached()
@@ -444,3 +474,26 @@ test.describe('smooth traces', () => {
     await expect(page).toHaveURL(/\/work\/kbui\/look$/)
   })
 })
+
+/** The disc's offset tracks the finger's on one line through the turn: a stall at rest leaves it behind. */
+function checkFollowsThroughRest(samples: TraceSample[]) {
+  const drag = samples.filter((s) => s.finger)
+  const [f0, d0] = [drag[0].finger!.y, drag[0].disc.y]
+  const f = drag.map((s) => s.finger!.y - f0)
+  const d = drag.map((s) => s.disc.y - d0)
+  const k =
+    f.reduce((a, fi, i) => a + fi * d[i], 0) /
+    f.reduce((a, fi) => a + fi * fi, 0)
+  expect(k).toBeGreaterThan(0.8)
+  expect(k).toBeLessThan(1.2)
+  let [before, now] = [0, 0]
+  for (let i = 1; i < drag.length; i++) {
+    const step = Math.abs(f[i] - f[i - 1])
+    if (step > 0) [before, now] = [now, step]
+    const lag = Math.abs(d[i] - k * f[i])
+    if (lag > Math.max(before, now) + 4)
+      throw new Error(
+        `disc ${lag.toFixed(1)} px off the finger at t=${drag[i].t.toFixed(0)} ms (finger ${f[i].toFixed(0)} px)`
+      )
+  }
+}

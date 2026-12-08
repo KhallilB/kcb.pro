@@ -32,6 +32,8 @@ export interface Scrub {
   move(progress: number, across?: number): void // across: finger px off the locked axis
   end(commit: boolean, velocity: number): void
   active(): boolean
+  /** Hands an open scrub that the finger has pushed past rest to field `index`; returns how far past, in progress. */
+  swap(index: number): number | null
 }
 
 const preference = () => window.matchMedia?.('(prefers-reduced-motion: reduce)')
@@ -77,6 +79,7 @@ export function useMotion(
     move: (progress, across) => live.current?.move(progress, across),
     end: (commit, velocity) => live.current?.end(commit, velocity),
     active: () => live.current?.active() ?? false,
+    swap: (index) => live.current?.swap(index) ?? null,
   }))
   const arrival = useRef<number | null>(null)
   const tabsCalled = useRef(new Set<string>())
@@ -494,6 +497,16 @@ export function useMotion(
         wake()
       },
       active: () => scrub !== null || pin !== null || swipe !== null,
+      swap(index) {
+        if (scrub?.kind !== 'open' || scrub.progress === null) return null
+        const past = -(scrub.from + scrub.progress)
+        const spring = open[index]
+        if (past <= 0 || !spring || spring === scrub.spring) return null
+        follow(scrub.spring, 0)
+        scrub = grab('open', spring, scrub.route)
+        schedule()
+        return past
+      },
     }
 
     function remeasure() {

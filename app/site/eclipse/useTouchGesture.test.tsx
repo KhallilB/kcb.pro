@@ -596,6 +596,54 @@ describe('sliding the eclipse open', () => {
     expect(after(true)).toBeLessThan(after(false) - 0.02)
   })
 
+  test('reversing past the start hands the slide to the other field in one touch', () => {
+    const r = renderAt('/')
+    settle()
+    const rest = discAt(r.container)
+    const p = plate(r.container)
+    const y0 = 450
+    // Down 0.3, back up through the start to 0.45 the other way, without a lift.
+    const path = [
+      ...Array.from({ length: 10 }, (_, i) => 0.03 * (i + 1)),
+      ...Array.from({ length: 25 }, (_, i) => 0.3 - 0.03 * (i + 1)),
+    ]
+    touch('touchstart', p, [[195, y0]])
+    for (const share of path) {
+      settle(16)
+      const y = y0 + OPEN_TRAVEL * share
+      touch('touchmove', p, [[195, y]])
+      settle(16)
+      // The disc stays with the finger through the turn: no stall at rest.
+      expect(Math.abs(discAt(r.container).y - rest.y - (y - y0))).toBeLessThan(
+        0.06 * OPEN_TRAVEL
+      )
+    }
+    expect(stageOpen(r.container, 'waveboard')).toBe(0)
+    expect(stageOpen(r.container, 'kbui')).toBeGreaterThan(0.35)
+    touch('touchend', p, [])
+    settle()
+    expect(r.location()).toBe('/work/kbui')
+  })
+
+  test('dragging back past where a grabbed field started closes it with the finger', () => {
+    const r = renderAt('/work/waveboard')
+    settle()
+    drag(waveLine(r.container), [200, 200], [200, 320], { ms: 80, steps: 8 })
+    settle(150)
+    const open = stageOpen(r.container, 'waveboard')
+    expect(open).toBeGreaterThan(0.1)
+    const p = plate(r.container)
+    touch('touchstart', p, [[195, 300]])
+    touch('touchmove', p, [[195, 312]])
+    settle(16)
+    touch('touchmove', p, [[195, 276]])
+    settle(32)
+    expect(stageOpen(r.container, 'waveboard')).toBeCloseTo(
+      open - 24 / OPEN_TRAVEL,
+      2
+    )
+  })
+
   test('reopening a field while it closes grabs it where it is', () => {
     const r = renderAt('/work/waveboard')
     settle()

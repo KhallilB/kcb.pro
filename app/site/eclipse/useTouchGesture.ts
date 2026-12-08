@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 import {
   DEFAULT_SLOP,
+  rawProgress,
   startGesture,
   type Gesture,
   type GestureSpec,
@@ -17,6 +18,10 @@ export interface Surface {
   scroller?: HTMLElement
   /** Locking the other way drops the surface, leaving the axis to a sibling. */
   oneWay?: boolean
+  /** The opposite slide on this axis: it takes the touch once this one is dragged back past rest. */
+  reverse?: Surface
+  /** Takes the scrub from its reverse; returns how far past rest the finger is, in the reverse's progress. */
+  handOver?(): number | null
 }
 
 export interface TouchGestureOptions {
@@ -32,6 +37,8 @@ interface Touching {
   first: Sample
   candidates: Candidate[]
   winner: Candidate | null
+  // Where the winner's progress is 0: the first sample, moved by each hand-over.
+  origin: Sample
 }
 
 const sampleOf = (touches: TouchList, id: number, t: number) => {
@@ -117,7 +124,13 @@ export function useTouchGesture(
       disarm()
       const point = event.touches[0]
       const first = { x: point.clientX, y: point.clientY, t: event.timeStamp }
-      touch = { id: point.identifier, first, candidates: [], winner: null }
+      touch = {
+        id: point.identifier,
+        first,
+        candidates: [],
+        winner: null,
+        origin: first,
+      }
       const { enabled, scrub, surfaces } = latest.current
       if (!enabled || scrub.active() || selectionInside()) return
       // Pinch-zoomed pans and Apple Pencil strokes belong to the browser.
@@ -168,8 +181,30 @@ export function useTouchGesture(
       if (!scrub.active()) return cancel()
       if (event.cancelable) event.preventDefault()
       const cross = touch.winner.surface.spec.axis === 'x' ? 'y' : 'x'
-      if (state?.kind === 'dragging' && !reduced)
-        scrub.move(state.progress, s[cross] - first[cross])
+      if (state?.kind !== 'dragging' || reduced) return
+      const across = s[cross] - first[cross]
+      const { surface } = touch.winner
+      if (!surface.reverse) {
+        scrub.move(state.progress, across)
+        return
+      }
+      // Paired slides take progress below 0, so the open field closes with the finger.
+      const raw = rawProgress(surface.spec, touch.origin, s)
+      scrub.move(Math.min(1, raw), across)
+      const past = raw < 0 ? surface.reverse.handOver?.() : null
+      if (past == null) return
+      handTo(touch, surface.reverse, past * surface.spec.travel, s)
+      scrub.move(rawProgress(surface.reverse.spec, touch.origin, s), across)
+    }
+
+    // The reverse starts `pastPx` into its own direction, so the follower never jumps.
+    function handTo(t: Touching, surface: Surface, pastPx: number, s: Sample) {
+      const { axis, direction } = surface.spec
+      const origin = { ...s, [axis]: s[axis] - direction * pastPx }
+      const gesture = startGesture({ ...surface.spec, slop: 0 }, origin)
+      gesture.move(s)
+      t.winner = { surface, gesture }
+      t.origin = origin
     }
 
     function end(event: TouchEvent) {

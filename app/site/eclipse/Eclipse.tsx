@@ -234,14 +234,25 @@ function Scene({ route }: { route: SiteRoute }) {
   })
   function slideOpen(): Surface[] {
     const view = { width: window.innerWidth, height: window.innerHeight }
-    return openDrags(layout(view, fields.length)).map(
+    const drags = openDrags(layout(view, fields.length))
+    const surfaces: Surface[] = drags.map(
       ({ field, axis, direction, travel }) => ({
         spec: { axis, direction, travel, slop: DEFAULT_SLOP },
         oneWay: true,
         begin: () => scrub.begin('open', field),
+        handOver: () => scrub.swap(field),
         commit: () => navigate(fields[field].href),
       })
     )
+    // Opposite slides on one axis pair up, so one touch can scrub through rest.
+    surfaces.forEach((surface, i) => {
+      const { axis, direction } = drags[i]
+      const j = drags.findIndex(
+        (o) => o.axis === axis && o.direction === -direction
+      )
+      if (j >= 0) surface.reverse = surfaces[j]
+    })
+    return surfaces
   }
   function sideways(field: Field): Surface[] {
     const at = field.phases.indexOf(view ?? field.phases[0])

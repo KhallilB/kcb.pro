@@ -29,14 +29,20 @@ const COMMIT_VELOCITY = 1.5
 const CANCEL_VELOCITY = -0.5
 const COMMIT_DISTANCE = 0.35
 
+/** Unclamped progress of `s` from `from`, so a flick past the end still reads as fast. */
+export const rawProgress = (
+  { axis, direction, travel }: GestureSpec,
+  from: Sample,
+  s: Sample
+) => ((s[axis] - from[axis]) * direction) / travel
+
 export function startGesture(spec: GestureSpec, first: Sample): Gesture {
-  const { axis, direction, travel, slop } = spec
+  const { axis, slop } = spec
   const samples: Sample[] = [first]
   let state: GestureState = { kind: 'undecided' }
   let progress = 0
 
-  // Raw (unclamped) progress, so a flick past the end still reads as fast.
-  const raw = (s: Sample) => ((s[axis] - first[axis]) * direction) / travel
+  const raw = (s: Sample) => rawProgress(spec, first, s)
 
   function velocity(end: number): number {
     const recent = samples.filter((s) => s.t >= end - WINDOW_MS && s.t <= end)
