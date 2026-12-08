@@ -10,7 +10,12 @@ import {
 } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { contactLinks, fieldsFor, sides, type Field } from '@app/eclipse/fields'
-import { fieldViewPath, resolveSiteRoute, sideHomePath, type SiteRoute } from '@app/eclipse/routes'
+import {
+  fieldViewPath,
+  resolveSiteRoute,
+  sideHomePath,
+  type SiteRoute,
+} from '@app/eclipse/routes'
 import { PHASE_NAME } from '@app/eclipse/phases'
 import { Orbit } from './Orbit'
 import { FIELD } from '@app/eclipse/palette'

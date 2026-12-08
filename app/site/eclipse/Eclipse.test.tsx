@@ -511,7 +511,11 @@ test('a Try-only project keeps its mark and direct URL without view navigation',
   project.field = { colour: 'ultra', mark: 'wave' }
   const r = renderAt('/work/p0', catalog)
   expect(screen.queryByRole('navigation', { name: /views$/ })).toBeNull()
-  expect(r.container.querySelector('[data-stage="p0"] [data-layer="try"] [data-icon]')).toBeInTheDocument()
+  expect(
+    r.container.querySelector(
+      '[data-stage="p0"] [data-layer="try"] [data-icon]'
+    )
+  ).toBeInTheDocument()
   expect(r.location()).toBe('/work/p0')
   fireEvent.keyDown(window, { key: 'Escape' })
   expect(r.location()).toBe('/')
