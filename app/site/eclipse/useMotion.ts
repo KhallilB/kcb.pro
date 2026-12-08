@@ -6,6 +6,7 @@ import {
   type RefObject,
 } from 'react'
 import { layout } from '@app/eclipse/geometry'
+import { rubberBand } from '@app/eclipse/gesture'
 import { follow, pinHolds, release } from '@app/eclipse/scrub'
 import { advance, spring, TUNING, type Spring } from '@app/eclipse/spring'
 import { measure, paint, type PhaseDisplay } from './paint'
@@ -24,10 +25,11 @@ export interface Targets {
   playing: boolean
 }
 
+type ScrubKind = 'close' | 'bio' | 'phase' | 'open'
 /** A finger driving one spring; `end` hands it back at the release velocity. */
 export interface Scrub {
-  begin(kind: 'close' | 'bio' | 'phase', toPhase?: number): void
-  move(progress: number): void
+  begin(kind: ScrubKind, index?: number): void // phase index, or field index for 'open'
+  move(progress: number, across?: number): void // across: finger px off the locked axis
   end(commit: boolean, velocity: number): void
   active(): boolean
 }
@@ -71,8 +73,8 @@ export function useMotion(
   const live = useRef<Scrub | null>(null)
   // Stable across renders; delegates to the loop of the current effect run.
   const [handle] = useState<Scrub>(() => ({
-    begin: (kind, toPhase) => live.current?.begin(kind, toPhase),
-    move: (progress) => live.current?.move(progress),
+    begin: (kind, index) => live.current?.begin(kind, index),
+    move: (progress, across) => live.current?.move(progress, across),
     end: (commit, velocity) => live.current?.end(commit, velocity),
     active: () => live.current?.active() ?? false,
   }))
@@ -103,6 +105,9 @@ export function useMotion(
     const about = spring(Number(current.current.about), TUNING.navigate)
     const leanX = spring(0, TUNING.point),
       leanY = spring(0, TUNING.point)
+    // Cross-axis finger drift on an open drag; apart from lean so hover keeps its tuning.
+    const driftX = spring(0, TUNING.navigate),
+      driftY = spring(0, TUNING.navigate)
     const open = group(fieldIds.length, TUNING.navigate),
       peek = group(fieldIds.length, TUNING.point)
     // Idle sway has its own slow springs so hover stays quick.
@@ -120,6 +125,8 @@ export function useMotion(
       about,
       leanX,
       leanY,
+      driftX,
+      driftY,
       ...open,
       ...peek,
       ...wink,
@@ -151,8 +158,9 @@ export function useMotion(
     const phaseCall: number[] = []
     let firstPaint = true
     let routed = routeKey(current.current)
-    type Held = { spring: Spring; route: string }
-    let scrub: (Held & { progress: number | null }) | null = null
+    type Held = { kind: ScrubKind; spring: Spring; route: string }
+    let scrub: (Held & { progress: number | null; across: number }) | null =
+      null
     let pin: (Held & { value: number }) | null = null
     // A phase swipe shows `to` ahead of the route; it ends when the route moves or a cancel settles.
     let swipe: {
@@ -168,9 +176,18 @@ export function useMotion(
       frame = fallback = undefined
     }
 
+    // An open drag, or its release waiting for the route, owns the home stage.
+    const opening = () => (scrub ?? pin)?.kind === 'open'
+    function schedule() {
+      if (frame !== undefined) return
+      last = performance.now()
+      frame = window.requestAnimationFrame(tick)
+    }
+
     function idle() {
       const t = current.current
       return (
+        !opening() &&
         !media?.matches &&
         !document.hidden &&
         !t.about &&
@@ -296,8 +313,9 @@ export function useMotion(
       const aim = t.pressing ? TUNING.press : TUNING.point
       for (const s of [leanX, leanY, ...peek, ...link]) set(s, aim)
       for (const s of moon) set(s, t.pressing ? TUNING.press : TUNING.moon)
+      const pressed = t.press ? 1.5 : 1
       const amount =
-        t.open === null && t.peek !== null ? (t.press ? 1.5 : 1) : 0
+        t.open === null && t.peek !== null && !opening() ? pressed : 0
       const slot = t.peek === null ? undefined : l.slots[t.peek]
       fan.target = Number(Date.now() >= fanAt)
       about.target = Number(t.about)
@@ -321,8 +339,16 @@ export function useMotion(
       const key = routeKey(t)
       // Any route change drops the finger, and frees a pin so it cannot stick.
       if (scrub?.route !== key) scrub = null
-      if (scrub && scrub.progress !== null && !media?.matches)
-        follow(scrub.spring, swipe ? scrub.progress : 1 - scrub.progress)
+      driftX.target = driftY.target = 0
+      if (scrub && scrub.progress !== null && !media?.matches) {
+        const direct = swipe || scrub.kind === 'open'
+        follow(scrub.spring, direct ? scrub.progress : 1 - scrub.progress)
+        if (scrub.kind === 'open') {
+          const slot = l.slots[open.indexOf(scrub.spring)]
+          const drift = Math.abs(slot.dx) >= Math.abs(slot.dy) ? driftY : driftX
+          follow(drift, rubberBand(scrub.across, 0.25 * l.r))
+        }
+      }
       if (pin) {
         // The spring's target was just aimed at the route.
         if (pin.route === key && pinHolds(pin.value, pin.spring.target))
@@ -359,8 +385,8 @@ export function useMotion(
         {
           fan: fan.x,
           about: about.x,
-          leanX: leanX.x,
-          leanY: leanY.x,
+          leanX: leanX.x + driftX.x,
+          leanY: leanY.x + driftY.x,
           open: open.map(value),
           peek: peek.map((s, i) => Math.max(s.x, sway[i].x)),
           wink: wink.map(value),
@@ -387,11 +413,20 @@ export function useMotion(
     }
 
     live.current = {
-      begin(kind, toPhase) {
+      begin(kind, index) {
         const t = current.current
         if (scrub || pin || swipe) return
         const route = routeKey(t)
+        if (kind === 'open') {
+          const spring = open[index ?? -1]
+          if (t.open !== null || t.about || !spring) return
+          scrub = { kind, spring, route, progress: null, across: 0 }
+          // Drops a pressed wedge's peek even when reduced motion sends no moves.
+          schedule()
+          return
+        }
         if (kind === 'phase') {
+          const toPhase = index
           const from = t.phase ?? 0
           const field = t.open
           if (field === null || toPhase === undefined || toPhase === from)
@@ -405,26 +440,34 @@ export function useMotion(
           reveal.x = reveal.target = 0
           reveal.v = 0
           swipe = { from, to: toPhase, route, cancelled: false }
-          scrub = { spring: reveal, route, progress: null }
+          scrub = { kind, spring: reveal, route, progress: null, across: 0 }
           return
         }
         const spring =
           kind === 'bio' ? (t.about ? about : null) : open[t.open ?? -1]
-        if (spring) scrub = { spring, route, progress: null }
+        if (spring) scrub = { kind, spring, route, progress: null, across: 0 }
       },
-      move(progress) {
+      move(progress, across = 0) {
         if (!scrub || media?.matches) return
         scrub.progress = progress
-        if (frame !== undefined) return
-        last = performance.now()
-        frame = window.requestAnimationFrame(tick)
+        scrub.across = across
+        schedule()
       },
       end(commit, velocity) {
         if (!scrub) return
-        // Close and bio scrub 1 − progress; a phase swipe scrubs the wipe itself.
-        const value = swipe ? Number(commit) : commit ? 0 : 1
-        const v = swipe ? velocity : -velocity
-        release(scrub.spring, value, v, Boolean(media?.matches))
+        const snap = Boolean(media?.matches)
+        // Close and bio scrub 1 − progress; open and a phase swipe scrub their spring directly.
+        const direct = swipe || scrub.kind === 'open'
+        const { progress } = scrub
+        // The lift may beat the next frame: start from the finger, from now.
+        if (progress !== null && !snap)
+          follow(scrub.spring, direct ? progress : 1 - progress)
+        last = performance.now()
+        const value = direct ? Number(commit) : commit ? 0 : 1
+        const v = direct ? velocity : -velocity
+        release(scrub.spring, value, v, snap)
+        if (scrub.kind === 'open')
+          for (const s of [driftX, driftY]) release(s, 0, 0, snap)
         if (swipe) swipe.cancelled = !commit
         pin = { ...scrub, value }
         scrub = null

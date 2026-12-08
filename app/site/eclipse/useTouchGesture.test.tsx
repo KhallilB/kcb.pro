@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, screen } from '@testing-library/react'
 import { vi } from 'vitest'
+import { rubberBand } from '@app/eclipse/gesture'
 import { renderAt, stubReducedMotion, stubViewport } from './test-site'
 
 afterEach(() => {
@@ -308,7 +309,8 @@ test('a touch with no candidates never swallows the click', () => {
   const field = screen.getByLabelText('Open kbui')
   touch('touchstart', field, [[200, 200]])
   settle(50)
-  touch('touchmove', field, [[200, 240]])
+  // Home drags are vertical on a phone: a sideways move leaves no candidate.
+  touch('touchmove', field, [[240, 200]])
   settle(50)
   touch('touchend', field, [])
   fireEvent.click(field)
@@ -491,5 +493,256 @@ describe('the gallery strip', () => {
     swipeLeft(strip, 0.6)
     settle()
     expect(r.location()).not.toBe('/work/waveboard/look')
+  })
+})
+
+const OPEN_TRAVEL = 422 + 0.62 * 253.5
+const plate = (c: HTMLElement) => c.querySelector('[data-part="plate"]')!
+function discAt(c: HTMLElement) {
+  const disc = c.querySelector<HTMLElement>('[data-part="disc"]')!
+  const m = /translate\(([-\d.]+)px, ([-\d.]+)px\)/.exec(disc.style.transform)
+  return { x: Number(m?.[1]), y: Number(m?.[2]) }
+}
+const openDown = (target: Element, share: number, lift = true) =>
+  drag(target, [195, 300], [195, 300 + OPEN_TRAVEL * share], { lift })
+
+describe('sliding the eclipse open', () => {
+  test('dragging the disc down opens the first field', () => {
+    const r = renderAt('/')
+    settle()
+    openDown(plate(r.container), 0.5)
+    settle()
+    expect(r.location()).toBe('/work/waveboard')
+    expect(document.activeElement).toBe(
+      r.container.querySelector('[data-part="back"]')
+    )
+  })
+
+  test('dragging the disc up opens the second field', () => {
+    const r = renderAt('/')
+    settle()
+    drag(plate(r.container), [195, 600], [195, 600 - OPEN_TRAVEL * 0.5])
+    settle()
+    expect(r.location()).toBe('/work/kbui')
+  })
+
+  test('the field opens with the finger', () => {
+    const r = renderAt('/')
+    settle()
+    const rest = discAt(r.container)
+    openDown(plate(r.container), 0.5, false)
+    settle(16)
+    const open = stageOpen(r.container, 'waveboard')
+    expect(open).toBeGreaterThan(0.4)
+    expect(open).toBeLessThan(0.6)
+    const moved = discAt(r.container).y - rest.y
+    expect(Math.abs(moved - 0.5 * OPEN_TRAVEL)).toBeLessThan(0.1 * OPEN_TRAVEL)
+  })
+
+  test('the release starts where the finger lifted, not at the last frame', () => {
+    const r = renderAt('/')
+    settle()
+    // The lift follows the last move with no frame between them.
+    openDown(plate(r.container), 0.5)
+    expect(stageOpen(r.container, 'waveboard')).toBeCloseTo(0.5, 2)
+  })
+
+  test('sideways movement drifts the disc with resistance', () => {
+    const r = renderAt('/')
+    settle()
+    const rest = discAt(r.container)
+    drag(plate(r.container), [195, 300], [255, 300 + 0.3 * OPEN_TRAVEL], {
+      lift: false,
+    })
+    settle(16)
+    const drift = discAt(r.container).x - rest.x
+    expect(drift).toBeCloseTo(rubberBand(60, 0.25 * 253.5), 0)
+    expect(drift).toBeLessThan(0.2 * 60)
+  })
+
+  test('a short slow open springs back', () => {
+    const r = renderAt('/')
+    settle()
+    const rest = discAt(r.container)
+    drag(plate(r.container), [195, 300], [215, 360], { ms: 600 })
+    expect(r.location()).toBe('/')
+    settle()
+    expect(stageOpen(r.container, 'waveboard')).toBe(0)
+    expect(discAt(r.container)).toEqual(rest)
+  })
+
+  test('a backward flick cancels at the finger speed', () => {
+    // Both release at 0.3; only the flick carries speed back toward 0.
+    const after = (flick: boolean) => {
+      const r = renderAt('/')
+      settle()
+      const p = plate(r.container)
+      openDown(p, flick ? 0.4 : 0.3, false)
+      if (flick)
+        for (const share of [0.37, 0.33, 0.3]) {
+          settle(16)
+          touch('touchmove', p, [[195, 300 + OPEN_TRAVEL * share]])
+        }
+      settle(flick ? 16 : 300)
+      expect(stageOpen(r.container, 'waveboard')).toBeCloseTo(0.3, 2)
+      touch('touchend', p, [])
+      settle(32)
+      const open = stageOpen(r.container, 'waveboard')
+      settle()
+      expect(r.location()).toBe('/')
+      cleanup()
+      return open
+    }
+    expect(after(true)).toBeLessThan(after(false) - 0.02)
+  })
+
+  test('a committed open holds until the route arrives, then lets go', () => {
+    const r = renderAt('/')
+    settle()
+    const p = plate(r.container)
+    drag(p, [195, 300], [195, 420], { ms: 80, steps: 8 })
+    const seen = [stageOpen(r.container, 'waveboard')]
+    for (let i = 0; i < 120; i++) {
+      settle(16)
+      seen.push(stageOpen(r.container, 'waveboard'))
+    }
+    seen.slice(1).forEach((o, i) => expect(o).toBeGreaterThanOrEqual(seen[i]))
+    expect(seen.at(-1)).toBe(1)
+    expect(r.location()).toBe('/work/waveboard')
+    drag(waveLine(r.container), [200, 200], [200, 200 + CLOSE_TRAVEL * 0.6])
+    settle()
+    expect(r.location()).toBe('/')
+  })
+
+  test('a route change mid-drag drops the open', () => {
+    const r = renderAt('/work/kbui')
+    settle()
+    fireEvent.click(screen.getByRole('link', { name: 'Back to home' }))
+    settle()
+    expect(r.location()).toBe('/')
+    const restX = discAt(r.container).x
+    const p = plate(r.container)
+    drag(p, [195, 300], [235, 300 + OPEN_TRAVEL * 0.4], { lift: false })
+    settle(16)
+    expect(discAt(r.container).x).toBeGreaterThan(restX + 1)
+    act(() => r.go(-1))
+    const after = touch('touchmove', p, [[195, 300 + OPEN_TRAVEL * 0.6]])
+    expect(after.defaultPrevented).toBe(false)
+    touch('touchend', p, [])
+    settle()
+    expect(r.location()).toBe('/work/kbui')
+    expect(stageOpen(r.container, 'waveboard')).toBe(0)
+    expect(stageOpen(r.container, 'kbui')).toBe(1)
+    expect(discAt(r.container).x).toBeCloseTo(restX, 1)
+  })
+
+  test('a touch on an inert closed stage starts no open drag', () => {
+    const r = renderAt('/')
+    settle()
+    const moves = openDown(kbuiLine(r.container), 0.5)
+    expect(moves.some((m) => m.defaultPrevented)).toBe(false)
+    settle()
+    expect(r.location()).toBe('/')
+  })
+
+  test('the bio toggle and contact links start no open drag', () => {
+    const r = renderAt('/')
+    settle()
+    for (const handle of [
+      r.container.querySelector('[data-part="line"] a')!,
+      r.container.querySelector('[data-part="rim"] a')!,
+    ]) {
+      const moves = openDown(handle, 0.5)
+      expect(moves.some((m) => m.defaultPrevented)).toBe(false)
+    }
+    settle()
+    expect(r.location()).toBe('/')
+  })
+
+  test('reduced motion: an open drag snaps on release', () => {
+    stubReducedMotion(true)
+    const r = renderAt('/')
+    settle()
+    const p = plate(r.container)
+    openDown(p, 0.5, false)
+    settle(16)
+    expect(stageOpen(r.container, 'waveboard')).toBe(0)
+    touch('touchend', p, [])
+    settle(16)
+    expect(stageOpen(r.container, 'waveboard')).toBe(1)
+    expect(r.location()).toBe('/work/waveboard')
+  })
+
+  test('a drag that starts on a field opens by direction, not by the field touched', () => {
+    const r = renderAt('/')
+    settle()
+    const kbui = r.container.querySelector('[data-field="kbui"]')!
+    openDown(kbui, 0.5)
+    fireEvent.click(kbui)
+    expect(r.location()).toBe('/work/waveboard')
+  })
+
+  test.each(['a second finger', 'a resize'])(
+    '%s cancels an open drag',
+    (interruption) => {
+      const r = renderAt('/')
+      settle()
+      const rest = discAt(r.container)
+      const p = plate(r.container)
+      openDown(p, 0.4, false)
+      const y = 300 + OPEN_TRAVEL * 0.4
+      if (interruption === 'a resize') fireEvent(window, new Event('resize'))
+      else
+        touch('touchmove', p, [
+          [195, y],
+          [260, 500],
+        ])
+      touch('touchend', p, [])
+      settle()
+      expect(r.location()).toBe('/')
+      expect(stageOpen(r.container, 'waveboard')).toBe(0)
+      expect(discAt(r.container)).toEqual(rest)
+    }
+  )
+
+  test('a held open drag keeps the other field still', () => {
+    const r = renderAt('/')
+    // The first wink (14 s beat) has settled by 19 s.
+    settle(19000)
+    openDown(plate(r.container), 0.4, false)
+    settle(100)
+    const kbui = r.container.querySelector('[data-field="kbui"] path')!
+    const held = kbui.getAttribute('d')
+    // Spans the 21 s beat, which winks kbui on an idle stage.
+    const seen = new Set<string | null>()
+    for (let i = 0; i < 80; i++) {
+      settle(100)
+      seen.add(kbui.getAttribute('d'))
+    }
+    expect([...seen]).toEqual([held])
+  })
+
+  test('a pressed field lets go of its peek under an open drag', () => {
+    const held = (press: boolean) => {
+      const r = renderAt('/')
+      settle()
+      const kbui = r.container.querySelector('[data-field="kbui"]')!
+      if (press) fireEvent.pointerDown(kbui, { pointerType: 'touch' })
+      openDown(kbui, 0.4, false)
+      settle(1000)
+      const d = kbui.querySelector('path')!.getAttribute('d')
+      cleanup()
+      return d
+    }
+    expect(held(true)).toBe(held(false))
+  })
+
+  test('on a wide screen, dragging right opens the first field', () => {
+    stubViewport(1280, 800)
+    const r = renderAt('/')
+    settle()
+    drag(plate(r.container), [640, 400], [640 + 0.5 * 843.36, 400])
+    settle()
+    expect(r.location()).toBe('/work/waveboard')
   })
 })

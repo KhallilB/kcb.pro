@@ -124,6 +124,8 @@ export function useTouchGesture(
       if ((window.visualViewport?.scale ?? 1) > 1.01) return
       if ((point as { touchType?: string }).touchType === 'stylus') return
       if (!(event.target instanceof Element)) return
+      // A browser never targets inert content; a synthetic touch on it starts nothing.
+      if (event.target.closest('[inert]')) return
       touch.candidates = surfaces(event.target, first).map((surface) => ({
         surface,
         gesture: startGesture(surface.spec, first),
@@ -136,14 +138,8 @@ export function useTouchGesture(
       const s = sampleOf(event.touches, touch.id, event.timeStamp)
       if (!s) return
       const { first } = touch
-      // Only a touch a gesture could still own may swallow the click.
-      if (
-        (touch.winner || touch.candidates.length) &&
-        Math.max(Math.abs(s.x - first.x), Math.abs(s.y - first.y)) >
-          DEFAULT_SLOP
-      )
-        arm()
       const { scrub, reduced } = latest.current
+      const claiming = !touch.winner
       let state: GestureState | undefined
       if (touch.winner) state = touch.winner.gesture.move(s)
       else {
@@ -158,13 +154,22 @@ export function useTouchGesture(
           }
         }
         touch.candidates = waiting
-        if (!touch.winner) return
-        touch.winner.surface.begin()
       }
+      // Only a touch a gesture could still own may swallow the click.
+      if (
+        (touch.winner || touch.candidates.length) &&
+        Math.max(Math.abs(s.x - first.x), Math.abs(s.y - first.y)) >
+          DEFAULT_SLOP
+      )
+        arm()
+      if (!touch.winner) return
+      if (claiming) touch.winner.surface.begin()
       // A refused begin, or a route change under the finger, drops the scrub.
       if (!scrub.active()) return cancel()
       if (event.cancelable) event.preventDefault()
-      if (state?.kind === 'dragging' && !reduced) scrub.move(state.progress)
+      const cross = touch.winner.surface.spec.axis === 'x' ? 'y' : 'x'
+      if (state?.kind === 'dragging' && !reduced)
+        scrub.move(state.progress, s[cross] - first[cross])
     }
 
     function end(event: TouchEvent) {

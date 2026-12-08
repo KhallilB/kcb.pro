@@ -1,5 +1,31 @@
 import { test, expect } from '@playwright/test'
-import { at, checkTrace, native, swipe, trace, type TraceSample } from './touch'
+import type { Page } from '@playwright/test'
+import {
+  at,
+  checkTrace,
+  native,
+  swipe,
+  trace,
+  type Point,
+  type TraceSample,
+} from './touch'
+
+/** Open drags never start on the bio toggle or the contact links. */
+async function expectOpenStart(page: Page, p: Point) {
+  const excluded = await page.evaluate(
+    ({ x, y }) =>
+      !!document
+        .elementFromPoint(x, y)
+        ?.closest("[data-part='line'] a, [data-part='rim']"),
+    p
+  )
+  expect(excluded).toBe(false)
+}
+
+async function home(page: Page) {
+  await page.goto('/')
+  await expect(page.locator('[data-part="root"][data-live]')).toBeAttached()
+}
 
 test('foundations: no tap flash, manipulation on root, overscroll none @touch', async ({
   page,
@@ -77,6 +103,50 @@ test('a fast short flick closes @touch', async ({ page }) => {
   await expect(page.locator('[data-part="root"][data-live]')).toBeAttached()
   await swipe(page, at(page, 0.5, 0.12), at(page, 0.5, 0.26), 80)
   await expect(page).toHaveURL(/\/$/)
+})
+
+test('sliding the eclipse down opens Waveboard @touch', async ({ page }) => {
+  await home(page)
+  const from = at(page, 0.5, 0.3)
+  await expectOpenStart(page, from)
+  await swipe(page, from, at(page, 0.5, 0.7), 400)
+  await expect(page).toHaveURL(/\/work\/waveboard$/)
+  await expect(page.locator('[data-part="back"]')).toBeFocused()
+})
+
+test('sliding the eclipse up opens kbui @touch', async ({ page }) => {
+  await home(page)
+  const from = at(page, 0.5, 0.7)
+  await expectOpenStart(page, from)
+  await swipe(page, from, at(page, 0.5, 0.3), 400)
+  await expect(page).toHaveURL(/\/work\/kbui$/)
+})
+
+test('a short slide springs back @touch', async ({ page }) => {
+  await home(page)
+  const from = at(page, 0.5, 0.3)
+  await expectOpenStart(page, from)
+  await swipe(page, from, at(page, 0.5, 0.37), 600)
+  await page.waitForTimeout(300)
+  await expect(page).toHaveURL(/\/$/)
+})
+
+test('opening by slide stays smooth @touch', async ({ page }) => {
+  await home(page)
+  const from = at(page, 0.5, 0.3)
+  await expectOpenStart(page, from)
+  const samples = await trace(
+    page,
+    () => swipe(page, from, at(page, 0.5, 0.7), 400),
+    'disc'
+  )
+  // The phone layout's slot-0 travel: half the height plus 0.62 of the disc radius.
+  const travel = await page.evaluate(
+    () =>
+      innerHeight / 2 + 0.62 * Math.min(innerWidth * 0.65, innerHeight * 0.36)
+  )
+  checkTrace(samples, { axis: 'y', direction: 1, travel, follow: 'disc' })
+  await expect(page).toHaveURL(/\/work\/waveboard$/)
 })
 
 test('a cancelled drag on a link does not follow it @touch', async ({
@@ -257,4 +327,17 @@ test('a mouse drag on an open project starts nothing', async ({ page }) => {
   await page.mouse.up()
   await page.waitForTimeout(300)
   await expect(page).toHaveURL(/\/work\/kbui$/)
+})
+
+test('a mouse drag on the home disc opens nothing', async ({ page }) => {
+  await home(page)
+  const from = at(page, 0.5, 0.5)
+  await expectOpenStart(page, from)
+  // Wide screens open the first field with a rightward drag.
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(from.x + 460, from.y, { steps: 10 })
+  await page.mouse.up()
+  await page.waitForTimeout(300)
+  await expect(page).toHaveURL(/\/$/)
 })

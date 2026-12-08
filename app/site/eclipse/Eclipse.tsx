@@ -24,6 +24,7 @@ import { useMotion, useReducedMotion } from './useMotion'
 import { isUATransition } from './ua-transition'
 import { useTouchGesture, type Surface } from './useTouchGesture'
 import { DEFAULT_SLOP } from '@app/eclipse/gesture'
+import { layout, openDrags } from '@app/eclipse/geometry'
 
 const subscribe = () => () => {}
 const OWN_TOUCH =
@@ -194,7 +195,7 @@ function Scene({ route }: { route: SiteRoute }) {
     if (fieldId || bioOpen) navigate(home)
   }, [fieldId, bioOpen, navigate, home])
   useTouchGesture(root, {
-    enabled: opened || bioOpen,
+    enabled: true,
     reduced,
     scrub,
     surfaces(target, { y }) {
@@ -221,9 +222,22 @@ function Scene({ route }: { route: SiteRoute }) {
           () => scrub.begin('bio'),
           close
         )
+      if (!active && !bioOpen && !target.closest(BIO_CONTROLS))
+        return slideOpen()
       return []
     },
   })
+  function slideOpen(): Surface[] {
+    const view = { width: window.innerWidth, height: window.innerHeight }
+    return openDrags(layout(view, fields.length)).map(
+      ({ field, axis, direction, travel }) => ({
+        spec: { axis, direction, travel, slop: DEFAULT_SLOP },
+        oneWay: true,
+        begin: () => scrub.begin('open', field),
+        commit: () => navigate(fields[field].href),
+      })
+    )
+  }
   function sideways(field: Field): Surface[] {
     const at = field.phases.indexOf(view ?? field.phases[0])
     const width =
