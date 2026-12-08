@@ -2,6 +2,13 @@ import { validateCatalog } from './validate'
 import { image, project, study, withProjectFields } from './fixtures'
 import type { Media, Project, Study } from './types'
 
+const video = {
+  ...image(),
+  kind: 'video',
+  src: '/media/alpha.webm',
+  poster: '/media/poster.png',
+} as const
+
 function catalog(projects: Project[], studies: Study[] = []) {
   return {
     projects: [...withProjectFields(['ultra', 'verm']).projects, ...projects],
@@ -67,23 +74,32 @@ describe('validateCatalog', () => {
   })
 
   it('a video without a poster is an error', () => {
-    const video = image({ kind: 'video' })
+    const noPoster = {
+      ...image(),
+      kind: 'video',
+      src: video.src,
+    } as unknown as Media
     const errors = validateCatalog(
-      catalog([project({ slug: 'waveboard', media: [video] })])
+      catalog([project({ slug: 'waveboard', media: [noPoster] })])
     )
     expect(errors).toContain('waveboard shot 1 needs a poster')
   })
 
+  it('a blank poster is an error', () => {
+    const errors = validateCatalog(
+      catalog([project({ media: [{ ...video, poster: '  ' }] })])
+    )
+    expect(errors).toContain('alpha shot 1 needs a poster')
+  })
+
   it('two videos on one project is an error', () => {
-    const video = image({ kind: 'video', poster: '/media/poster.png' })
     const errors = validateCatalog(
       catalog([project({ slug: 'waveboard', media: [video, video] })])
     )
     expect(errors).toContain('waveboard has more than one video')
   })
 
-  it('a video with a poster passes', () => {
-    const video = image({ kind: 'video', poster: '/media/poster.png' })
+  it('a video with a poster and no MP4 fallback passes', () => {
     expect(validateCatalog(catalog([project({ media: [video] })]))).toEqual([])
   })
 

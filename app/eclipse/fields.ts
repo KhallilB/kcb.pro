@@ -3,9 +3,10 @@ import type {
   Catalog,
   FieldSpec,
   GlyphId,
+  ImageMedia,
   Link,
-  Media,
   PhaseId,
+  VideoMedia,
 } from '../portfolio/domain/types'
 import { phasesFor, storyFor, type Story } from './phases'
 import { ORDER } from './palette'
@@ -20,8 +21,8 @@ export interface Field extends FieldSpec {
   href: string
   links: Link[]
   phases: PhaseId[]
-  video: Media | null
-  shots: Media[]
+  video: VideoMedia | null
+  shots: ImageMedia[]
   story: Story | null
 }
 

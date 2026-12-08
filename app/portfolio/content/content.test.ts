@@ -73,13 +73,17 @@ describe('published content', () => {
     ])
   })
 
-  // A src that points at nothing ships a broken image; only the file proves it.
-  it('ships every screenshot it names', () => {
+  it('ships every media asset it names', () => {
     for (const p of content.projects) {
-      for (const shot of p.media ?? []) {
-        expect(existsSync(`public${shot.src}`), `${p.slug}: ${shot.src}`).toBe(
-          true
-        )
+      for (const media of p.media ?? []) {
+        const sources =
+          media.kind === 'video'
+            ? [media.src, media.poster, media.mp4]
+            : [media.src]
+        for (const src of sources) {
+          if (src === undefined) continue
+          expect(existsSync(`public${src}`), `${p.slug}: ${src}`).toBe(true)
+        }
       }
     }
   })

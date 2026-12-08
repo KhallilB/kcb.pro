@@ -18,7 +18,7 @@ const isSize = (n: number) => Number.isInteger(n) && n > 0
 function mediaErrors(slug: string, media: Media, index: number): string[] {
   const errors: string[] = []
   const shot = `"${slug}" shot ${index + 1}`
-  // Content is typed, but alt may still arrive empty or missing from hand edits.
+  // Hand-edited records can still omit required text.
   if (!media.alt?.trim()) errors.push(`${shot} needs alt text`)
   if (!isSize(media.width) || !isSize(media.height)) {
     errors.push(`${shot} needs a width and height`)

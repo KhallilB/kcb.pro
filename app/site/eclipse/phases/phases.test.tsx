@@ -31,6 +31,19 @@ test('Watch offers a poster and native playback controls before hydration', () =
   ])
 })
 
+test('Watch renders the WebM source when there is no MP4 fallback', () => {
+  const video = waveboard.video!
+  const { container } = render(
+    <Watch {...watchProps} active={false} video={video} />
+  )
+  const player = screen.getByLabelText(video.alt)
+  expect(player).toHaveAttribute('poster', video.poster)
+  const sources = container.querySelectorAll('source')
+  expect(sources).toHaveLength(1)
+  expect(sources[0]).toHaveAttribute('src', video.src)
+  expect(sources[0]).toHaveAttribute('type', 'video/webm')
+})
+
 test('only entering Watch starts muted playback and leaving pauses it', () => {
   const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
   const pause = vi
