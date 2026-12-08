@@ -32,23 +32,25 @@ const tickMs = 1000 / 60
 const strokes = {
   up: 'M12 19V5m-7 7 7-7 7 7',
   down: 'M12 5v14m-7-7 7 7 7-7',
-  back: 'M20 12H4m7-7-7 7 7 7',
-  replay: 'M4 10a8 8 0 1 1 0 5m0-11v6h6',
+  back: 'M19 12H5m6-6-6 6 6 6',
+  replay: 'M19 12a7 7 0 1 1-2.05-4.95M17 3.5v3.55h-3.55',
   pause: 'M9 5v14m6-14v14',
   resume: 'm8 5 11 7-11 7Z',
 }
 function Control({
   icon,
   label,
+  className,
   onClick,
 }: {
   icon: keyof typeof strokes
   label: string
+  className?: string
   onClick(): void
 }) {
   return (
     <button
-      className="wave-control"
+      className={className ? `wave-control ${className}` : 'wave-control'}
       type="button"
       aria-label={label}
       onClick={onClick}
@@ -88,6 +90,7 @@ export function WaveGame({ launcher, onExit }: Props) {
     if (!document.hidden) navigator.vibrate?.(15)
   }, [run.status])
   const [settle, setSettle] = useState(0)
+  const [replaying, setReplaying] = useState(false)
   const field = useRef<HTMLDivElement>(null)
   const water = useRef<SVGGElement>(null)
   const finishEntry = useCallback(() => setTransferring(false), [])
@@ -164,6 +167,12 @@ export function WaveGame({ launcher, onExit }: Props) {
     return () => cancelAnimationFrame(frame)
   }, [settling])
 
+  useEffect(() => {
+    if (!replaying) return
+    const timer = window.setTimeout(() => setReplaying(false), 360)
+    return () => window.clearTimeout(timer)
+  }, [replaying])
+
   function choose(lane: Lane) {
     if (entering || finished) return
     if (!started) reportGameEvent('start-steer')
@@ -179,6 +188,7 @@ export function WaveGame({ launcher, onExit }: Props) {
     setRun(startRun())
     setPaused(false)
     setCue('up')
+    if (!reduced) setReplaying(true)
   }
 
   return (
@@ -186,10 +196,12 @@ export function WaveGame({ launcher, onExit }: Props) {
       ref={field}
       tabIndex={-1}
       role="group"
-      className="crest-game"
+      className="crest-game icon-game"
       style={cueStyle}
       aria-label="Waveboard. Collect the rings and dodge the triangles. Play starts after the two cues. Tap or drag across the waves, or use the up and down arrows."
       data-entering={entering || undefined}
+      data-settled={(finished && !settling) || undefined}
+      data-replaying={replaying || undefined}
       onPointerDownCapture={(e) => {
         if (e.pointerType !== 'touch') return
         markTouchSeen()
@@ -235,19 +247,26 @@ export function WaveGame({ launcher, onExit }: Props) {
       ) : (
         <>
           <div className="wave-hud">
-            <Control icon="back" label="Back to board" onClick={onExit} />
-            {finished
-              ? !settling && (
-                  <Control icon="replay" label="Play again" onClick={replay} />
-                )
-              : started &&
-                !reduced && (
-                  <Control
-                    icon={paused ? 'resume' : 'pause'}
-                    label={paused ? 'Resume' : 'Pause'}
-                    onClick={() => setPaused(!paused)}
-                  />
-                )}
+            <div className="wave-actions">
+              <Control icon="back" label="Back to board" onClick={onExit} />
+              {finished
+                ? !settling && (
+                    <Control
+                      icon="replay"
+                      label="Play again"
+                      className="wave-replay"
+                      onClick={replay}
+                    />
+                  )
+                : started &&
+                  !reduced && (
+                    <Control
+                      icon={paused ? 'resume' : 'pause'}
+                      label={paused ? 'Resume' : 'Pause'}
+                      onClick={() => setPaused(!paused)}
+                    />
+                  )}
+            </div>
             {started && (
               <div className="wave-count">
                 <span
