@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router'
 import { expect, test } from 'vitest'
 import { fieldsFor } from '@app/eclipse/fields'
 import { content } from '@app/portfolio/content'
-import { Stage } from './Stage'
+import { FieldPanel } from './FieldPanel'
 import { BackButton } from './BackButton'
 
 const [wave, kbui] = fieldsFor(content, 'work')
@@ -11,7 +11,7 @@ const [wave, kbui] = fieldsFor(content, 'work')
 test('a stage shows the demo window, name, one line and project links', () => {
   render(
     <MemoryRouter>
-      <Stage field={kbui} open />
+      <FieldPanel field={kbui} open />
     </MemoryRouter>
   )
   const stage = screen.getByRole('region', { name: 'kbui' })
@@ -33,9 +33,9 @@ test('a stage shows the demo window, name, one line and project links', () => {
 })
 
 test('kbui loads its live playground on Try and preserves it across phase changes', () => {
-  const { rerender } = render(<Stage field={kbui} open phase="look" />)
+  const { rerender } = render(<FieldPanel field={kbui} open phase="look" />)
   expect(screen.queryByTitle('kbui playground')).toBeNull()
-  rerender(<Stage field={kbui} open phase="try" />)
+  rerender(<FieldPanel field={kbui} open phase="try" />)
   const frame = screen.getByTitle('kbui playground')
   expect(frame).toHaveAttribute(
     'src',
@@ -45,16 +45,16 @@ test('kbui loads its live playground on Try and preserves it across phase change
     'href',
     'https://kbui.kcb.pro/playground/#playground'
   )
-  rerender(<Stage field={kbui} open phase="read" />)
+  rerender(<FieldPanel field={kbui} open phase="read" />)
   expect(frame.closest('[inert]')).not.toBeNull()
-  rerender(<Stage field={kbui} open phase="try" />)
+  rerender(<FieldPanel field={kbui} open phase="try" />)
   expect(screen.getByTitle('kbui playground')).toBe(frame)
 })
 
 test('a closed stage is inert and hidden from assistive technology', () => {
   const { container } = render(
     <MemoryRouter>
-      <Stage field={wave} open={false} />
+      <FieldPanel field={wave} open={false} />
     </MemoryRouter>
   )
   expect(container.querySelector('[data-stage="waveboard"]')).toHaveAttribute(
@@ -87,7 +87,7 @@ test('Back links to the side home and is removed from tab order when inactive', 
 
 test('Waveboard keeps one window with only its requested phase interactive', () => {
   const { container } = render(
-    <Stage
+    <FieldPanel
       field={{ ...wave, links: [{ label: 'Source', href: '/source' }] }}
       open
       phase="read"
@@ -118,7 +118,7 @@ test('Waveboard keeps one window with only its requested phase interactive', () 
 
 test('kbui layers follow the available phases and close together', () => {
   const { container, rerender } = render(
-    <Stage field={kbui} open phase="try" onPlaying={() => {}} />
+    <FieldPanel field={kbui} open phase="try" onPlaying={() => {}} />
   )
   const layers = [...container.querySelectorAll<HTMLElement>('[data-layer]')]
   expect(layers.map((layer) => layer.dataset.layer)).toEqual([
@@ -130,14 +130,14 @@ test('kbui layers follow the available phases and close together', () => {
     layers[0],
   ])
   rerender(
-    <Stage field={kbui} open={false} phase={null} onPlaying={() => {}} />
+    <FieldPanel field={kbui} open={false} phase={null} onPlaying={() => {}} />
   )
   expect(layers.every((layer) => layer.hasAttribute('inert'))).toBe(true)
 })
 
 test('a one-phase project shows its project mark in the window', () => {
   const { container } = render(
-    <Stage
+    <FieldPanel
       field={{ ...wave, phases: ['try'] }}
       open
       phase="try"

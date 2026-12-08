@@ -1,6 +1,6 @@
-import * as painter from './paint'
+import * as measurement from './measureScene'
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
-import { profile } from '@app/portfolio/content'
+import { content, profile } from '@app/portfolio/content'
 import { withProjectFields } from '@app/portfolio/domain/fixtures'
 import { renderAt, stubViewport, stubReducedMotion } from './test-site'
 import { vi } from 'vitest'
@@ -322,8 +322,29 @@ test('Back cancels a pending flip before it swaps the fields', () => {
   expect(r.container.querySelector('[data-field="s0"]')).toBeNull()
 })
 
+test('repeated side changes leave one scheduler and unmount clears pending work', () => {
+  const r = renderAt(
+    '/',
+    withProjectFields(['ultra', 'verm'], ['ultra', 'verm'])
+  )
+  settle(8000)
+  expect(vi.getTimerCount()).toBe(1)
+  const sides = within(screen.getByRole('group', { name: 'Side' }))
+  for (const side of ['Studies', 'Work', 'Studies', 'Work']) {
+    const link = sides.getByRole('link', { name: side })
+    fireEvent.click(link)
+    settle(280)
+    settle(2500)
+    expect(link).toHaveAttribute('aria-current', 'page')
+    expect(vi.getTimerCount()).toBe(1)
+  }
+  fireEvent.click(sides.getByRole('link', { name: 'Studies' }))
+  r.unmount()
+  expect(vi.getTimerCount()).toBe(0)
+})
+
 test('motion reuses text metrics until viewport or content geometry changes', () => {
-  const measure = vi.spyOn(painter, 'measure')
+  const measure = vi.spyOn(measurement, 'measureScene')
   try {
     renderAt('/')
     const initial = measure.mock.calls.length
@@ -536,4 +557,26 @@ test('Waveboard names its tabs even while the walkthrough plays', () => {
   fireEvent.play(r.container.querySelector('video')!)
   const names = phaseNames(r.container, 5000).map(([, n]) => n)
   expect(names).toEqual(expect.arrayContaining(['Look', 'Read']))
+})
+
+test('the first-open tab sequence survives a side change only within the mounted scene', () => {
+  const { studies } = withProjectFields([], ['ultra', 'verm'])
+  const catalog = { ...content, studies }
+  const r = renderAt('/work/kbui', catalog)
+  const names = (container: HTMLElement, duration: number) =>
+    phaseNames(container, duration).map(([, name]) => name)
+
+  expect(names(r.container, 1600)).toEqual(['Try', 'Look'])
+  fireEvent.keyDown(window, { key: 'Escape' })
+  const sides = within(screen.getByRole('group', { name: 'Side' }))
+  for (const side of ['Studies', 'Work']) {
+    fireEvent.click(sides.getByRole('link', { name: side }))
+    settle(300)
+  }
+  fireEvent.click(screen.getByLabelText('Open kbui'))
+  expect(names(r.container, 3000)).toEqual(['Try'])
+
+  r.unmount()
+  const remount = renderAt('/work/kbui', catalog)
+  expect(names(remount.container, 1600)).toEqual(['Try', 'Look'])
 })
