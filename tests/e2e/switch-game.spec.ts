@@ -220,13 +220,18 @@ test('the kbui launcher idles with a click-clack, toggles on hover, and stops du
   const thumb = launcher.locator('circle')
   await expect(thumb).toHaveCSS('animation-name', 'switch-invitation')
 
-  await launcher.hover()
-  await expect(thumb).toHaveCSS('animation-name', 'none')
-  await expect
-    .poll(async () =>
-      parseFloat(await thumb.evaluate((el) => getComputedStyle(el).fillOpacity))
-    )
-    .toBeLessThan(0.1)
+  // Headless Firefox on Linux reports (hover: hover) false, so the hover rule never applies.
+  if (await page.evaluate(() => matchMedia('(hover: hover)').matches)) {
+    await launcher.hover()
+    await expect(thumb).toHaveCSS('animation-name', 'none')
+    await expect
+      .poll(async () =>
+        parseFloat(
+          await thumb.evaluate((el) => getComputedStyle(el).fillOpacity)
+        )
+      )
+      .toBeLessThan(0.1)
+  }
 
   await launcher.click()
   await expect(page.locator('.switch-game')).toHaveAttribute(

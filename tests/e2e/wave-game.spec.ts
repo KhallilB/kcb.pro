@@ -565,7 +565,6 @@ test('wave cues match the pointer @touch', async ({ page }) => {
   const low = page.getByRole('button', { name: 'Ride the low wave' })
   if (coarse) {
     await expect(high).toHaveAttribute('data-cue')
-    await expect(low).toHaveAttribute('data-cue')
     await expect(steer).toHaveCount(0)
     // The tap mark's pulse reads a variable that must reach it without the hidden arrow cues.
     await expect(page.locator('.wave-tap')).toBeAttached()
@@ -576,6 +575,10 @@ test('wave cues match the pointer @touch', async ({ page }) => {
           .evaluate((el) => getComputedStyle(el).animationName)
       )
       .toBe('wave-tap-pulse')
+    // Poll faster than the 750 ms cue window so default backoff cannot skip the down cue.
+    await expect
+      .poll(() => low.getAttribute('data-cue'), { intervals: [100] })
+      .not.toBeNull()
     return
   }
   await expect(steer).toBeVisible()
