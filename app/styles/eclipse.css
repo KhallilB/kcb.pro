@@ -9,6 +9,23 @@
     system-ui,
     sans-serif;
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  touch-action: manipulation;
+}
+html,
+body {
+  overscroll-behavior: none;
+}
+[data-field],
+[data-link],
+[data-moon],
+button,
+[data-part='back'],
+.crest-game {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 * {
   box-sizing: border-box;
@@ -155,7 +172,12 @@ input {
 [data-part='line'] [aria-expanded='true'] span {
   transform: rotate(135deg);
 }
-[data-part='line'] a:hover span,
+@media (hover: hover) {
+  [data-part='line'] a:hover span {
+    color: var(--ink);
+    background: var(--bone);
+  }
+}
 [data-part='line'] a:focus-visible span {
   color: var(--ink);
   background: var(--bone);
@@ -393,8 +415,10 @@ input {
 [data-part='filmstrip'] > button {
   font-size: 28px;
 }
-[data-part='filmstrip'] button:hover {
-  background: #ffffff18;
+@media (hover: hover) {
+  [data-part='filmstrip'] button:hover {
+    background: #ffffff18;
+  }
 }
 [data-part='thumbnails'] {
   display: flex;
@@ -421,6 +445,28 @@ input {
   margin-left: auto;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+[data-part='strip'] {
+  display: contents;
+}
+@container (max-width: 719.98px) {
+  html[data-js] [data-part='strip'] {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    touch-action: manipulation;
+    scrollbar-width: none;
+  }
+  html[data-js] [data-part='strip'] > figure,
+  html[data-js] [data-part='strip'] > figure[data-current='false'] {
+    display: grid;
+    flex: 0 0 100%;
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
+  }
 }
 @container (min-width: 720px) {
   html[data-js] [data-phase='look'] {
@@ -737,4 +783,34 @@ html[data-js]
 }
 .page-head {
   padding: clamp(2rem, 12vw, 10rem);
+}
+
+/* Press feedback uses the scale property, never transform: paint owns that. */
+[data-part='back'] svg,
+[data-part='switch'] a,
+[data-part='filmstrip'] button {
+  transition:
+    scale 150ms ease-out,
+    opacity 150ms ease-out;
+}
+[data-part='line'] span {
+  transition:
+    transform 0.36s ease,
+    scale 150ms ease-out,
+    opacity 150ms ease-out;
+}
+[data-part='back']:active svg,
+[data-part='line'] a:active span,
+[data-part='switch'] a:active,
+[data-part='filmstrip'] button:active {
+  scale: 0.96;
+  opacity: 0.85;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-part='back'] svg,
+  [data-part='line'] span,
+  [data-part='switch'] a,
+  [data-part='filmstrip'] button {
+    transition: none;
+  }
 }

@@ -1,6 +1,6 @@
 import { layout } from './geometry'
 import { frame } from './frame'
-import { TUNING } from './spring'
+import { TUNING, tune } from './spring'
 
 const l = layout({ width: 1280, height: 800 }, 2),
   room = { height: 419.016, scrolls: true, rimOpen: 347.4, grow: 1.2774 }
@@ -48,6 +48,14 @@ test('first field open', () => {
     backOpacity: 1,
     top: 0,
   })
+})
+test('the disc never passes its rest positions', () => {
+  const at = (value: number) => {
+    const f = frame(l, { ...rest, open: [value, 0] }, room)
+    return [f.discX, f.discY, f.discTurn]
+  }
+  expect(at(1.4)).toEqual(at(1))
+  expect(at(-0.3)).toEqual(at(0))
 })
 test('half-way through the fan the words are still hidden', () => {
   const f = frame(l, { ...rest, fan: 0.5 }, room)
@@ -116,8 +124,7 @@ test('phase springs retain intermediate values and clamp overshoot', () => {
 
 test('phase motions use the specified spring profiles', () => {
   expect(TUNING).toMatchObject({
-    wipe: [70, 14],
-    grow: [60, 15.5],
+    navigate: tune(0.45, 1),
     moon: [90, 17],
     label: [120, 20],
     play: [90, 17],

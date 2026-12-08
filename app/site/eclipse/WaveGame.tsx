@@ -19,6 +19,7 @@ import {
 import { WaveSea } from './WaveSea'
 import { WaveTransfer } from './WaveTransfer'
 import { useReducedMotion } from './useMotion'
+import { markTouchSeen, touchSeen } from './touch-seen'
 import { reportGameEvent } from './report-game-event'
 import { rememberBest, savedBest } from './wave-score'
 import './wave-game.css'
@@ -68,6 +69,10 @@ export function WaveGame({ launcher, onExit }: Props) {
   const reduced = useReducedMotion()
   const [transferring, setTransferring] = useState(!reduced)
   const entering = transferring && !reduced
+  const [touch, setTouch] = useState(
+    () =>
+      touchSeen() || (window.matchMedia?.('(pointer: coarse)').matches ?? false)
+  )
   const [cue, setCue] = useState<'up' | 'down' | 'play'>('up')
   const started = cue === 'play'
   const [paused, setPaused] = useState(false)
@@ -78,7 +83,9 @@ export function WaveGame({ launcher, onExit }: Props) {
     setBest(record)
   }, [run.score, best])
   useEffect(() => {
-    if (run.status === 'hit') reportGameEvent('reef')
+    if (run.status !== 'hit') return
+    reportGameEvent('reef')
+    if (!document.hidden) navigator.vibrate?.(15)
   }, [run.status])
   const [settle, setSettle] = useState(0)
   const field = useRef<HTMLDivElement>(null)
@@ -180,8 +187,14 @@ export function WaveGame({ launcher, onExit }: Props) {
       tabIndex={-1}
       role="group"
       className="crest-game"
-      aria-label="Waveboard. Collect the rings and dodge the triangles. Play starts after the two arrow cues. Tap a wave or use the up and down arrows."
+      style={cueStyle}
+      aria-label="Waveboard. Collect the rings and dodge the triangles. Play starts after the two cues. Tap or drag across the waves, or use the up and down arrows."
       data-entering={entering || undefined}
+      onPointerDownCapture={(e) => {
+        if (e.pointerType !== 'touch') return
+        markTouchSeen()
+        setTouch(true)
+      }}
       onKeyDown={(e) => {
         if (e.key === 'Escape') {
           e.preventDefault()
@@ -201,6 +214,16 @@ export function WaveGame({ launcher, onExit }: Props) {
         reducedMotion={reduced}
         settle={settle}
         active={!entering && !finished}
+        dragSteer={!reduced && !paused}
+        cue={
+          touch && !started
+            ? cue === 'up'
+              ? 0
+              : cue === 'down'
+                ? 2
+                : null
+            : null
+        }
         onLane={choose}
       />
       {entering ? (
@@ -252,10 +275,9 @@ export function WaveGame({ launcher, onExit }: Props) {
               </div>
             )}
           </div>
-          {!started && (
+          {!started && !touch && (
             <div
               className="wave-cues"
-              style={cueStyle}
               data-cue={cue}
               role="group"
               aria-label="Steer"

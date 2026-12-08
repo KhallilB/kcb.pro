@@ -1,4 +1,11 @@
-import { useMemo, type RefObject } from 'react'
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent,
+  type RefObject,
+} from 'react'
 import {
   reefPose,
   reefPath,
@@ -13,11 +20,15 @@ import {
   courseWaves,
   landingTicks,
   landingWeight,
+  laneAt,
   laneNames,
+  steerLane,
   lanes,
   type Lane,
   type Run,
 } from '@app/eclipse/wave-runner'
+
+const DRAG_START_PX = 16
 
 function sizeAtWaveTip(x: number) {
   const edge = Math.max(0, Math.min(1, (500 - x) / 32, (x - 20) / 32))
@@ -30,6 +41,8 @@ interface Props {
   reducedMotion: boolean
   settle: number
   active: boolean
+  dragSteer: boolean
+  cue?: Lane | null
   onLane(lane: Lane): void
 }
 
@@ -39,8 +52,66 @@ export function WaveSea({
   reducedMotion,
   settle,
   active,
+  dragSteer,
+  cue = null,
   onLane,
 }: Props) {
+  const handledByPointer = useRef(false)
+  const clearHandled = useRef(0)
+  const pressed = useRef<{
+    id: number
+    lane: Lane
+    x: number
+    y: number
+    at: number
+    dragging: boolean
+  } | null>(null)
+  const [held, setHeld] = useState<Lane | null>(null)
+  const clearHeld = useRef(0)
+  const svg = useRef<SVGSVGElement>(null)
+  useEffect(
+    () => () => {
+      window.clearTimeout(clearHandled.current)
+      window.clearTimeout(clearHeld.current)
+    },
+    []
+  )
+  const releaseNow = useRef<(pointerId: number) => void>(() => {})
+  useEffect(() => {
+    // A lift outside the svg, after a refused capture, still ends the press.
+    const lift = (e: globalThis.PointerEvent) => releaseNow.current(e.pointerId)
+    window.addEventListener('pointerup', lift)
+    window.addEventListener('pointercancel', lift)
+    return () => {
+      window.removeEventListener('pointerup', lift)
+      window.removeEventListener('pointercancel', lift)
+    }
+  }, [])
+  function seaY(e: PointerEvent<SVGSVGElement>) {
+    const matrix = e.currentTarget.getScreenCTM?.()?.inverse()
+    return matrix
+      ? matrix.b * e.clientX + matrix.d * e.clientY + matrix.f
+      : null
+  }
+  function release(pointerId: number) {
+    if (pressed.current?.id !== pointerId) return
+    // The flash lasts at least 150 ms from the press, however short the tap.
+    window.clearTimeout(clearHeld.current)
+    clearHeld.current = window.setTimeout(
+      () => setHeld(null),
+      Math.max(0, 150 - (Date.now() - pressed.current.at))
+    )
+    pressed.current = null
+    if (svg.current?.hasPointerCapture?.(pointerId))
+      svg.current.releasePointerCapture(pointerId)
+    // A press that never clicks (drag, cancel) must not swallow a later click.
+    window.clearTimeout(clearHandled.current)
+    clearHandled.current = window.setTimeout(
+      () => (handledByPointer.current = false),
+      400
+    )
+  }
+  releaseNow.current = release
   const { distance, landing, gate } = run
   const waves = useMemo(
     () => courseWaves({ distance, landing, gate }, reducedMotion, settle),
@@ -62,10 +133,60 @@ export function WaveSea({
   const showItems = !ending || (!reducedMotion && settle < 1)
   return (
     <svg
+      ref={svg}
       className="crest-water"
       viewBox="-34 -68 588 438"
       role="group"
       aria-label="Choose a wave"
+      onPointerDown={(e) => {
+        if (!active || !e.isPrimary || e.button !== 0) return
+        const y = seaY(e)
+        if (y === null) return
+        const lane = laneAt(y)
+        // Keeps a press from moving focus, so no focus box and keys still steer.
+        e.preventDefault()
+        window.clearTimeout(clearHandled.current)
+        window.clearTimeout(clearHeld.current)
+        handledByPointer.current = true
+        pressed.current = {
+          id: e.pointerId,
+          lane,
+          x: e.clientX,
+          y: e.clientY,
+          at: Date.now(),
+          dragging: false,
+        }
+        setHeld(lane)
+        onLane(lane)
+        // A synthetic or lifted pointer can refuse capture; steering already happened.
+        try {
+          e.currentTarget.setPointerCapture?.(e.pointerId)
+        } catch {
+          /* no active pointer */
+        }
+      }}
+      onPointerMove={(e) => {
+        const press = pressed.current
+        if (!press || press.id !== e.pointerId || !dragSteer) return
+        if (
+          !press.dragging &&
+          Math.hypot(e.clientX - press.x, e.clientY - press.y) < DRAG_START_PX
+        )
+          return
+        press.dragging = true
+        const y = seaY(e)
+        if (y === null) return
+        const lane = steerLane(y, press.lane)
+        if (lane === press.lane) return
+        press.lane = lane
+        setHeld(lane)
+        onLane(lane)
+      }}
+      // A tap's compatibility mousedown would still focus a lane in some engines.
+      onMouseDown={(e) => e.preventDefault()}
+      onPointerUp={(e) => release(e.pointerId)}
+      onPointerCancel={(e) => release(e.pointerId)}
+      onLostPointerCapture={(e) => release(e.pointerId)}
     >
       <g
         ref={water}
@@ -178,11 +299,19 @@ export function WaveSea({
             aria-label={`Ride the ${laneNames[lane].toLowerCase()} wave`}
             aria-pressed={run.target === lane}
             aria-disabled={!active}
+            data-held={held === lane || undefined}
+            data-cue={cue === lane || undefined}
             x="6"
             y={waveLanes[lane].baseline - 66}
             width="508"
             height="112"
-            onClick={() => active && onLane(lane)}
+            onClick={() => {
+              if (handledByPointer.current) {
+                handledByPointer.current = false
+                return
+              }
+              if (active) onLane(lane)
+            }}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault()
@@ -192,6 +321,15 @@ export function WaveSea({
           />
         ))}
       </g>
+      {cue !== null && (
+        <circle
+          className="wave-tap"
+          aria-hidden="true"
+          cx="260"
+          cy={waveLanes[cue].baseline + 28}
+          r="16"
+        />
+      )}
     </svg>
   )
 }

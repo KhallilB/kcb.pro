@@ -55,9 +55,9 @@ export function frame(l: Layout, m: Motion, room: Room): Frame {
   let discY = l.cy + m.leanY
   let discTurn = m.leanX / l.r
   for (const [i, slot] of l.slots.entries()) {
-    discX += m.open[i] * slot.exitX
-    discY += m.open[i] * slot.exitY
-    discTurn += m.open[i] * slot.turn
+    discX += open[i] * slot.exitX
+    discY += open[i] * slot.exitY
+    discTurn += open[i] * slot.turn
   }
 
   const about = clamp(m.about)

@@ -25,7 +25,7 @@ React Router owns the current place. Following a field link, opening the bio, or
 
 | Change | Where it belongs |
 | --- | --- |
-| Disc size, field shapes, link positions or space for the bio | `app/eclipse/geometry.ts` |
+| Disc size, field shapes, link positions, space for the bio, and which way each field slides open | `app/eclipse/geometry.ts` |
 | Timing and spring integration | `app/eclipse/spring.ts` |
 | Disc movement, icon poses and opacity for a frame | `app/eclipse/frame.ts` |
 | Project marks and contact glyphs | `app/eclipse/marks.ts` |
@@ -35,8 +35,14 @@ React Router owns the current place. Following a field link, opening the bio, or
 | Applying the frame to SVG and CSS | `app/site/eclipse/paint.ts` |
 | Layout, type and styles before hydration | `app/styles/eclipse.css` |
 | Project view availability and rendering | `app/eclipse/phases.ts` and `app/site/eclipse/FieldPanel.tsx` |
+| Recognizing drags and rubber-band resistance | `app/eclipse/gesture.ts` |
+| Finger-driven spring values and release velocity | `app/eclipse/scrub.ts` |
+| Touch wiring and gesture surfaces | `app/site/eclipse/useTouchGesture.ts` |
+| Snapping after browser back gestures | `app/site/eclipse/ua-transition.ts` |
 
 The core modules are independent of the DOM. After hydration, the motion loop advances springs with elapsed time. A timer keeps them moving if animation frames stall. [Why one scheduler owns motion](adr/005-use-one-motion-scheduler.md). Reduced motion snaps to the target. The bio scrolls within the disc when its paragraphs exceed the available room.
+
+On touchscreens, a one-finger drag moves the scene. Releasing it either follows the same route as the matching control or returns the scene to rest. [Why touch uses the existing springs](adr/009-drive-touch-with-scene-springs.md).
 
 ## Build and checks
 
@@ -50,7 +56,7 @@ The playground loads from kbui’s site when you first open Try. Its iframe stay
 | `bun run test` | Domain rules, components, motion and the event handler |
 | `bun run test:integration` | Prerendered HTML and route contracts |
 | `bun run test:e2e` | Navigation, keyboard focus, reduced motion and real browser layout |
-| `bun run check` | Lint, typecheck tests, build once, run both Vitest suites and test that build in Chromium |
+| `bun run check` | Lint, typecheck tests, build once, run both Vitest suites and test that build in Chromium, WebKit and Firefox |
 
 For the reason each test runner has its own TypeScript project, see [ADR 008](adr/008-typecheck-each-test-runner.md).
 

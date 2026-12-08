@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest'
 import {
   boatX,
+  laneAt,
+  steerLane,
   courseWaves,
   course,
   nextGate,
@@ -94,3 +96,20 @@ test.each([0, 2] as const)(
     expect(stepRun(steer(landed, 1), 1).rail).not.toBe(lane)
   }
 )
+
+test('laneAt maps band edges and clamps outside', () => {
+  expect([11, 12, 123.9].map(laneAt)).toEqual([0, 0, 0])
+  expect(laneAt(124)).toBe(1)
+  expect(laneAt(235.9)).toBe(1)
+  expect(laneAt(236)).toBe(2)
+  expect(laneAt(400)).toBe(2)
+})
+
+test('steerLane needs 20 units inside the new band', () => {
+  expect([steerLane(143, 0), steerLane(144, 0)]).toEqual([0, 1])
+  expect([steerLane(105, 1), steerLane(104, 1)]).toEqual([1, 0])
+  expect([steerLane(240, 0), steerLane(256, 0)]).toEqual([1, 2])
+  expect([steerLane(-50, 2), steerLane(400, 0), steerLane(200, 1)]).toEqual([
+    0, 2, 1,
+  ])
+})

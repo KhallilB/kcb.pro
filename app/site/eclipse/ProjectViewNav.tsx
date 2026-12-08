@@ -10,10 +10,17 @@ interface Props {
   field: Field | null
   phase: PhaseId | null
   onPoint(index: number | null): void
+  onPress?(index: number | null): void
   onToggleWatch?(): void
 }
 
-export function ProjectViewNav({ field, phase, onPoint, onToggleWatch }: Props) {
+export function ProjectViewNav({
+  field,
+  phase,
+  onPoint,
+  onPress,
+  onToggleWatch,
+}: Props) {
   if (!field || field.phases.length < 2) return null
   return (
     <nav data-part="orbit" aria-label={`${field.name} views`}>
@@ -28,8 +35,14 @@ export function ProjectViewNav({ field, phase, onPoint, onToggleWatch }: Props) 
             aria-label={PHASE_NAME[id]}
             aria-current={id === phase ? 'page' : undefined}
             tabIndex={0}
-            onPointerEnter={() => onPoint(index)}
+            onPointerEnter={(event) => {
+              if (event.pointerType !== 'touch') onPoint(index)
+            }}
+            onPointerDown={() => onPress?.(index)}
+            onPointerUp={() => onPress?.(null)}
+            onPointerCancel={() => onPress?.(null)}
             onPointerLeave={(event) => {
+              onPress?.(null)
               const focused = event.currentTarget
                 .closest('svg')
                 ?.querySelector('[data-moon]:focus')

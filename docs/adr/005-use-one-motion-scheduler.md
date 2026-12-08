@@ -47,4 +47,4 @@ The scene tests exercise navigation and reduced motion. The motion change also c
 
 ## Links
 
-[Motion guide](../architecture.md#motion-and-interaction) · [React hook](../../app/site/eclipse/useMotion.ts) · [Scheduler](../../app/site/eclipse/sceneMotion.ts) · [PR #180](https://github.com/KhallilB/kcb.pro/pull/180)
+[Touch gesture decision](009-drive-touch-with-scene-springs.md) · [Motion guide](../architecture.md#motion-and-interaction) · [React hook](../../app/site/eclipse/useMotion.ts) · [Scheduler](../../app/site/eclipse/sceneMotion.ts) · [PR #180](https://github.com/KhallilB/kcb.pro/pull/180)

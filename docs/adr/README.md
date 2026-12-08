@@ -13,6 +13,7 @@ Each record explains one choice in the live site and what would make us reconsid
 
 - [005 · Give one scheduler control of scene motion](005-use-one-motion-scheduler.md)
 - [006 · Keep Waveboard scores and sharing choices in the browser](006-keep-game-preferences-local.md)
+- [009 · Let touch gestures drive the scene’s existing springs](009-drive-touch-with-scene-springs.md)
 
 ## Build and delivery
 

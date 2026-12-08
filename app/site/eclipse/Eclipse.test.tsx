@@ -1,9 +1,11 @@
+import * as motion from './useMotion'
 import * as measurement from './measureScene'
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { listedCatalog, profile } from '@app/portfolio/content'
 import { withProjectFields } from '@app/portfolio/domain/fixtures'
 import { renderAt, stubViewport, stubReducedMotion } from './test-site'
 import { vi } from 'vitest'
+import { watchUATransitions } from './ua-transition'
 
 afterEach(() => {
   cleanup()
@@ -154,6 +156,21 @@ test('pointing at a link lights only that link; leaving clears it', () => {
   settle(1000)
   expect(litLinkLabels(r.container)).toEqual(['GitHub'])
   fireEvent.pointerLeave(r.container.querySelector('[data-part="rim"]')!)
+  settle(1000)
+  expect(litLinkLabels(r.container)).toEqual([])
+})
+test('pressing a contact link with touch names it; lifting clears', () => {
+  const r = renderAt('/')
+  settle(8000)
+  const email = screen.getByRole('link', { name: 'Email' })
+  fireEvent.pointerEnter(email, { pointerType: 'touch' })
+  settle(1000)
+  expect(litLinkLabels(r.container)).toEqual([])
+  fireEvent.pointerDown(email, { pointerType: 'touch' })
+  settle(1000)
+  expect(litLinkLabels(r.container)).toEqual(['Email'])
+  fireEvent.pointerUp(email, { pointerType: 'touch' })
+  fireEvent.pointerLeave(email, { pointerType: 'touch' })
   settle(1000)
   expect(litLinkLabels(r.container)).toEqual([])
 })
@@ -518,7 +535,11 @@ test('a Try-only project keeps its mark and direct URL without view navigation',
   project.field = { colour: 'ultra', mark: 'wave' }
   const r = renderAt('/work/p0', catalog)
   expect(screen.queryByRole('navigation', { name: /views$/ })).toBeNull()
-  expect(r.container.querySelector('[data-stage="p0"] [data-layer="try"] [data-icon]')).toBeInTheDocument()
+  expect(
+    r.container.querySelector(
+      '[data-stage="p0"] [data-layer="try"] [data-icon]'
+    )
+  ).toBeInTheDocument()
   expect(r.location()).toBe('/work/p0')
   fireEvent.keyDown(window, { key: 'Escape' })
   expect(r.location()).toBe('/')
@@ -560,6 +581,204 @@ test('Waveboard names its tabs even while the walkthrough plays', () => {
   fireEvent.play(r.container.querySelector('video')!)
   const names = phaseNames(r.container, 5000).map(([, n]) => n)
   expect(names).toEqual(expect.arrayContaining(['Look', 'Read']))
+})
+
+describe('browser back gestures', () => {
+  beforeAll(() => watchUATransitions(window))
+  afterEach(() => {
+    window.dispatchEvent(new PopStateEvent('popstate'))
+  })
+  const stageOpen = (c: HTMLElement) =>
+    Number(
+      c
+        .querySelector<HTMLElement>('[data-stage="kbui"]')
+        ?.style.getPropertyValue('--o') ?? NaN
+    )
+  const flaggedPopstate = (animated: boolean) => {
+    const event = new PopStateEvent('popstate')
+    Object.defineProperty(event, 'hasUAVisualTransition', { value: animated })
+    window.dispatchEvent(event)
+  }
+  function back(animated: boolean) {
+    const r = renderAt('/')
+    settle()
+    fireEvent.click(screen.getByLabelText('Open kbui'))
+    settle()
+    expect(stageOpen(r.container)).toBe(1)
+    act(() => {
+      flaggedPopstate(animated)
+      r.go(-1)
+    })
+    settle(60)
+    expect(r.location()).toBe('/')
+    return stageOpen(r.container)
+  }
+  test('a back gesture the browser animated closes without animating', () => {
+    expect(back(true)).toBe(0)
+  })
+  test('without the browser animation the close still eases', () => {
+    expect(back(false)).toBeGreaterThan(0)
+  })
+  test('a flagged back that changes side swaps the fields at once', () => {
+    const r = renderAt(
+      '/',
+      withProjectFields(['ultra', 'verm'], ['ultra', 'verm'])
+    )
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Side' })).getByRole('link', {
+        name: 'Studies',
+      })
+    )
+    settle()
+    expect(r.container.querySelector('[data-field="s0"]')).toBeInTheDocument()
+    act(() => {
+      flaggedPopstate(true)
+      r.go(-1)
+    })
+    expect(r.location()).toBe('/')
+    expect(r.container.querySelector('[data-field="p0"]')).toBeInTheDocument()
+    expect(r.container.querySelector('[data-field="s0"]')).toBeNull()
+  })
+})
+
+describe('the scrub handle', () => {
+  let scrub: motion.Scrub
+  beforeEach(() => {
+    const real = motion.useMotion
+    vi.spyOn(motion, 'useMotion').mockImplementation(
+      (...args) => (scrub = real(...args))
+    )
+  })
+  afterEach(() => vi.restoreAllMocks())
+  const stageOpen = (c: HTMLElement) =>
+    Number(
+      c
+        .querySelector<HTMLElement>('[data-stage="kbui"]')
+        ?.style.getPropertyValue('--o') ?? NaN
+    )
+  function openKbui() {
+    const r = renderAt('/')
+    settle()
+    fireEvent.click(screen.getByLabelText('Open kbui'))
+    settle()
+    expect(stageOpen(r.container)).toBe(1)
+    return r
+  }
+  test('a move paints on the next frame, at 1 − progress', () => {
+    const r = openKbui()
+    act(() => {
+      scrub.begin('close')
+      scrub.move(0.25)
+      scrub.move(0.4)
+    })
+    expect(stageOpen(r.container)).toBe(1)
+    settle(20)
+    expect(stageOpen(r.container)).toBeCloseTo(0.6, 5)
+    expect(scrub.active()).toBe(true)
+  })
+  test('a cancelled close springs back to open and frees the handle', () => {
+    const r = openKbui()
+    act(() => {
+      scrub.begin('close')
+      scrub.move(0.4)
+    })
+    settle(20)
+    act(() => scrub.end(false, -1))
+    settle()
+    expect(stageOpen(r.container)).toBe(1)
+    expect(scrub.active()).toBe(false)
+  })
+  test('a committed close holds its pin until the route arrives', () => {
+    const r = openKbui()
+    act(() => {
+      scrub.begin('close')
+      scrub.move(0.5)
+    })
+    settle(20)
+    act(() => scrub.end(true, 3))
+    settle()
+    expect(stageOpen(r.container)).toBe(0)
+    expect(scrub.active()).toBe(true)
+    act(() => {
+      scrub.begin('close')
+      scrub.move(0.9)
+    })
+    settle(20)
+    expect(stageOpen(r.container)).toBe(0)
+    act(() => r.go(-1))
+    settle()
+    expect(r.location()).toBe('/')
+    expect(stageOpen(r.container)).toBe(0)
+    expect(scrub.active()).toBe(false)
+  })
+  test('a flick commit leaves the stage lower one frame on than a still one', () => {
+    const frameAfter = (velocity: number) => {
+      const r = openKbui()
+      act(() => {
+        scrub.begin('close')
+        scrub.move(0.5)
+      })
+      settle(20)
+      act(() => scrub.end(true, velocity))
+      settle(16)
+      const open = stageOpen(r.container)
+      cleanup()
+      return open
+    }
+    expect(frameAfter(3)).toBeLessThan(frameAfter(0))
+  })
+  test('the bio follows the finger the same way', () => {
+    const r = renderAt('/about')
+    settle()
+    const bio = () =>
+      Number(
+        r.container.querySelector<HTMLElement>('[data-part="bio"]')?.style
+          .opacity
+      )
+    expect(bio()).toBe(1)
+    act(() => {
+      scrub.begin('bio')
+      scrub.move(1)
+    })
+    settle(20)
+    expect(bio()).toBe(0)
+    act(() => scrub.end(false, 0))
+    settle()
+    expect(bio()).toBe(1)
+  })
+  test('reduced motion: moves change nothing and a release lands at once', () => {
+    stubReducedMotion(true)
+    const r = openKbui()
+    act(() => {
+      scrub.begin('close')
+      scrub.move(0.5)
+    })
+    settle(20)
+    expect(stageOpen(r.container)).toBe(1)
+    act(() => scrub.end(true, 3))
+    expect(stageOpen(r.container)).toBe(0)
+  })
+  test('a route change mid-scrub drops the scrub', () => {
+    const r = openKbui()
+    act(() => {
+      scrub.begin('close')
+      scrub.move(0.5)
+    })
+    settle(20)
+    act(() => r.go(-1))
+    settle()
+    expect(scrub.active()).toBe(false)
+    expect(stageOpen(r.container)).toBe(0)
+  })
+  test('a phase scrub needs a neighbour other than the current view', () => {
+    openKbui()
+    act(() => scrub.begin('phase', 0))
+    expect(scrub.active()).toBe(false)
+    act(() => scrub.begin('phase', 9))
+    expect(scrub.active()).toBe(false)
+    act(() => scrub.begin('phase', 1))
+    expect(scrub.active()).toBe(true)
+  })
 })
 
 test('the first-open tab sequence survives a side change only within the mounted scene', () => {

@@ -16,9 +16,7 @@ test('a stage shows the demo window, name, one line and project links', () => {
   )
   const stage = screen.getByRole('region', { name: 'kbui' })
   expect(
-    within(stage).getByText(
-      'A React library for forms, tables, and dialogs.'
-    )
+    within(stage).getByText('A React library for forms, tables, and dialogs.')
   ).toBeVisible()
   expect(
     within(stage)
@@ -32,9 +30,13 @@ test('a stage shows the demo window, name, one line and project links', () => {
   )
 })
 
-test('kbui loads its live playground on Try and preserves it across phase changes', () => {
-  const { rerender } = render(<FieldPanel field={kbui} open phase="look" />)
+test('kbui loads its live playground once open and preserves it across phase changes', () => {
+  const { rerender } = render(
+    <FieldPanel field={kbui} open={false} phase="look" />
+  )
   expect(screen.queryByTitle('kbui playground')).toBeNull()
+  rerender(<FieldPanel field={kbui} open phase="look" />)
+  expect(screen.getByTitle('kbui playground').closest('[inert]')).not.toBeNull()
   rerender(<FieldPanel field={kbui} open phase="try" />)
   const frame = screen.getByTitle('kbui playground')
   expect(frame).toHaveAttribute(

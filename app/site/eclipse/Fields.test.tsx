@@ -76,6 +76,20 @@ test('pointing peeks, pressing peeks harder, leaving clears', () => {
   ])
 })
 
+test('a touch pointerenter alone does not peek', () => {
+  const onPeek = vi.fn()
+  render(
+    <MemoryRouter>
+      <Fields fields={work} disabled={false} onPeek={onPeek} />
+    </MemoryRouter>
+  )
+  const kbui = screen.getByLabelText('Open kbui')
+  fireEvent.pointerEnter(kbui, { pointerType: 'touch' })
+  expect(onPeek).not.toHaveBeenCalled()
+  fireEvent.pointerDown(kbui, { pointerType: 'touch' })
+  expect(onPeek.mock.calls).toEqual([['kbui', 1.5]])
+})
+
 test('a focused field keeps its peek when the pointer leaves another field', () => {
   const onPeek = vi.fn()
   render(
