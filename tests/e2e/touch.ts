@@ -256,6 +256,9 @@ export async function trace(
     () => (window as unknown as { __trace: Recorder }).__trace.samples
   )
   const gaps = samples.slice(1).map((s, i) => s.t - samples[i].t)
+  const lift = samples.findIndex(
+    (s, i) => s.finger === null && samples.slice(0, i).some((x) => x.finger)
+  )
   const sorted = [...gaps].sort((a, b) => a - b)
   const at = (q: number) =>
     sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))]
@@ -266,6 +269,7 @@ export async function trace(
       p50: at(0.5),
       p95: at(0.95),
       max: sorted[sorted.length - 1],
+      releaseFrame: lift > 0 ? gaps[lift - 1] : null,
     }),
     contentType: 'application/json',
   })
@@ -331,16 +335,16 @@ export function checkTrace(samples: TraceSample[], g: Gesture): void {
   while (c > 0 && key(c - 1) === key(n - 1)) c--
   let d = Math.max(c - 1, 0)
   while (d > 0 && key(d - 1) === key(c - 1)) d--
-  let stepBefore = 0
+  // Speeds per ms of each frame's own duration, so one slow frame is not a jump.
+  const speed = (a: number, b: number) =>
+    Math.abs(p(samples[b]) - p(samples[a])) / (samples[b].t - samples[a].t)
+  let speedBefore = 0
   for (let k = d + 1; k < n; k++)
-    stepBefore = Math.max(
-      stepBefore,
-      Math.abs(p(samples[idx[k]]) - p(samples[idx[k - 1]]))
-    )
+    speedBefore = Math.max(speedBefore, speed(idx[k - 1], idx[k]))
   const step = p(samples[lift]) - p(samples[last])
-  if (step < -0.5 * px || Math.abs(step) > stepBefore + 4 * px)
+  if (step < -0.5 * px || speed(last, lift) > speedBefore + 0.25 * px)
     throw new Error(
-      `release at ${frame(lift)} stepped ${(step / px).toFixed(1)} px after a ${(stepBefore / px).toFixed(1)} px drag step`
+      `release at ${frame(lift)} moved ${(speed(last, lift) / px).toFixed(2)} px/ms (${(step / px).toFixed(1)} px) after a ${(speedBefore / px).toFixed(2)} px/ms drag`
     )
   let settled = lift
   for (let i = lift + 1; i < samples.length; i++)

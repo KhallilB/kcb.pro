@@ -301,6 +301,26 @@ test('checkTrace judges the release against the last input interval @touch', () 
   expect(() => checkTrace(make(back), g)).toThrow(/release/)
 })
 
+test('checkTrace judges a long release frame by its speed @touch', () => {
+  const g = { axis: 'y', direction: 1, travel: 400, follow: 'disc' } as const
+  // 20 drag frames at 1.25 px/ms, then a 40 ms release frame moving at `speed`.
+  const make = (speed: number): TraceSample[] => {
+    const lift = 19 * 16 + 40
+    const landed = 380 + speed * 40
+    return Array.from({ length: 100 }, (_, i) => ({
+      t: i < 20 ? i * 16 : lift + (i - 20) * 16,
+      finger: i < 20 ? { x: 0, y: i * 20 } : null,
+      disc: {
+        x: i < 20 ? i * 20 : landed + 20 * (1 - Math.exp(-(i - 20) / 6)),
+        y: 0,
+      },
+      wipe: null,
+    }))
+  }
+  expect(() => checkTrace(make(1.25), g)).not.toThrow()
+  expect(() => checkTrace(make(2.5), g)).toThrow(/release/)
+})
+
 test('checkTrace fails when the follower never moves @touch', () => {
   const still: TraceSample[] = Array.from({ length: 60 }, (_, i) => ({
     t: i * 16,
