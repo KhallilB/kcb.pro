@@ -208,10 +208,10 @@ interface Scrub {
 
 iOS Safari and Android Chrome animate their own back gesture. The site then replays its closing animation, which looks like a double transition.
 
-- In `main.tsx`, before `hydrateRoot` or `createRoot`, add a `popstate` listener on `window` that sets a module-level `snapNext = true` when `event.hasUAVisualTransition === true`. Feature-detect the property. Where it is missing, behave as today.
+- `ua-transition.ts` registers a `popstate` listener (`watchUATransitions`) before the router mounts. When `event.hasUAVisualTransition === true`, it records the destination path and the time. Feature-detect the property. Where it is missing, behave as today.
 - Registering before the router mounts guarantees the listener runs first. The review said `capture: true` would not help here. Current DOM rules fire capture listeners first at the target [likely], but early registration makes that moot.
-- The motion loop reads `snapNext` on its next tick after a target change, snaps that change, and clears the flag. The side-switch coin flip (`Eclipse.tsx:66-79`) also skips its animation when the flag is set.
-- Clear the flag in a `setTimeout(0)` after the event as well, so a `popstate` that changes nothing can't snap a later tap.
+- The flag is matched to its path and lasts 500 ms. Consumers read it with `isUATransition(path)`. Reading does not clear it, because the router commits in a transition and every consumer must see it. The motion loop snaps a change whose path matches, and the side-switch coin flip (`Eclipse.tsx`) skips its animation the same way.
+- A `popstate` that changes nothing cannot snap a later tap: the path no longer matches, and the window expires. A router commit later than 500 ms after the back gesture brings back the double transition.
 - Browser support is [likely]: MDN documents the property and WebKit enabled it in 2024, but the first Safari version that shipped it is unclear.
 
 ### Reduced motion
@@ -253,7 +253,7 @@ Build press-and-hold touch-first. Capture the pointer on press. Release places t
 - Scrub: `begin('close')`, then `move(0.5)`, then `end(true, 2)`. The `open` spring pins to 0 before the route changes, and the stage reaches home.
 - Phase scrub: cancelling restores the current phase with `wipe` at 1. Committing reaches the neighbour with no reset of `wipe`.
 - Game: a `pointerdown` steers once, and the following click does not steer again. A click with no `pointerdown` steers.
-- The `popstate` flag snaps the next change only.
+- The `popstate` flag snaps a change to its own path within 500 ms and nothing else.
 
 **End to end (Playwright)**
 
@@ -277,6 +277,7 @@ These cannot be automated:
   - Double-tap on controls doesn't zoom.
   - Pinch zoom works on the stage, in Read and on the gallery.
   - Nothing collides with the home bar.
+  - An edge-swipe Back from a project view other than the first does not start a phase wipe under Safari's own animation.
   - Sideways landscape works.
   - VoiceOver can use everything.
 - Android Chrome: the predictive back gesture, and vibration on a reef hit.

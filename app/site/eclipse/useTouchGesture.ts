@@ -120,6 +120,9 @@ export function useTouchGesture(
       touch = { id: point.identifier, first, candidates: [], winner: null }
       const { enabled, scrub, surfaces } = latest.current
       if (!enabled || scrub.active() || selectionInside()) return
+      // Pinch-zoomed pans and Apple Pencil strokes belong to the browser.
+      if ((window.visualViewport?.scale ?? 1) > 1.01) return
+      if ((point as { touchType?: string }).touchType === 'stylus') return
       if (!(event.target instanceof Element)) return
       touch.candidates = surfaces(event.target, first).map((surface) => ({
         surface,

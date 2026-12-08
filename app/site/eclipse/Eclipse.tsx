@@ -38,16 +38,21 @@ const sideHref = (side: Side) =>
   pathOf({ side, open: null, bio: false, phase: null })
 const subscribe = () => () => {}
 const OWN_TOUCH =
-  ".crest-game, iframe, [data-own-touch], [data-part='strip'], [data-part='filmstrip']"
+  ".crest-game, iframe, [data-own-touch], [data-part='filmstrip']"
 const BIO_CONTROLS = "[data-part='rim'], [data-part='line'] a"
 const PHASE_TRAVEL = 0.6
 // Native video controls sit along the bottom edge.
 const VIDEO_CONTROLS = 56
 
+// Out of the phone layout the strip is display: contents and scrolls nothing.
+const scrollsSideways = (strip: Element | null) =>
+  !!strip && strip.scrollWidth > strip.clientWidth
+
 function ownsTouch(target: Element, y: number) {
   const video = target.closest('video')
   return (
     !!target.closest(OWN_TOUCH) ||
+    scrollsSideways(target.closest("[data-part='strip']")) ||
     (!!video && y > video.getBoundingClientRect().bottom - VIDEO_CONTROLS)
   )
 }

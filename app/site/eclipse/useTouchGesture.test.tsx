@@ -20,11 +20,17 @@ const CLOSE_TRAVEL = 844 * 0.45
 const BIO_TRAVEL = 844 * 0.35
 
 type Point = [number, number]
-function touch(type: string, target: Element, points: Point[]) {
+function touch(
+  type: string,
+  target: Element,
+  points: Point[],
+  extra: Record<string, unknown> = {}
+) {
   const touches = points.map(([clientX, clientY], identifier) => ({
     clientX,
     clientY,
     identifier,
+    ...extra,
   }))
   const event = new TouchEvent(type, {
     touches,
@@ -424,4 +430,66 @@ test('a tap on the neighbour during a cancel lands on it', () => {
   expect(r.location()).toBe('/work/waveboard/look')
   expect(visibleLayers(r.container)).toEqual(['look'])
   expect(waveLayer(r.container, 'look').style.clipPath).toBe('')
+})
+
+test('a zoomed-in pan is left to the browser', () => {
+  vi.stubGlobal('visualViewport', { scale: 2 })
+  const r = renderAt('/work/kbui')
+  settle()
+  const moves = drag(
+    kbuiLine(r.container),
+    [200, 200],
+    [200, 200 + CLOSE_TRAVEL]
+  )
+  expect(moves.some((m) => m.defaultPrevented)).toBe(false)
+  settle()
+  expect(r.location()).toBe('/work/kbui')
+})
+
+test('a stylus drag starts nothing', () => {
+  const r = renderAt('/work/kbui')
+  settle()
+  const line = kbuiLine(r.container)
+  const stylus = { touchType: 'stylus' }
+  touch('touchstart', line, [[200, 200]], stylus)
+  settle(300)
+  const move = touch('touchmove', line, [[200, 200 + CLOSE_TRAVEL]], stylus)
+  touch('touchend', line, [])
+  expect(move.defaultPrevented).toBe(false)
+  settle()
+  expect(r.location()).toBe('/work/kbui')
+})
+
+describe('the gallery strip', () => {
+  function stubScroll(
+    strip: Element,
+    scrollWidth: number,
+    clientWidth: number
+  ) {
+    Object.defineProperty(strip, 'scrollWidth', { value: scrollWidth })
+    Object.defineProperty(strip, 'clientWidth', { value: clientWidth })
+  }
+  const stripOf = (c: HTMLElement) =>
+    c.querySelector('[data-stage="waveboard"] [data-part="strip"]')!
+
+  test('keeps its swipes while it scrolls sideways', () => {
+    const r = renderAt('/work/waveboard/look')
+    settle()
+    const strip = stripOf(r.container)
+    stubScroll(strip, 1170, 390)
+    const moves = swipeLeft(strip, 0.6)
+    expect(moves.some((m) => m.defaultPrevented)).toBe(false)
+    settle()
+    expect(r.location()).toBe('/work/waveboard/look')
+  })
+
+  test('passes swipes on when it does not scroll', () => {
+    const r = renderAt('/work/waveboard/look')
+    settle()
+    const strip = stripOf(r.container)
+    stubScroll(strip, 0, 0)
+    swipeLeft(strip, 0.6)
+    settle()
+    expect(r.location()).not.toBe('/work/waveboard/look')
+  })
 })
