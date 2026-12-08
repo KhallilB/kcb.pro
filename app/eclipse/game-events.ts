@@ -1,3 +1,7 @@
+export const gameEventPath = '/api/game-events'
+export const gameEventMethod = 'POST'
+export const gameEventHeader = 'X-Game-Event'
+
 export const gameEvents = [
   'open-keyboard',
   'open-pointer',
@@ -7,11 +11,3 @@ export const gameEvents = [
   'replay',
 ] as const
 export type GameEvent = (typeof gameEvents)[number]
-
-export function cookieValue(cookies: string, name: string) {
-  return cookies
-    .split(';')
-    .map((part) => part.trim())
-    .find((part) => part.startsWith(name + '='))
-    ?.slice(name.length + 1)
-}

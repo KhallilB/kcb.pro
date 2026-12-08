@@ -1,4 +1,10 @@
-import { cookieValue, gameEvents } from '../app/eclipse/game-events'
+import {
+  gameEventHeader,
+  gameEventMethod,
+  gameEventPath,
+  gameEvents,
+} from '../app/eclipse/game-events'
+import { allowsGameEvents } from '../app/eclipse/game-preference'
 
 interface Dataset {
   writeDataPoint(point: { blobs: string[] }): void
@@ -6,15 +12,18 @@ interface Dataset {
 
 export function countRequest(request: Request, dataset?: Dataset) {
   const origin = new URL(request.url).origin
-  if (request.method !== 'POST')
-    return new Response(null, { status: 405, headers: { Allow: 'POST' } })
+  if (request.method !== gameEventMethod)
+    return new Response(null, {
+      status: 405,
+      headers: { Allow: gameEventMethod },
+    })
   if (
     request.headers.get('Origin') !== origin ||
-    cookieValue(request.headers.get('Cookie') ?? '', 'game_choice') !== 'share'
+    !allowsGameEvents(request.headers.get('Cookie') ?? '')
   ) {
     return new Response(null, { status: 403 })
   }
-  const event = request.headers.get('X-Game-Event')
+  const event = request.headers.get(gameEventHeader)
   if (!event || !gameEvents.some((name) => name === event))
     return new Response(null, { status: 400 })
   if (!dataset) return new Response(null, { status: 503 })
@@ -30,7 +39,7 @@ export default {
       ASSETS: { fetch(request: Request): Promise<Response> }
     }
   ) {
-    return new URL(request.url).pathname === '/api/game-events'
+    return new URL(request.url).pathname === gameEventPath
       ? countRequest(request, env.GAME_EVENTS)
       : env.ASSETS.fetch(request)
   },
