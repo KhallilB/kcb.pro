@@ -292,6 +292,36 @@ test('each required colour occurs once on its side', () => {
   )
 })
 
+test('Studies accepts six shipped fields using all six colours', () => {
+  expect(
+    validateCatalog(
+      withProjectFields(
+        ['ultra', 'verm'],
+        ['ultra', 'gold', 'verm', 'bone', 'green', 'lilac']
+      )
+    )
+  ).toEqual([])
+})
+
+test('Studies rejects a seventh shipped field', () => {
+  expect(
+    validateCatalog(
+      withProjectFields(
+        ['ultra', 'verm'],
+        ['ultra', 'gold', 'verm', 'bone', 'green', 'lilac', 'ultra']
+      )
+    )
+  ).toEqual(['studies: at most 6 fields on a side (got 7)'])
+})
+
+test('Studies rejects a repeated colour in its palette', () => {
+  expect(
+    validateCatalog(withProjectFields(['ultra', 'verm'], ['ultra', 'ultra']))
+  ).toEqual([
+    'studies: 2 fields must use exactly ultra, verm (got ultra, ultra)',
+  ])
+})
+
 test('unlisted projects and unshipped studies do not count toward the palette', () => {
   const c = withProjectFields(['ultra', 'verm', 'gold'], ['gold'])
   c.projects[2].listed = false

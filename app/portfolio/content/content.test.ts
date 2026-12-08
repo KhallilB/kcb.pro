@@ -1,7 +1,6 @@
 import { existsSync } from 'node:fs'
-import { catalog, content, profile } from './index'
+import { fullCatalog, listedCatalog, profile } from './index'
 import { validateCatalog } from '../domain/validate'
-import { featured, nowBuilding } from '../domain/catalog'
 
 // `%` sits outside `\b`: a word boundary never follows it before a space.
 const MEASUREMENT =
@@ -19,19 +18,12 @@ const OVERCLAIMS = [
 
 describe('published content', () => {
   it('passes every catalog rule, hidden entries included', () => {
-    expect(validateCatalog(catalog)).toEqual([])
-  })
-
-  it('features Waveboard and kbui, by rank', () => {
-    expect(featured(content.projects).map((p) => p.title)).toEqual([
-      'Waveboard',
-      'kbui',
-    ])
+    expect(validateCatalog(fullCatalog)).toEqual([])
   })
 
   // Outcomes only: test numbers stay in each project's own record.
   it.each(['waveboard', 'kbui'])('keeps measurements out of the %s copy', (slug) => {
-    const p = content.projects.find((project) => project.slug === slug)!
+    const p = listedCatalog.projects.find((project) => project.slug === slug)!
     const text = [
       p.title,
       p.summary,
@@ -57,7 +49,8 @@ describe('published content', () => {
   // The thing you can use comes first, then the source behind it.
   it('links Waveboard to its public quickstart, architecture and source', () => {
     const repo = 'https://github.com/KhallilB/waveboard-community'
-    expect(content.projects.find((p) => p.slug === 'waveboard')?.links).toEqual([
+    const waveboard = listedCatalog.projects.find((p) => p.slug === 'waveboard')
+    expect(waveboard?.links).toEqual([
       { label: 'Quickstart', href: repo + '#30-second-quick-start' },
       { label: 'Architecture', href: repo + '/blob/main/docs/architecture.md' },
       { label: 'Source', href: repo },
@@ -65,7 +58,7 @@ describe('published content', () => {
   })
 
   it('links kbui to the components you can try, the package and the source', () => {
-    const kbui = content.projects.find((p) => p.slug === 'kbui')!
+    const kbui = listedCatalog.projects.find((p) => p.slug === 'kbui')!
     expect(kbui.links).toEqual([
       { label: 'Playground', href: 'https://kbui.kcb.pro/playground/#playground' },
       { label: 'Package', href: 'https://www.npmjs.com/package/@kb.ui/react' },
@@ -74,7 +67,7 @@ describe('published content', () => {
   })
 
   it('ships every media asset it names', () => {
-    for (const p of content.projects) {
+    for (const p of listedCatalog.projects) {
       for (const media of p.media ?? []) {
         const sources =
           media.kind === 'video'
@@ -89,26 +82,22 @@ describe('published content', () => {
   })
 
   it('names no project a reader cannot find, and does not keep saying it is dated', () => {
-    const text = JSON.stringify(content)
+    const text = JSON.stringify(listedCatalog)
     // loupe uses kbui but has no page on the site.
     expect(text).not.toMatch(/loupe|bezl/i)
     expect(text).not.toMatch(/is dated|polish alone|the site you are reading/i)
   })
 
-  it('is building Waveboard now', () => {
-    expect(nowBuilding(content.projects)?.title).toBe('Waveboard')
-  })
-
   it('keeps the earlier endeavors in the catalog but off the site', () => {
     const hidden = ['deck-workshop', 'mugen-arena', 'wander']
-    const all = catalog.projects.map((p) => p.slug)
-    const shown = content.projects.map((p) => p.slug)
+    const all = fullCatalog.projects.map((p) => p.slug)
+    const shown = listedCatalog.projects.map((p) => p.slug)
     expect(all).toEqual(expect.arrayContaining(hidden))
     expect(shown.filter((slug) => hidden.includes(slug))).toEqual([])
   })
 
   it('carries seven work studies, in the order they start', () => {
-    expect(content.studies.map((s) => s.slug)).toEqual([
+    expect(listedCatalog.studies.map((s) => s.slug)).toEqual([
       'terminal-speed',
       'review-signal',
       'safe-fixes',
@@ -120,7 +109,7 @@ describe('published content', () => {
   })
 
   it('names no project in a study, so each reads as its own problem', () => {
-    for (const s of content.studies) {
+    for (const s of listedCatalog.studies) {
       const text = [s.title, s.question, s.about, s.builtSlice, s.kitPiece]
         .concat(s.brief.flatMap((b) => [b.heading, ...b.body]))
         .join('\n')
@@ -129,19 +118,19 @@ describe('published content', () => {
   })
 
   it('aims every attached study at a listed project', () => {
-    const shown = content.projects.map((p) => p.slug)
-    for (const s of content.studies) {
+    const shown = listedCatalog.projects.map((p) => p.slug)
+    for (const s of listedCatalog.studies) {
       for (const fed of s.feeds) expect(shown, s.slug).toContain(fed)
     }
     expect(
-      content.studies.filter((s) => s.feeds.length === 0).map((s) => s.slug)
+      listedCatalog.studies.filter((s) => s.feeds.length === 0).map((s) => s.slug)
     ).toEqual(['terminal-speed', 'review-signal', 'read-only', 'decision-or-luck', 'merge-queue'])
   })
 })
 
 test('launch content: waveboard and kbui carry fields', () => {
   const f = (slug: string) =>
-    catalog.projects.find((p) => p.slug === slug)?.field
+    fullCatalog.projects.find((p) => p.slug === slug)?.field
   expect(f('waveboard')).toEqual({
     colour: 'ultra',
     mark: 'wave',

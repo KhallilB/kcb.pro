@@ -5,7 +5,7 @@ import { expect, test, vi } from 'vitest'
 import { measure, paint } from './paint'
 import { layout } from '@app/eclipse/geometry'
 import { contactLinks, fieldsFor } from '@app/eclipse/fields'
-import { content, profile } from '@app/portfolio/content'
+import { listedCatalog, profile } from '@app/portfolio/content'
 import { Fields } from './Fields'
 import { Disc } from './Disc'
 import { Orbit } from './Orbit'
@@ -13,7 +13,7 @@ import { Stage } from './Stage'
 import { BackButton } from './BackButton'
 
 function demoFields() {
-  const fields = fieldsFor(content, 'work')
+  const fields = fieldsFor(listedCatalog, 'work')
   fields[0] = {
     ...fields[0],
     phases: ['try', 'watch', 'read'],
@@ -300,7 +300,7 @@ test('on a phone Read grows into the room above the moons', () => {
 })
 
 test('a Try-only window keeps its native aspect ratio at fractional pixel widths', () => {
-  const fields = fieldsFor(content, 'work')
+  const fields = fieldsFor(listedCatalog, 'work')
   fields[0] = { ...fields[0], phases: ['try'] }
   const root = homeDom(fields)
   paint(root, view, l, ids, opened, sizes, onTry)
@@ -315,7 +315,7 @@ test.each([
 ])(
   'both projects keep the same window size through every phase at $width × $height',
   (view) => {
-    const fields = fieldsFor(content, 'work')
+    const fields = fieldsFor(listedCatalog, 'work')
     const root = homeDom(fields)
     const layoutView = layout(view, fields.length)
     let sharedSize: number[] | undefined

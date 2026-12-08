@@ -1,4 +1,4 @@
-import { content, profile } from '@app/portfolio/content'
+import { listedCatalog, profile } from '@app/portfolio/content'
 import { resolveSiteRoute } from '@app/eclipse/routes'
 
 export interface PageMeta {
@@ -45,7 +45,7 @@ export function socialTags(path: string, meta = pageMeta(path)): string {
     .join('\n    ')
 }
 
-export function pageMeta(path: string, catalog = content): PageMeta {
+export function pageMeta(path: string, catalog = listedCatalog): PageMeta {
   const route = resolveSiteRoute(path, catalog)
   if (!route)
     return {

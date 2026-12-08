@@ -2,10 +2,10 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { expect, test, vi } from 'vitest'
 import { fieldsFor } from '@app/eclipse/fields'
-import { content } from '@app/portfolio/content'
+import { listedCatalog } from '@app/portfolio/content'
 import { Orbit } from './Orbit'
 
-const [waveboard] = fieldsFor(content, 'work')
+const [waveboard] = fieldsFor(listedCatalog, 'work')
 
 test('Waveboard links to each available view and marks Watch current', () => {
   render(<Orbit field={waveboard} phase="watch" onPoint={vi.fn()} />, {

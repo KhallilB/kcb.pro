@@ -2,12 +2,12 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
 import { afterEach, expect, test, vi } from 'vitest'
 import { fieldsFor } from '@app/eclipse/fields'
-import { content } from '@app/portfolio/content'
+import { listedCatalog } from '@app/portfolio/content'
 import { Watch } from './Watch'
 import { Look } from './Look'
 import { Read } from './Read'
 
-const [waveboard, kbui] = fieldsFor(content, 'work')
+const [waveboard, kbui] = fieldsFor(listedCatalog, 'work')
 const video = { ...waveboard.video!, mp4: '/media/backup.mp4' }
 const watchProps = {
   video,

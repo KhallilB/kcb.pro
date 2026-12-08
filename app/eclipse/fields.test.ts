@@ -1,31 +1,90 @@
-import { content, profile } from '../portfolio/content'
-import { withProjectFields } from '../portfolio/domain/fixtures'
+import { fullCatalog, listedCatalog, profile } from '../portfolio/content'
+import {
+  image,
+  project,
+  study,
+  withProjectFields,
+} from '../portfolio/domain/fixtures'
+import { validateCatalog } from '../portfolio/domain/validate'
 import { contactLinks, fieldBasePath, fieldsFor, sides } from './fields'
 import { fieldViewPath, listPublicPaths, resolveSiteRoute, sideHomePath } from './routes'
 
 test('launch: Waveboard then kbui, Work side only', () => {
   expect(
-    fieldsFor(content, 'work').map((f) => [f.id, f.colour, f.href])
+    fieldsFor(listedCatalog, 'work').map((f) => [f.id, f.colour, f.href])
   ).toEqual([
     ['waveboard', 'ultra', '/work/waveboard'],
     ['kbui', 'verm', '/work/kbui'],
   ])
-  expect(sides(content)).toEqual(['work'])
-  expect(fieldsFor(content, 'studies')).toEqual([])
+  expect(sides(listedCatalog)).toEqual(['work'])
+  expect(fieldsFor(listedCatalog, 'studies')).toEqual([])
 })
-test('fields follow the colour order, not content order', () =>
+test('an author can add a third project with an image and publish two studies', () => {
+  const screenshot = image({ caption: 'The layout with its grid visible.' })
+  const fixture = {
+    projects: [
+      ...fullCatalog.projects,
+      project({
+        slug: 'grid',
+        field: { colour: 'gold', mark: 'ring' },
+        media: [screenshot],
+      }),
+    ],
+    studies: [
+      ...fullCatalog.studies,
+      ...withProjectFields([], ['verm', 'ultra']).studies,
+      study({ slug: 'draft-with-field', field: { colour: 'gold', mark: 'ring' } }),
+      study({
+        slug: 'shipped-without-field',
+        status: 'shipped',
+        shippedOn: '2026-11-09',
+      }),
+    ],
+  }
+
+  expect(validateCatalog(fixture)).toEqual([])
   expect(
-    fieldsFor(withProjectFields(['ultra', 'verm', 'gold']), 'work').map(
-      (f) => f.colour
-    )
-  ).toEqual(['gold', 'verm', 'ultra']))
+    fieldsFor(fixture, 'work').map(({ id, colour }) => [id, colour])
+  ).toEqual([
+    ['grid', 'gold'],
+    ['kbui', 'verm'],
+    ['waveboard', 'ultra'],
+  ])
+  expect(
+    fieldsFor(fixture, 'studies').map(({ id, phases }) => [id, phases])
+  ).toEqual([
+    ['s1', ['try']],
+    ['s0', ['try']],
+  ])
+  expect(resolveSiteRoute('/work/grid', fixture)).toMatchObject({
+    kind: 'field',
+    view: 'look',
+    field: { mark: 'ring', phases: ['look', 'read'], shots: [screenshot] },
+  })
+  expect(resolveSiteRoute('/work/grid/look', fixture)).toBeNull()
+  expect(listPublicPaths(fixture)).toEqual([
+    '/',
+    '/work/grid',
+    '/work/grid/read',
+    '/work/kbui',
+    '/work/kbui/look',
+    '/work/kbui/read',
+    '/work/waveboard',
+    '/work/waveboard/look',
+    '/work/waveboard/read',
+    '/studies',
+    '/studies/s1',
+    '/studies/s0',
+    '/about',
+  ])
+})
 test.each([
   ['/', { kind: 'home', side: 'work' }],
   ['/work/kbui', { kind: 'field', side: 'work', field: { id: 'kbui' }, view: 'try' }],
   ['/work/kbui/', { kind: 'field', side: 'work', field: { id: 'kbui' }, view: 'try' }],
   ['/about', { kind: 'bio', side: 'work' }],
 ] as const)('%s is a place', (path, place) =>
-  expect(resolveSiteRoute(path, content)).toMatchObject(place)
+  expect(resolveSiteRoute(path, listedCatalog)).toMatchObject(place)
 )
 test.each([
   '/work',
@@ -34,7 +93,7 @@ test.each([
   '/studies',
   '/studies/terminal-speed',
   '/anything',
-])('%s is not a place', (path) => expect(resolveSiteRoute(path, content)).toBeNull())
+])('%s is not a place', (path) => expect(resolveSiteRoute(path, listedCatalog)).toBeNull())
 test('a field base path takes only its side and slug', () => {
   expect(fieldBasePath('work', 'kbui')).toBe('/work/kbui')
 })
@@ -79,8 +138,8 @@ test('a study field carries its question and no links', () => {
 })
 
 test('a project field carries its summary and links', () => {
-  const entry = content.projects.find((project) => project.slug === 'kbui')!
-  expect(fieldsFor(content, 'work')[1]).toEqual({
+  const entry = listedCatalog.projects.find((project) => project.slug === 'kbui')!
+  expect(fieldsFor(listedCatalog, 'work')[1]).toEqual({
     id: entry.slug,
     side: 'work',
     name: entry.title,
@@ -99,20 +158,22 @@ test('a project field carries its summary and links', () => {
   })
 })
 
-test('ignores draft studies and unlisted projects even when they have fields', () => {
+test('a hidden project has no public route but its content still gets validated', () => {
   const c = withProjectFields(
     ['ultra', 'verm', 'gold'],
     ['ultra', 'verm', 'gold']
   )
   c.projects[2].listed = false
+  c.projects[2].about = ''
   c.studies[2].status = 'planned'
-  expect(fieldsFor(c, 'work').map((entry) => entry.id)).toEqual(['p0', 'p1'])
-  expect(fieldsFor(c, 'studies').map((entry) => entry.id)).toEqual(['s0', 's1'])
+
+  expect(validateCatalog(c)).toEqual(['"p2" needs an about paragraph'])
+  expect(listPublicPaths(c)).not.toContain('/work/p2')
   expect(resolveSiteRoute('/work/p2', c)).toBeNull()
   expect(resolveSiteRoute('/studies/s2', c)).toBeNull()
 })
 
-test.each([content, withProjectFields(['ultra', 'verm'], ['ultra', 'verm'])])(
+test.each([listedCatalog, withProjectFields(['ultra', 'verm'], ['ultra', 'verm'])])(
   'every emitted route formats back to the same URL',
   (catalog) => {
     for (const path of listPublicPaths(catalog)) {
@@ -126,11 +187,11 @@ test.each([content, withProjectFields(['ultra', 'verm'], ['ultra', 'verm'])])(
 )
 
 test('the first phase uses the project address and the rest use their names', () => {
-  const [waveboard] = fieldsFor(content, 'work')
+  const [waveboard] = fieldsFor(listedCatalog, 'work')
   expect(fieldViewPath(waveboard, 'watch')).toBe('/work/waveboard')
   expect(fieldViewPath(waveboard, 'read')).toBe('/work/waveboard/read')
-  expect(resolveSiteRoute('/work/waveboard', content)).toMatchObject({ kind: 'field', view: 'watch' })
-  expect(resolveSiteRoute('/work/waveboard/read', content)).toMatchObject({ kind: 'field', view: 'read' })
+  expect(resolveSiteRoute('/work/waveboard', listedCatalog)).toMatchObject({ kind: 'field', view: 'watch' })
+  expect(resolveSiteRoute('/work/waveboard/read', listedCatalog)).toMatchObject({ kind: 'field', view: 'read' })
   expect(waveboard.video?.src).toBe('/media/waveboard-walkthrough.webm')
 })
 
@@ -139,7 +200,7 @@ test.each([
   '/work/waveboard/try',
   '/work/waveboard/nope',
   '/work/kbui/look/more',
-])('%s has no phase', (path) => expect(resolveSiteRoute(path, content)).toBeNull())
+])('%s has no phase', (path) => expect(resolveSiteRoute(path, listedCatalog)).toBeNull())
 
 test('a single phase has only its existing path', () => {
   const c = withProjectFields(['ultra', 'verm'])
