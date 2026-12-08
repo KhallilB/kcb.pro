@@ -307,10 +307,14 @@ test.describe('lab smooth traces', () => {
     )
     expect(claimIdx).toBeGreaterThan(0)
     if (claimIdx > 0) {
+      const prevFingerY = catchSamples[claimIdx - 1].finger?.y ?? catchFrom.y
+      const fingerStep = Math.abs(
+        catchSamples[claimIdx].finger!.y - prevFingerY
+      )
       const snap = Math.abs(
         catchSamples[claimIdx].disc.y - catchSamples[claimIdx - 1].disc.y
       )
-      expect(snap).toBeLessThan(upStep * 2 + 12)
+      expect(snap).toBeLessThan(fingerStep + 24)
     }
     checkFollowsThroughRest(catchSamples.slice(claimIdx), 'y')
     await expect(sheet).toBeVisible()
