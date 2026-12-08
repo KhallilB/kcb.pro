@@ -52,6 +52,11 @@ test('the fallback timer finishes a view wipe when animation frames never fire',
 
   fireEvent.click(screen.getByRole('link', { name: 'Look' }))
   expect(location()).toBe('/work/waveboard/look')
+  // At progress 0 only the previous layer shows; the first 60 ms fallback tick begins the wipe.
+  expect(look.style.visibility).toBe('hidden')
+  expect(watch.style.visibility).toBe('visible')
+
+  settle(60)
   expect(look.style.clipPath).toMatch(/^circle\(/)
   expect(watch.style.visibility).toBe('visible')
 
