@@ -163,6 +163,23 @@ export function nextGate(run: Run, stillWater = false): Run {
   return run
 }
 
+/** Units a drag must go inside a new band before it steers there. */
+export const LANE_HYSTERESIS = 20
+
+/** Lane a drag at y steers to from `from`, ignoring jitter near band edges. */
+export function steerLane(y: number, from: Lane): Lane {
+  const top = (l: number) => waveLanes[0].baseline - 66 + 112 * l
+  const to = laneAt(y)
+  if (to > from) {
+    for (let l = to; l > from; l--)
+      if (y >= top(l) + LANE_HYSTERESIS) return l as Lane
+  } else if (to < from) {
+    for (let l = to; l < from; l++)
+      if (y <= top(l + 1) - LANE_HYSTERESIS) return l as Lane
+  }
+  return from
+}
+
 /** Lane under a y in sea viewBox units; bands match the hit rects, clamped at the ends. */
 export function laneAt(y: number): Lane {
   const lane = Math.floor((y - (waveLanes[0].baseline - 66)) / 112)

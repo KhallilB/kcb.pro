@@ -303,3 +303,58 @@ test('finger-down steers and a drag crosses two lanes @touch', async ({
   await expect(pressed).toHaveAccessibleName('Ride the high wave')
   await touch.up()
 })
+
+test('after a mouse press the arrow keys still steer', async ({ page }) => {
+  await page.goto('/work/waveboard')
+  await page.getByRole('button', { name: 'Ride the waves' }).click()
+  await expect(page.getByRole('group', { name: 'Steer' })).toBeVisible()
+  await page.getByRole('button', { name: 'Ride the low wave' }).click()
+  await page.keyboard.press('ArrowUp')
+  await expect(
+    page.locator('.sea-hit[aria-pressed="true"]')
+  ).toHaveAccessibleName('Ride the middle wave')
+})
+
+test('a tapped lane leaves no focus box @touch', async ({ page }) => {
+  await page.goto('/work/waveboard')
+  await page.getByRole('button', { name: 'Ride the waves' }).tap()
+  await expect(page.getByRole('group', { name: 'Steer' })).toBeVisible()
+  await page.getByRole('button', { name: 'Ride the low wave' }).tap()
+  await expect(page.locator('.sea-hit:focus-visible')).toHaveCount(0)
+  expect(
+    await page.evaluate(() =>
+      document.activeElement?.classList.contains('sea-hit')
+    )
+  ).toBe(false)
+})
+
+test('keyboard focus on a lane keeps its outline', async ({ page }) => {
+  await page.goto('/work/waveboard')
+  await page.getByRole('button', { name: 'Ride the waves' }).click()
+  await expect(page.getByRole('group', { name: 'Steer' })).toBeVisible()
+  for (let i = 0; i < 8; i++) {
+    if (
+      await page.evaluate(() =>
+        document.activeElement?.classList.contains('sea-hit')
+      )
+    )
+      break
+    await page.keyboard.press('Tab')
+  }
+  await expect(page.locator('.sea-hit:focus-visible')).toHaveCount(1)
+})
+
+test('a held lane is highlighted @touch', async ({ page }) => {
+  await page.goto('/work/waveboard')
+  await page.getByRole('button', { name: 'Ride the waves' }).tap()
+  await expect(page.getByRole('group', { name: 'Steer' })).toBeVisible()
+  const box = (await page.locator('.crest-water').boundingBox())!
+  const touch = await finger(page, {
+    x: box.x + box.width / 2,
+    y: box.y + box.height * 0.9,
+  })
+  const low = page.getByRole('button', { name: 'Ride the low wave' })
+  await expect(low).toHaveAttribute('data-held')
+  await touch.up()
+  await expect(low).not.toHaveAttribute('data-held', { timeout: 1000 })
+})

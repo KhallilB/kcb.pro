@@ -205,6 +205,10 @@
   fill: transparent;
   cursor: pointer;
 }
+.sea-hit[data-held] {
+  fill: currentColor;
+  fill-opacity: 0.1;
+}
 .sea-hit:focus-visible {
   outline: none;
   stroke: currentColor;

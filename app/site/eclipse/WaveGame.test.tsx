@@ -179,11 +179,11 @@ const press = (el: Element, type: string, clientY: number) =>
 const target = (sea: Element) =>
   sea.querySelector('[aria-pressed="true"]')!.getAttribute('aria-label')
 
-function withTouchSea(run: () => void) {
+function withTouchSea(run: () => void, { scale = 1 } = {}) {
   const proto = SVGSVGElement.prototype as unknown as Record<string, unknown>
   const saved = proto.getScreenCTM
   proto.getScreenCTM = () => ({
-    inverse: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }),
+    inverse: () => ({ a: 1, b: 0, c: 0, d: scale, e: 0, f: 0 }),
   })
   vi.useFakeTimers()
   try {
@@ -241,7 +241,7 @@ test('dragging crosses lanes while running and not while paused', () =>
   withTouchSea(() => {
     const sea = openSea()
     press(sea, 'pointerdown', 20)
-    press(sea, 'pointermove', 130)
+    press(sea, 'pointermove', 150)
     expect(target(sea)).toBe('Ride the middle wave')
     press(sea, 'pointermove', 300)
     expect(target(sea)).toBe('Ride the low wave')
@@ -252,6 +252,99 @@ test('dragging crosses lanes while running and not while paused', () =>
     press(sea, 'pointermove', 300)
     expect(document.querySelector('.wave-reader')!.textContent).toBe(gate)
     expect(target(sea)).toBe('Ride the high wave')
+  }))
+
+test('a wobble under 16 px stays one tap', () =>
+  withTouchSea(
+    () => {
+      const sea = openSea()
+      press(sea, 'pointerdown', 30)
+      expect(target(sea)).toBe('Ride the high wave')
+      press(sea, 'pointermove', 38)
+      expect(target(sea)).toBe('Ride the high wave')
+      press(sea, 'pointermove', 47)
+      expect(target(sea)).toBe('Ride the middle wave')
+    },
+    { scale: 4 }
+  ))
+
+test('a boundary jitter cannot flip lanes', () =>
+  withTouchSea(() => {
+    const sea = openSea()
+    press(sea, 'pointerdown', 20)
+    for (const [y, name] of [
+      [150, 'middle'],
+      [120, 'middle'],
+      [130, 'middle'],
+      [100, 'high'],
+    ] as const) {
+      press(sea, 'pointermove', y)
+      expect(target(sea)).toBe(`Ride the ${name} wave`)
+    }
+  }))
+
+const held = (sea: Element) =>
+  [...sea.querySelectorAll('.sea-hit')]
+    .filter((r) => r.hasAttribute('data-held'))
+    .map((r) => r.getAttribute('aria-label'))
+
+test('the pressed lane is highlighted and follows the drag', () =>
+  withTouchSea(() => {
+    const sea = openSea()
+    press(sea, 'pointerdown', 300)
+    expect(held(sea)).toEqual(['Ride the low wave'])
+    press(sea, 'pointermove', 150)
+    expect(held(sea)).toEqual(['Ride the middle wave'])
+    act(() => vi.advanceTimersByTime(400))
+    press(sea, 'pointerup', 150)
+    act(() => vi.advanceTimersByTime(0))
+    expect(held(sea)).toEqual([])
+  }))
+
+test('a quick tap flashes its lane for 150 ms', () =>
+  withTouchSea(() => {
+    const sea = openSea()
+    press(sea, 'pointerdown', 300)
+    press(sea, 'pointerup', 300)
+    act(() => vi.advanceTimersByTime(149))
+    expect(held(sea)).toEqual(['Ride the low wave'])
+    act(() => vi.advanceTimersByTime(1))
+    expect(held(sea)).toEqual([])
+  }))
+
+test('the highlight is not announced', () =>
+  withTouchSea(() => {
+    const sea = openSea()
+    const low = () => sea.querySelectorAll('.sea-hit')[2]
+    const read = () =>
+      ['role', 'aria-label', 'aria-pressed'].map((a) => low().getAttribute(a))
+    press(sea, 'pointerdown', 300)
+    const during = read()
+    expect(low()).toHaveAttribute('data-held')
+    press(sea, 'pointerup', 300)
+    act(() => vi.advanceTimersByTime(200))
+    expect(low()).not.toHaveAttribute('data-held')
+    expect(read()).toEqual(during)
+  }))
+
+test('a pointer press never moves focus', () =>
+  withTouchSea(() => {
+    const sea = openSea()
+    for (const pointerType of ['mouse', 'touch']) {
+      const down = Object.assign(
+        new Event('pointerdown', { bubbles: true, cancelable: true }),
+        {
+          clientX: 100,
+          clientY: 300,
+          pointerId: 1,
+          button: 0,
+          isPrimary: true,
+          pointerType,
+        }
+      )
+      expect(fireEvent(sea, down)).toBe(false)
+      press(sea, 'pointerup', 300)
+    }
   }))
 
 test('a reef hit vibrates once', () =>

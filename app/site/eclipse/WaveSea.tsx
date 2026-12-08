@@ -2,6 +2,7 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
   type PointerEvent,
   type RefObject,
 } from 'react'
@@ -21,10 +22,13 @@ import {
   landingWeight,
   laneAt,
   laneNames,
+  steerLane,
   lanes,
   type Lane,
   type Run,
 } from '@app/eclipse/wave-runner'
+
+const DRAG_START_PX = 16
 
 function sizeAtWaveTip(x: number) {
   const edge = Math.max(0, Math.min(1, (500 - x) / 32, (x - 20) / 32))
@@ -52,16 +56,37 @@ export function WaveSea({
 }: Props) {
   const handledByPointer = useRef(false)
   const clearHandled = useRef(0)
-  const pressed = useRef<{ id: number; lane: Lane } | null>(null)
-  useEffect(() => () => window.clearTimeout(clearHandled.current), [])
-  function laneUnder(e: PointerEvent<SVGSVGElement>) {
+  const pressed = useRef<{
+    id: number
+    lane: Lane
+    x: number
+    y: number
+    at: number
+    dragging: boolean
+  } | null>(null)
+  const [held, setHeld] = useState<Lane | null>(null)
+  const clearHeld = useRef(0)
+  useEffect(
+    () => () => {
+      window.clearTimeout(clearHandled.current)
+      window.clearTimeout(clearHeld.current)
+    },
+    []
+  )
+  function seaY(e: PointerEvent<SVGSVGElement>) {
     const matrix = e.currentTarget.getScreenCTM?.()?.inverse()
     return matrix
-      ? laneAt(matrix.b * e.clientX + matrix.d * e.clientY + matrix.f)
+      ? matrix.b * e.clientX + matrix.d * e.clientY + matrix.f
       : null
   }
   function release(e: PointerEvent<SVGSVGElement>) {
     if (pressed.current?.id !== e.pointerId) return
+    // The flash lasts at least 150 ms from the press, however short the tap.
+    window.clearTimeout(clearHeld.current)
+    clearHeld.current = window.setTimeout(
+      () => setHeld(null),
+      Math.max(0, 150 - (Date.now() - pressed.current.at))
+    )
     pressed.current = null
     if (e.currentTarget.hasPointerCapture?.(e.pointerId))
       e.currentTarget.releasePointerCapture(e.pointerId)
@@ -99,11 +124,23 @@ export function WaveSea({
       aria-label="Choose a wave"
       onPointerDown={(e) => {
         if (!active || !e.isPrimary || e.button !== 0) return
-        const lane = laneUnder(e)
-        if (lane === null) return
+        const y = seaY(e)
+        if (y === null) return
+        const lane = laneAt(y)
+        // Keeps a press from moving focus, so no focus box and keys still steer.
+        e.preventDefault()
         window.clearTimeout(clearHandled.current)
+        window.clearTimeout(clearHeld.current)
         handledByPointer.current = true
-        pressed.current = { id: e.pointerId, lane }
+        pressed.current = {
+          id: e.pointerId,
+          lane,
+          x: e.clientX,
+          y: e.clientY,
+          at: Date.now(),
+          dragging: false,
+        }
+        setHeld(lane)
         onLane(lane)
         // A synthetic or lifted pointer can refuse capture; steering already happened.
         try {
@@ -115,11 +152,22 @@ export function WaveSea({
       onPointerMove={(e) => {
         const press = pressed.current
         if (!press || press.id !== e.pointerId || !dragSteer) return
-        const lane = laneUnder(e)
-        if (lane === null || lane === press.lane) return
+        if (
+          !press.dragging &&
+          Math.hypot(e.clientX - press.x, e.clientY - press.y) < DRAG_START_PX
+        )
+          return
+        press.dragging = true
+        const y = seaY(e)
+        if (y === null) return
+        const lane = steerLane(y, press.lane)
+        if (lane === press.lane) return
         press.lane = lane
+        setHeld(lane)
         onLane(lane)
       }}
+      // A tap's compatibility mousedown would still focus a lane in some engines.
+      onMouseDown={(e) => e.preventDefault()}
       onPointerUp={release}
       onPointerCancel={release}
     >
@@ -234,6 +282,7 @@ export function WaveSea({
             aria-label={`Ride the ${laneNames[lane].toLowerCase()} wave`}
             aria-pressed={run.target === lane}
             aria-disabled={!active}
+            data-held={held === lane || undefined}
             x="6"
             y={waveLanes[lane].baseline - 66}
             width="508"
