@@ -11,6 +11,7 @@ import {
   orbit,
   wipeCircle,
   readRoom,
+  openDrags,
 } from './geometry'
 
 const wide = { width: 1280, height: 800 },
@@ -317,3 +318,56 @@ test.each([
     expect(box.y + (box.height + 90) / 2).toBeLessThanOrEqual(height - 8)
   }
 )
+
+const openViews = [
+  { width: 390, height: 844 },
+  { width: 1280, height: 800 },
+]
+
+test('a phone slides the first field open downward and the second upward', () => {
+  const drags = openDrags(layout({ width: 390, height: 844 }, 2))
+  expect(drags).toHaveLength(2)
+  expect(drags[0]).toMatchObject({ field: 0, axis: 'y', direction: 1 })
+  expect(drags[1]).toMatchObject({ field: 1, axis: 'y', direction: -1 })
+  expect(drags[0].travel).toBeCloseTo(579.17, 1)
+  expect(drags[1].travel).toBeCloseTo(579.17, 1)
+})
+
+test('a wide screen slides the first field open rightward and the second leftward', () => {
+  const drags = openDrags(layout({ width: 1280, height: 800 }, 2))
+  expect(drags[0]).toMatchObject({ field: 0, axis: 'x', direction: 1 })
+  expect(drags[1]).toMatchObject({ field: 1, axis: 'x', direction: -1 })
+  expect(drags[0].travel).toBeCloseTo(843.36, 1)
+  expect(drags[1].travel).toBeCloseTo(843.36, 1)
+})
+
+test("a drag always follows the disc's own travel", () => {
+  for (const view of openViews)
+    for (let count = 2; count <= 6; count++) {
+      const l = layout(view, count)
+      const seen = new Set<string>()
+      for (const d of openDrags(l)) {
+        const slot = l.slots[d.field]
+        const exit = d.axis === 'x' ? slot.exitX : slot.exitY
+        expect(d.direction).toBe(Math.sign(exit))
+        expect(d.travel).toBeCloseTo(Math.abs(exit), 6)
+        const key = `${d.axis}${d.direction}`
+        expect(seen.has(key)).toBe(false)
+        seen.add(key)
+      }
+    }
+})
+
+test('three fields each get their own direction', () => {
+  for (const view of openViews)
+    expect(openDrags(layout(view, 3))).toHaveLength(3)
+})
+
+test('fields that share a direction stay tap-only', () => {
+  for (const view of openViews) expect(openDrags(layout(view, 4))).toEqual([])
+  const fields = openDrags(layout({ width: 390, height: 844 }, 5)).map(
+    (d) => d.field
+  )
+  expect(fields).not.toContain(0)
+  expect(fields).not.toContain(1)
+})

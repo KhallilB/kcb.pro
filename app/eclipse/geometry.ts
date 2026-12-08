@@ -1,3 +1,5 @@
+import { LOCK_RATIO, type Axis } from './gesture'
+
 export interface Viewport {
   width: number
   height: number
@@ -375,4 +377,36 @@ export function readRoom(
   const toMoons = Math.abs(discY - slot.stageY) - (l.r + l.moon + 12) - 18
   const toEdge = (slot.dy > 0 ? slot.stageY : view.height - slot.stageY) - 12
   return Math.max(0, 2 * Math.min(toMoons, toEdge) - below - (l.stageW * 5) / 8)
+}
+
+export interface OpenDrag {
+  field: number
+  axis: Axis
+  direction: 1 | -1
+  travel: number
+}
+
+// One drag per (axis, direction); a shared direction keeps the longer travel, a tie drops both.
+export function openDrags(l: Layout): OpenDrag[] {
+  const found: OpenDrag[] = []
+  l.slots.forEach((slot, field) => {
+    const ax = Math.abs(slot.dx)
+    const ay = Math.abs(slot.dy)
+    if (Math.max(ax, ay) < LOCK_RATIO * Math.min(ax, ay)) return
+    const axis: Axis = ax >= ay ? 'x' : 'y'
+    const exit = axis === 'x' ? slot.exitX : slot.exitY
+    found.push({
+      field,
+      axis,
+      direction: exit < 0 ? -1 : 1,
+      travel: Math.abs(exit),
+    })
+  })
+  return found.filter((drag) => {
+    const rivals = found.filter(
+      (o) =>
+        o !== drag && o.axis === drag.axis && o.direction === drag.direction
+    )
+    return rivals.every((o) => drag.travel - o.travel > 1)
+  })
 }

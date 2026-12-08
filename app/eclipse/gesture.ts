@@ -22,7 +22,8 @@ export interface Gesture {
 }
 
 export const DEFAULT_SLOP = 10
-const LOCK_RATIO = 1.2
+export const LOCK_RATIO = 1.2
+export const DRIFT = 0.2
 const WINDOW_MS = 100
 const COMMIT_VELOCITY = 1.5
 const CANCEL_VELOCITY = -0.5
@@ -87,4 +88,13 @@ export function startGesture(spec: GestureSpec, first: Sample): Gesture {
       return (state = { kind: 'released', commit, velocity: v })
     },
   }
+}
+
+// Slope DRIFT at 0, asymptote at limit.
+export function rubberBand(offset: number, limit: number): number {
+  return (
+    Math.sign(offset) *
+    limit *
+    (1 - 1 / (1 + (DRIFT * Math.abs(offset)) / limit))
+  )
 }

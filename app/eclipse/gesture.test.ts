@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { startGesture, type GestureSpec, type Sample } from './gesture'
+import { rubberBand, startGesture, type GestureSpec, type Sample } from './gesture'
 
 const spec = (over: Partial<GestureSpec> = {}): GestureSpec => ({
   axis: 'y',
@@ -103,4 +103,14 @@ describe('gesture recognizer', () => {
     const g = startGesture(spec({ axis: 'x', direction: -1 }), at(0, 0, 0))
     expect(g.move(at(-25, 2, 8))).toEqual({ kind: 'dragging', progress: 0.25 })
   })
+})
+
+it('rubberBand moves a fifth at first and never reaches its limit', () => {
+  expect(rubberBand(0, 60)).toBe(0)
+  expect(rubberBand(1, 60)).toBeCloseTo(0.2, 2)
+  expect(rubberBand(-100, 60)).toBe(-rubberBand(100, 60))
+  expect(rubberBand(1e6, 60)).toBeLessThan(60)
+  const steps = [0, 10, 100, 1000].map((x) => rubberBand(x, 60))
+  expect(steps).toEqual([...steps].sort((a, b) => a - b))
+  expect(new Set(steps).size).toBe(4)
 })
