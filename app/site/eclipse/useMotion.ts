@@ -159,8 +159,13 @@ export function useMotion(
     let firstPaint = true
     let routed = routeKey(current.current)
     type Held = { kind: ScrubKind; spring: Spring; route: string }
-    let scrub: (Held & { progress: number | null; across: number }) | null =
-      null
+    // `from` is the spring where the finger grabbed it, so a drag mid-flight never snaps.
+    type Scrubbing = Held & {
+      from: number
+      progress: number | null
+      across: number
+    }
+    let scrub: Scrubbing | null = null
     let pin: (Held & { value: number }) | null = null
     // A phase swipe shows `to` ahead of the route; it ends when the route moves or a cancel settles.
     let swipe: {
@@ -178,6 +183,22 @@ export function useMotion(
 
     // An open drag, or its release waiting for the route, owns the home stage.
     const opening = () => (scrub ?? pin)?.kind === 'open'
+    // Open adds the finger's progress, close and bio take it away; a phase swipe is the wipe.
+    function grip({ kind, from }: Scrubbing, progress: number) {
+      if (kind === 'phase') return progress
+      return Math.min(
+        1,
+        Math.max(0, kind === 'open' ? from + progress : from - progress)
+      )
+    }
+    const grab = (kind: ScrubKind, spring: Spring, route: string) => ({
+      kind,
+      spring,
+      route,
+      from: spring.x,
+      progress: null,
+      across: 0,
+    })
     function schedule() {
       if (frame !== undefined) return
       last = performance.now()
@@ -341,8 +362,7 @@ export function useMotion(
       if (scrub?.route !== key) scrub = null
       driftX.target = driftY.target = 0
       if (scrub && scrub.progress !== null && !media?.matches) {
-        const direct = swipe || scrub.kind === 'open'
-        follow(scrub.spring, direct ? scrub.progress : 1 - scrub.progress)
+        follow(scrub.spring, grip(scrub, scrub.progress))
         if (scrub.kind === 'open') {
           const slot = l.slots[open.indexOf(scrub.spring)]
           const drift = Math.abs(slot.dx) >= Math.abs(slot.dy) ? driftY : driftX
@@ -420,7 +440,7 @@ export function useMotion(
         if (kind === 'open') {
           const spring = open[index ?? -1]
           if (t.open !== null || t.about || !spring) return
-          scrub = { kind, spring, route, progress: null, across: 0 }
+          scrub = grab(kind, spring, route)
           // Drops a pressed wedge's peek even when reduced motion sends no moves.
           schedule()
           return
@@ -440,12 +460,12 @@ export function useMotion(
           reveal.x = reveal.target = 0
           reveal.v = 0
           swipe = { from, to: toPhase, route, cancelled: false }
-          scrub = { kind, spring: reveal, route, progress: null, across: 0 }
+          scrub = grab(kind, reveal, route)
           return
         }
         const spring =
           kind === 'bio' ? (t.about ? about : null) : open[t.open ?? -1]
-        if (spring) scrub = { kind, spring, route, progress: null, across: 0 }
+        if (spring) scrub = grab(kind, spring, route)
       },
       move(progress, across = 0) {
         if (!scrub || media?.matches) return
@@ -456,12 +476,12 @@ export function useMotion(
       end(commit, velocity) {
         if (!scrub) return
         const snap = Boolean(media?.matches)
-        // Close and bio scrub 1 − progress; open and a phase swipe scrub their spring directly.
+        // Close and bio run against progress; open and a phase swipe run with it.
         const direct = swipe || scrub.kind === 'open'
         const { progress } = scrub
         // The lift may beat the next frame: start from the finger, from now.
         if (progress !== null && !snap)
-          follow(scrub.spring, direct ? progress : 1 - progress)
+          follow(scrub.spring, grip(scrub, progress))
         last = performance.now()
         const value = direct ? Number(commit) : commit ? 0 : 1
         const v = direct ? velocity : -velocity

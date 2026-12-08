@@ -596,6 +596,49 @@ describe('sliding the eclipse open', () => {
     expect(after(true)).toBeLessThan(after(false) - 0.02)
   })
 
+  test('reopening a field while it closes grabs it where it is', () => {
+    const r = renderAt('/work/waveboard')
+    settle()
+    drag(waveLine(r.container), [200, 200], [200, 320], { ms: 80, steps: 8 })
+    expect(r.location()).toBe('/')
+    settle(150)
+    const open = stageOpen(r.container, 'waveboard')
+    const disc = discAt(r.container).y
+    expect(open).toBeGreaterThan(0.1)
+    const p = plate(r.container)
+    touch('touchstart', p, [[195, 300]])
+    touch('touchmove', p, [[195, 312]])
+    settle(32)
+    expect(stageOpen(r.container, 'waveboard')).toBeCloseTo(
+      open + 12 / OPEN_TRAVEL,
+      2
+    )
+    // With the finger, not against it; the focus peek's lean also eases off.
+    const moved = discAt(r.container).y - disc
+    expect(moved).toBeGreaterThan(0)
+    expect(moved).toBeLessThan(24)
+  })
+
+  test('closing a field while it opens grabs it where it is', () => {
+    const r = renderAt('/')
+    settle()
+    fireEvent.click(r.container.querySelector('[data-field="waveboard"]')!)
+    settle(150)
+    const open = stageOpen(r.container, 'waveboard')
+    const disc = discAt(r.container).y
+    expect(open).toBeGreaterThan(0.1)
+    expect(open).toBeLessThan(0.9)
+    const line = waveLine(r.container)
+    touch('touchstart', line, [[200, 200]])
+    touch('touchmove', line, [[200, 212]])
+    settle(32)
+    expect(stageOpen(r.container, 'waveboard')).toBeCloseTo(
+      open - 12 / CLOSE_TRAVEL,
+      2
+    )
+    expect(Math.abs(discAt(r.container).y - disc)).toBeLessThan(30)
+  })
+
   test('a committed open holds until the route arrives, then lets go', () => {
     const r = renderAt('/')
     settle()
