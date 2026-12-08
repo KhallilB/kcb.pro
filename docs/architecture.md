@@ -4,9 +4,9 @@ Eclipse shows one screen with a place for each published project. Each place has
 
 ## From a field to a page
 
-`app/portfolio/content/` holds the profile, projects and studies. A project’s field describes its colour, mark and optional playground URL. The catalog validator checks the complete collection before prerendering. [Content guide](content.md).
+`app/portfolio/content/` holds the profile, projects and studies. A project’s field describes its colour, mark and optional playground URL. The build validates `fullCatalog` before prerendering. The site uses `listedCatalog`, which filters out hidden projects and keeps all studies. [Content guide](content.md).
 
-`app/eclipse/fields.ts` selects listed project fields and shipped study fields and orders them by colour,. The shell, metadata and prerenderer use `app/eclipse/routes.ts` to resolve and enumerate public routes.
+`app/eclipse/fields.ts` selects listed project fields and shipped study fields and orders them by colour. The shell, metadata and prerenderer use `app/eclipse/routes.ts` to resolve and enumerate public routes.
 
 | Path | What opens |
 | --- | --- |
@@ -29,10 +29,12 @@ React Router owns the current place. Following a field link, opening the bio, or
 | Timing and spring integration | `app/eclipse/spring.ts` |
 | Disc movement, icon poses and opacity for a frame | `app/eclipse/frame.ts` |
 | Project marks and contact glyphs | `app/eclipse/marks.ts` |
-| Animation scheduling, reduced motion and remeasurement | `app/site/eclipse/useMotion.ts` |
-| Reading content sizes and writing the frame into the DOM | `app/site/eclipse/paint.ts` |
+| React motion lifecycle and first-open memory | `app/site/eclipse/useMotion.ts` |
+| Frame scheduling, reduced motion, tab labels and cleanup | `app/site/eclipse/sceneMotion.ts` |
+| Measuring disc text and field panels | `app/site/eclipse/measureScene.ts` |
+| Applying the frame to SVG and CSS | `app/site/eclipse/paint.ts` |
 | Layout, type and styles before hydration | `app/styles/eclipse.css` |
-| Project view availability and rendering | `app/eclipse/phases.ts` and `app/site/eclipse/Stage.tsx` |
+| Project view availability and rendering | `app/eclipse/phases.ts` and `app/site/eclipse/FieldPanel.tsx` |
 
 The core modules are independent of the DOM. After hydration, the motion loop advances springs with elapsed time. A timer keeps them moving if animation frames stall. Reduced motion snaps to the target. The bio scrolls within the disc when its paragraphs exceed the available room.
 

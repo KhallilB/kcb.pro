@@ -12,13 +12,13 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import { contactLinks, fieldsFor, sides } from '@app/eclipse/fields'
 import { fieldViewPath, resolveSiteRoute, sideHomePath, type SiteRoute } from '@app/eclipse/routes'
 import { PHASE_NAME } from '@app/eclipse/phases'
-import { Orbit } from './Orbit'
+import { ProjectViewNav } from './ProjectViewNav'
 import { FIELD } from '@app/eclipse/palette'
 import { useSite } from '../site'
 import { NotFound } from '../pages/NotFound'
 import { Disc } from './Disc'
 import { Fields } from './Fields'
-import { Stage } from './Stage'
+import { FieldPanel } from './FieldPanel'
 import { BackButton } from './BackButton'
 import { useMotion, useReducedMotion } from './useMotion'
 
@@ -39,18 +39,18 @@ function Scene({ route }: { route: SiteRoute }) {
   const navigate = useNavigate()
   const root = useRef<HTMLElement>(null)
   const reduced = useReducedMotion()
-  const live = useSyncExternalStore(
+  const isHydrated = useSyncExternalStore(
     subscribe,
     () => true,
     () => false
   )
-  const [shown, setShown] = useState(route.side)
-  const visibleSide = useRef(shown)
+  const [displayedSide, setDisplayedSide] = useState(route.side)
+  const displayedSideRef = useRef(displayedSide)
   useLayoutEffect(() => {
-    if (route.side === visibleSide.current) return
+    if (route.side === displayedSideRef.current) return
     function swap() {
-      visibleSide.current = route.side
-      setShown(route.side)
+      displayedSideRef.current = route.side
+      setDisplayedSide(route.side)
     }
     if (reduced) {
       swap()
@@ -72,7 +72,10 @@ function Scene({ route }: { route: SiteRoute }) {
     }
   }, [route.side, reduced])
 
-  const fields = useMemo(() => fieldsFor(catalog, shown), [catalog, shown])
+  const fields = useMemo(
+    () => fieldsFor(catalog, displayedSide),
+    [catalog, displayedSide]
+  )
   const ids = useMemo(() => fields.map((field) => field.id), [fields])
   const links = useMemo(() => contactLinks(profile), [profile])
   const availableSides = useMemo(() => sides(catalog), [catalog])
@@ -80,43 +83,45 @@ function Scene({ route }: { route: SiteRoute }) {
     id: null,
     amount: 0,
   })
-  const [link, light] = useState<number | null>(null)
-  const [moon, pointAtMoon] = useState<number | null>(null)
-  const [playing, setPlaying] = useState(false)
+  const [activeContactIndex, setActiveContactIndex] = useState<number | null>(
+    null
+  )
+  const [pointedViewIndex, setPointedViewIndex] = useState<number | null>(null)
+  const [isWatchPlaying, setIsWatchPlaying] = useState(false)
   const active = fields.find((field) => field.id === fieldId)
-  const peek = point.id === null ? -1 : ids.indexOf(point.id)
+  const pointedFieldIndex = point.id === null ? -1 : ids.indexOf(point.id)
   const opened = !!active
   const home = sideHomePath(route.side)
   const previous = useRef<string | null>(null)
   const targets = useMemo(
     () => ({
-      deal: shown,
-      open: active ? ids.indexOf(active.id) : null,
-      phase: active && view ? active.phases.indexOf(view) : null,
-      moon,
-      playing: view === 'watch' && playing,
-      about: bioOpen,
-      peek: peek < 0 ? null : peek,
-      press: point.amount > 1,
-      link,
+      displayedSide,
+      openFieldIndex: active ? ids.indexOf(active.id) : null,
+      selectedViewIndex: active && view ? active.phases.indexOf(view) : null,
+      pointedViewIndex,
+      isWatchPlaying: view === 'watch' && isWatchPlaying,
+      isBioOpen: bioOpen,
+      previewFieldIndex: pointedFieldIndex < 0 ? null : pointedFieldIndex,
+      isFieldPressed: point.amount > 1,
+      activeContactIndex,
     }),
     [
-      shown,
+      displayedSide,
       active,
       ids,
       view,
       bioOpen,
-      peek,
+      pointedFieldIndex,
       point.amount,
-      link,
-      moon,
-      playing,
+      activeContactIndex,
+      pointedViewIndex,
+      isWatchPlaying,
     ]
   )
   useMotion(root, ids, targets)
 
   useLayoutEffect(() => {
-    pointAtMoon(null)
+    setPointedViewIndex(null)
     const closed = previous.current
     previous.current = active?.id ?? null
     if (active) {
@@ -132,7 +137,7 @@ function Scene({ route }: { route: SiteRoute }) {
   }, [active])
 
   useLayoutEffect(() => {
-    setPlaying(false)
+    setIsWatchPlaying(false)
   }, [active, view])
 
   function toggleWatch() {
@@ -181,12 +186,12 @@ function Scene({ route }: { route: SiteRoute }) {
         bio={profile.bio}
         links={links}
         sides={availableSides}
-        side={shown}
+        side={displayedSide}
         sideHref={sideHomePath}
         inert={opened}
         bioOpen={bioOpen}
         bioHref={bioOpen ? home : '/about'}
-        onLight={light}
+        onLight={setActiveContactIndex}
       />
       <div inert={opened}>
         <Fields
@@ -196,23 +201,23 @@ function Scene({ route }: { route: SiteRoute }) {
         />
       </div>
       <BackButton to={home} active={opened} />
-      <Orbit
+      <ProjectViewNav
         field={active ?? null}
         phase={view}
-        onPoint={pointAtMoon}
+        onPoint={setPointedViewIndex}
         onToggleWatch={toggleWatch}
       />
       {fields.map((field) => (
-        <Stage
+        <FieldPanel
           key={field.id}
           field={field}
           open={field === active}
           phase={field === active ? view : field.phases[0]}
-          interactive={live}
-          onPlaying={setPlaying}
+          interactive={isHydrated}
+          onPlaying={setIsWatchPlaying}
         />
       ))}
-      {!live && (bioOpen || opened) && (
+      {!isHydrated && (bioOpen || opened) && (
         <nav data-part="plain">
           {bioOpen &&
             links.map((link) => (

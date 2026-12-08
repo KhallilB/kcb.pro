@@ -2,6 +2,13 @@ import { validateCatalog } from './validate'
 import { image, project, study, withProjectFields } from './fixtures'
 import type { Media, Project, Study } from './types'
 
+const video = {
+  ...image(),
+  kind: 'video',
+  src: '/media/alpha.webm',
+  poster: '/media/poster.png',
+} as const
+
 function catalog(projects: Project[], studies: Study[] = []) {
   return {
     projects: [...withProjectFields(['ultra', 'verm']).projects, ...projects],
@@ -67,23 +74,32 @@ describe('validateCatalog', () => {
   })
 
   it('a video without a poster is an error', () => {
-    const video = image({ kind: 'video' })
+    const noPoster = {
+      ...image(),
+      kind: 'video',
+      src: video.src,
+    } as unknown as Media
     const errors = validateCatalog(
-      catalog([project({ slug: 'waveboard', media: [video] })])
+      catalog([project({ slug: 'waveboard', media: [noPoster] })])
     )
     expect(errors).toContain('waveboard shot 1 needs a poster')
   })
 
+  it('a blank poster is an error', () => {
+    const errors = validateCatalog(
+      catalog([project({ media: [{ ...video, poster: '  ' }] })])
+    )
+    expect(errors).toContain('alpha shot 1 needs a poster')
+  })
+
   it('two videos on one project is an error', () => {
-    const video = image({ kind: 'video', poster: '/media/poster.png' })
     const errors = validateCatalog(
       catalog([project({ slug: 'waveboard', media: [video, video] })])
     )
     expect(errors).toContain('waveboard has more than one video')
   })
 
-  it('a video with a poster passes', () => {
-    const video = image({ kind: 'video', poster: '/media/poster.png' })
+  it('a video with a poster and no MP4 fallback passes', () => {
     expect(validateCatalog(catalog([project({ media: [video] })]))).toEqual([])
   })
 
@@ -274,6 +290,36 @@ test('each required colour occurs once on its side', () => {
   ).toContain(
     'work: 3 fields must use exactly gold, verm, ultra (got ultra, verm, verm)'
   )
+})
+
+test('Studies accepts six shipped fields using all six colours', () => {
+  expect(
+    validateCatalog(
+      withProjectFields(
+        ['ultra', 'verm'],
+        ['ultra', 'gold', 'verm', 'bone', 'green', 'lilac']
+      )
+    )
+  ).toEqual([])
+})
+
+test('Studies rejects a seventh shipped field', () => {
+  expect(
+    validateCatalog(
+      withProjectFields(
+        ['ultra', 'verm'],
+        ['ultra', 'gold', 'verm', 'bone', 'green', 'lilac', 'ultra']
+      )
+    )
+  ).toEqual(['studies: at most 6 fields on a side (got 7)'])
+})
+
+test('Studies rejects a repeated colour in its palette', () => {
+  expect(
+    validateCatalog(withProjectFields(['ultra', 'verm'], ['ultra', 'ultra']))
+  ).toEqual([
+    'studies: 2 fields must use exactly ultra, verm (got ultra, ultra)',
+  ])
 })
 
 test('unlisted projects and unshipped studies do not count toward the palette', () => {

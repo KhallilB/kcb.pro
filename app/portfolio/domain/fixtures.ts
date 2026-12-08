@@ -1,7 +1,7 @@
 import type { FieldColour } from '../../eclipse/palette'
-import type { Catalog, Media, Project, Study } from './types'
+import type { Catalog, ImageMedia, Project, Study } from './types'
 
-export function image(overrides: Partial<Media> = {}): Media {
+export function image(overrides: Partial<ImageMedia> = {}): ImageMedia {
   return {
     kind: 'image',
     src: '/media/alpha.png',

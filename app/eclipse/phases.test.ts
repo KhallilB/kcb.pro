@@ -1,9 +1,9 @@
-import { content } from '../portfolio/content'
+import { listedCatalog } from '../portfolio/content'
 import { image } from '../portfolio/domain/fixtures'
 import { phasesFor, storyFor } from './phases'
 
-const waveboard = content.projects.find((entry) => entry.slug === 'waveboard')!
-const kbui = content.projects.find((entry) => entry.slug === 'kbui')!
+const waveboard = listedCatalog.projects.find((entry) => entry.slug === 'waveboard')!
+const kbui = listedCatalog.projects.find((entry) => entry.slug === 'kbui')!
 
 test('projects get phases in reading order from their content', () => {
   expect(phasesFor(waveboard)).toEqual(['watch', 'look', 'read'])

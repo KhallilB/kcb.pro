@@ -9,7 +9,7 @@ interface Props {
   inert: boolean
   onLight(index: number | null): void
 }
-export function Moons({ links, inert, onLight }: Props) {
+export function ContactLinks({ links, inert, onLight }: Props) {
   const arcId = useId()
   const rim = 0.86,
     diameter = 0.15

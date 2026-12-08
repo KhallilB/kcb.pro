@@ -2,12 +2,12 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
 import { afterEach, expect, test, vi } from 'vitest'
 import { fieldsFor } from '@app/eclipse/fields'
-import { content } from '@app/portfolio/content'
+import { listedCatalog } from '@app/portfolio/content'
 import { Watch } from './Watch'
 import { Look } from './Look'
 import { Read } from './Read'
 
-const [waveboard, kbui] = fieldsFor(content, 'work')
+const [waveboard, kbui] = fieldsFor(listedCatalog, 'work')
 const video = { ...waveboard.video!, mp4: '/media/backup.mp4' }
 const watchProps = {
   video,
@@ -29,6 +29,19 @@ test('Watch offers a poster and native playback controls before hydration', () =
     'video/webm',
     'video/mp4',
   ])
+})
+
+test('Watch renders the WebM source when there is no MP4 fallback', () => {
+  const video = waveboard.video!
+  const { container } = render(
+    <Watch {...watchProps} active={false} video={video} />
+  )
+  const player = screen.getByLabelText(video.alt)
+  expect(player).toHaveAttribute('poster', video.poster)
+  const sources = container.querySelectorAll('source')
+  expect(sources).toHaveLength(1)
+  expect(sources[0]).toHaveAttribute('src', video.src)
+  expect(sources[0]).toHaveAttribute('type', 'video/webm')
 })
 
 test('only entering Watch starts muted playback and leaving pauses it', () => {
