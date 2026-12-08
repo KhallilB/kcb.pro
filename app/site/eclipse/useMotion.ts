@@ -5,23 +5,11 @@ import {
   type RefObject,
 } from 'react'
 import { layout } from '@app/eclipse/geometry'
-import { advance, spring, TUNING, type Spring } from '@app/eclipse/spring'
+import { advance, type Spring } from '@app/eclipse/spring'
 import { measureGalleryControls, measureScene, type SceneSizes } from './measureScene'
 import { paintScene, type ViewDisplay } from './paint'
 import { createSceneAims } from './sceneAims'
-import { watchSceneMotion } from './sceneMotion'
-
-export interface Targets {
-  displayedSide: string
-  openFieldIndex: number | null
-  isBioOpen: boolean
-  previewFieldIndex: number | null
-  isFieldPressed: boolean
-  activeContactIndex: number | null
-  selectedViewIndex: number | null
-  pointedViewIndex: number | null
-  isWatchPlaying: boolean
-}
+import { sceneSprings, watchSceneMotion, type Targets } from './sceneMotion'
 
 const preference = () => window.matchMedia?.('(prefers-reduced-motion: reduce)')
 function subscribePreference(update: () => void) {
@@ -72,49 +60,7 @@ export function useMotion(
     const intro = Date.now() - arrival.current < ROLL_START
     const fanAt = intro ? arrival.current + INTRO_HOLD : 0
     const quietUntil = arrival.current + ROLL_START + 4 * ROLL_STEP
-    const group = (
-      length: number,
-      tune: readonly [number, number],
-      initial = 0
-    ) => Array.from({ length }, () => spring(initial, tune))
-    const fan = spring(
-      current.current.isBioOpen || current.current.openFieldIndex !== null
-        ? 1
-        : 0,
-      intro ? TUNING.intro : TUNING.fan
-    )
-    const about = spring(Number(current.current.isBioOpen), TUNING.about)
-    const leanX = spring(0, TUNING.lean),
-      leanY = spring(0, TUNING.lean)
-    const open = group(fieldIds.length, TUNING.open),
-      peek = group(fieldIds.length, TUNING.lean)
-    // Idle sway has its own slow springs so hover stays quick.
-    const sway = group(fieldIds.length, TUNING.sway)
-    const wink = group(fieldIds.length, TUNING.wink),
-      link = group(4, TUNING.lean)
-    const wipe = group(fieldIds.length, TUNING.wipe, 1)
-    const grow = group(fieldIds.length, TUNING.grow)
-    const moon = group(4, TUNING.moon)
-    const label = spring(1, TUNING.label)
-    const play = spring(0, TUNING.play)
-    if (current.current.openFieldIndex !== null)
-      open[current.current.openFieldIndex].x = 1
-    const springs = [
-      fan,
-      about,
-      leanX,
-      leanY,
-      ...open,
-      ...peek,
-      ...wink,
-      ...sway,
-      ...link,
-      ...wipe,
-      ...grow,
-      ...moon,
-      label,
-      play,
-    ]
+    const { fan, about, leanX, leanY, open, peek, sway, wink, link, wipe, grow, moon, label, play, springs } = sceneSprings(fieldIds, current.current, intro)
     const media = preference()
     const pulses = new Map<Spring, number>()
     let frame: number | undefined

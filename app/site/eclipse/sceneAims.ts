@@ -1,7 +1,7 @@
 import type { Layout } from '@app/eclipse/geometry'
 import type { Spring } from '@app/eclipse/spring'
 import type { ViewDisplay } from './paint'
-import type { Targets } from './useMotion'
+import type { Targets } from './sceneMotion'
 
 export function createSceneAims(
   {

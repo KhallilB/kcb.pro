@@ -1,4 +1,16 @@
-import type { Spring } from '@app/eclipse/spring'
+import { spring, TUNING, type Spring } from '@app/eclipse/spring'
+
+export interface Targets {
+  displayedSide: string
+  openFieldIndex: number | null
+  isBioOpen: boolean
+  previewFieldIndex: number | null
+  isFieldPressed: boolean
+  activeContactIndex: number | null
+  selectedViewIndex: number | null
+  pointedViewIndex: number | null
+  isWatchPlaying: boolean
+}
 
 export function watchSceneMotion(scene: {
   element: HTMLElement
@@ -70,4 +82,49 @@ export function watchSceneMotion(scene: {
     document.fonts?.removeEventListener('loadingdone', remeasure)
     media?.removeEventListener('change', wake)
   }
+}
+
+export function sceneSprings(fieldIds: string[], initialTargets: Targets, intro: boolean) {
+  const group = (
+    length: number,
+    tune: readonly [number, number],
+    initial = 0
+  ) => Array.from({ length }, () => spring(initial, tune))
+  const fan = spring(
+    initialTargets.isBioOpen || initialTargets.openFieldIndex !== null ? 1 : 0,
+    intro ? TUNING.intro : TUNING.fan
+  )
+  const about = spring(Number(initialTargets.isBioOpen), TUNING.about)
+  const leanX = spring(0, TUNING.lean),
+    leanY = spring(0, TUNING.lean)
+  const open = group(fieldIds.length, TUNING.open),
+    peek = group(fieldIds.length, TUNING.lean)
+  // Idle sway has its own slow springs so hover stays quick.
+  const sway = group(fieldIds.length, TUNING.sway)
+  const wink = group(fieldIds.length, TUNING.wink),
+    link = group(4, TUNING.lean)
+  const wipe = group(fieldIds.length, TUNING.wipe, 1)
+  const grow = group(fieldIds.length, TUNING.grow)
+  const moon = group(4, TUNING.moon)
+  const label = spring(1, TUNING.label)
+  const play = spring(0, TUNING.play)
+  if (initialTargets.openFieldIndex !== null)
+    open[initialTargets.openFieldIndex].x = 1
+  const springs = [
+    fan,
+    about,
+    leanX,
+    leanY,
+    ...open,
+    ...peek,
+    ...wink,
+    ...sway,
+    ...link,
+    ...wipe,
+    ...grow,
+    ...moon,
+    label,
+    play,
+  ]
+  return { fan, about, leanX, leanY, open, peek, sway, wink, link, wipe, grow, moon, label, play, springs }
 }
