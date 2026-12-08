@@ -40,8 +40,8 @@ const CLEAR_ADVANCE_MS = 740
 const CASCADE_CLEAR_MS = 320
 
 const strokes = {
-  back: 'M20 12H4m7-7-7 7 7 7',
-  reset: 'M4 10a8 8 0 1 1 0 5m0-11v6h6',
+  back: 'M19 12H5m6-6-6 6 6 6',
+  reset: 'M19 12a7 7 0 1 1-2.05-4.95M17 3.5v3.55h-3.55',
 }
 
 interface Cascade {

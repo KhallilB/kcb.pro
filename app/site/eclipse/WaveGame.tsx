@@ -32,8 +32,8 @@ const tickMs = 1000 / 60
 const strokes = {
   up: 'M12 19V5m-7 7 7-7 7 7',
   down: 'M12 5v14m-7-7 7 7 7-7',
-  back: 'M20 12H4m7-7-7 7 7 7',
-  replay: 'M4 10a8 8 0 1 1 0 5m0-11v6h6',
+  back: 'M19 12H5m6-6-6 6 6 6',
+  replay: 'M19 12a7 7 0 1 1-2.05-4.95M17 3.5v3.55h-3.55',
   pause: 'M9 5v14m6-14v14',
   resume: 'm8 5 11 7-11 7Z',
 }

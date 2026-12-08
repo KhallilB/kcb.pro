@@ -49,9 +49,6 @@
     --wave-wait: 0s;
     --wave-swell: none;
   }
-  .wave-replay:hover svg {
-    transform: rotate(-28deg) scale(1.08);
-  }
 }
 @keyframes wave-sway {
   0%,
@@ -109,8 +106,8 @@
     transform var(--dur-settle) var(--ease-spring);
 }
 .crest-game[data-settled] .crest-water {
-  opacity: 0.12;
-  transform: scale(0.96);
+  opacity: 0;
+  transform: scale(0.97);
 }
 .crest-transfer {
   position: fixed;
@@ -148,16 +145,16 @@
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 8px;
-  width: 96px;
+  gap: 12px;
+  width: 100px;
   height: 44px;
   transform-origin: center;
   will-change: transform;
   transition: transform var(--dur-settle) var(--ease-spring);
 }
 .crest-game[data-settled] .wave-actions {
-  transform: translate(calc(50cqw - 1.5cqw - 48px), calc(50cqh - 22px))
-    scale(1.6);
+  transform: translate(calc(50cqw - 1.5cqw - 50px), calc(50cqh - 22px))
+    scale(1.35);
 }
 .wave-control {
   display: grid;
@@ -171,23 +168,33 @@
   background: transparent;
   cursor: pointer;
   pointer-events: auto;
-  transition: box-shadow var(--dur-move) var(--ease-spring);
+  transition:
+    background-color var(--dur-press) var(--ease-spring),
+    box-shadow var(--dur-move) var(--ease-spring);
 }
 .crest-game[data-settled] .wave-actions .wave-control {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 28%, transparent);
+  box-shadow: inset 0 0 0 1.25px
+    color-mix(in srgb, currentColor 34%, transparent);
 }
 @media (hover: hover) {
+  .wave-control:hover {
+    background: color-mix(in srgb, currentColor 12%, transparent);
+  }
   .crest-game[data-settled] .wave-actions .wave-control:hover {
-    box-shadow: inset 0 0 0 1px
-      color-mix(in srgb, currentColor 65%, transparent);
+    background: color-mix(in srgb, currentColor 14%, transparent);
+    box-shadow: inset 0 0 0 1.25px
+      color-mix(in srgb, currentColor 68%, transparent);
   }
 }
+.wave-control:active {
+  background: color-mix(in srgb, currentColor 20%, transparent);
+}
 .wave-control svg {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2;
+  stroke-width: 1.85;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -307,12 +314,6 @@
   .wave-actions > .wave-replay {
     animation: wave-replay-in var(--dur-move) var(--ease-spring) both;
   }
-  .wave-replay svg {
-    transition:
-      transform var(--dur-move) var(--ease-spring),
-      scale var(--dur-press) ease-out,
-      opacity var(--dur-press) ease-out;
-  }
   .crest-game[data-replaying] .wave-rider {
     transform-box: fill-box;
     transform-origin: center;
@@ -321,11 +322,9 @@
   @keyframes wave-replay-in {
     from {
       opacity: 0;
-      transform: rotate(-55deg) scale(0.86);
     }
     to {
       opacity: 1;
-      transform: none;
     }
   }
   @keyframes wave-rider-in {

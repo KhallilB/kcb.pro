@@ -178,25 +178,37 @@
   height: 44px;
   padding: 0;
   border: 0;
+  border-radius: 999px;
   background: transparent;
   color: var(--fg);
   cursor: pointer;
+  transition:
+    background-color var(--dur-press) var(--ease-spring),
+    opacity var(--dur-press) ease-out;
 }
 .switch-control:disabled {
-  opacity: 0.32;
+  opacity: 0.28;
   cursor: default;
 }
+@media (hover: hover) {
+  .switch-control:not(:disabled):hover {
+    background: color-mix(in srgb, currentColor 12%, transparent);
+  }
+}
+.switch-control:not(:disabled):active {
+  background: color-mix(in srgb, currentColor 20%, transparent);
+}
 .switch-control svg {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2;
+  stroke-width: 1.85;
   stroke-linecap: round;
   stroke-linejoin: round;
   transition:
-    scale 150ms ease-out,
-    opacity 150ms ease-out;
+    scale var(--dur-press) ease-out,
+    opacity var(--dur-press) ease-out;
 }
 .switch-control:not(:disabled):active svg {
   scale: 0.94;
@@ -204,8 +216,8 @@
 }
 .switch-control:focus-visible {
   outline: 2px solid var(--fg);
-  outline-offset: -4px;
-  border-radius: 8px;
+  outline-offset: -3px;
+  border-radius: 999px;
 }
 
 .switch-center {
@@ -449,6 +461,7 @@
   .switch-launch,
   .switch-launch svg,
   .switch-launch circle,
+  .switch-control,
   .switch-control svg,
   .switch-game,
   .switch-hud,
