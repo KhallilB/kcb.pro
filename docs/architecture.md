@@ -25,7 +25,7 @@ React Router owns the current place. Following a field link, opening the bio, or
 
 | Change | Where it belongs |
 | --- | --- |
-| Disc size, field shapes, link positions or space for the bio | `app/eclipse/geometry.ts` |
+| Disc size, field shapes, link positions, space for the bio, and which way each field slides open | `app/eclipse/geometry.ts` |
 | Timing and spring integration | `app/eclipse/spring.ts` |
 | Disc movement, icon poses and opacity for a frame | `app/eclipse/frame.ts` |
 | Project marks and contact glyphs | `app/eclipse/marks.ts` |
@@ -33,7 +33,7 @@ React Router owns the current place. Following a field link, opening the bio, or
 | Reading content sizes and writing the frame into the DOM | `app/site/eclipse/paint.ts` |
 | Layout, type and styles before hydration | `app/styles/eclipse.css` |
 | Project view availability and rendering | `app/eclipse/phases.ts` and `app/site/eclipse/Stage.tsx` |
-| Recognizing drags | `app/eclipse/gesture.ts` |
+| Recognizing drags and rubber-band resistance | `app/eclipse/gesture.ts` |
 | Finger-driven spring values and release velocity | `app/eclipse/scrub.ts` |
 | Touch wiring and gesture surfaces | `app/site/eclipse/useTouchGesture.ts` |
 | Snapping after browser back gestures | `app/site/eclipse/ua-transition.ts` |
