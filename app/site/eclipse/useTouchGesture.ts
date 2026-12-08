@@ -8,7 +8,7 @@ import {
   type GestureState,
   type Sample,
 } from '@app/eclipse/gesture'
-import type { Scrub } from './useMotion'
+import type { ScrubSink } from '@app/eclipse/scrub'
 
 export interface Surface {
   spec: GestureSpec
@@ -27,7 +27,7 @@ export interface Surface {
 export interface TouchGestureOptions {
   enabled: boolean
   surfaces(target: Element, at: { x: number; y: number }): Surface[]
-  scrub: Scrub
+  scrub: ScrubSink
   reduced: boolean
 }
 

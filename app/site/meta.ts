@@ -1,5 +1,6 @@
 import { listedCatalog, profile } from '@app/portfolio/content'
 import { resolveSiteRoute } from '@app/eclipse/routes'
+import { isTouchLabEnabled, TOUCH_LAB_PATH } from './lab/lab-gate'
 
 export interface PageMeta {
   title: string
@@ -46,6 +47,13 @@ export function socialTags(path: string, meta = pageMeta(path)): string {
 }
 
 export function pageMeta(path: string, catalog = listedCatalog): PageMeta {
+  if (withoutTrailingSlash(path) === TOUCH_LAB_PATH && isTouchLabEnabled()) {
+    return {
+      title: titled('Touch scroll lab'),
+      description: DEFAULT_DESCRIPTION,
+      status: 200,
+    }
+  }
   const route = resolveSiteRoute(path, catalog)
   if (!route)
     return {

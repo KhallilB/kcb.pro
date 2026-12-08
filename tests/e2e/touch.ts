@@ -218,78 +218,83 @@ type Recorder = {
 export const RECORD_AFTER_LIFT_MS = 1300
 export const SETTLE_BOUND_MS = 1000
 
-/** Samples finger, disc and wipe once per painted frame until RECORD_AFTER_LIFT_MS after the lift. */
+export type TraceTarget = 'disc' | 'wipe' | { selector: string }
+
+/** Samples finger, follower centre and wipe once per painted frame until RECORD_AFTER_LIFT_MS after the lift. */
 export async function trace(
   page: Page,
   gesture: () => Promise<void>,
-  follow: 'disc' | 'wipe'
+  follow: TraceTarget
 ): Promise<TraceSample[]> {
-  await page.evaluate((after) => {
-    const w = window as unknown as { __trace: Recorder }
-    const rec: Recorder = { samples: [], liftAt: null, done: false }
-    w.__trace = rec
-    let finger: Point | null = null
-    let incoming: HTMLElement | null = null
-    const t0 = performance.now()
-    const keep = (e: TouchEvent) => {
-      const touch = e.touches[0] ?? e.changedTouches[0]
-      finger = touch ? { x: touch.clientX, y: touch.clientY } : null
-    }
-    document.addEventListener('touchstart', keep, true)
-    document.addEventListener('touchmove', keep, true)
-    document.addEventListener(
-      'touchend',
-      () => {
-        finger = null
-        rec.liftAt = performance.now() - t0
-      },
-      true
-    )
-    const wipe = (): number | null => {
-      const open = '[data-stage]:not([inert]) [data-layer]'
-      const clipped = [...document.querySelectorAll<HTMLElement>(open)].find(
-        (l) => l.style.clipPath.startsWith('circle(')
+  const selector =
+    typeof follow === 'object' ? follow.selector : "[data-part='disc']"
+  await page.evaluate(
+    ({ after, selector }) => {
+      const w = window as unknown as { __trace: Recorder }
+      const rec: Recorder = { samples: [], liftAt: null, done: false }
+      w.__trace = rec
+      let finger: Point | null = null
+      let incoming: HTMLElement | null = null
+      const t0 = performance.now()
+      const keep = (e: TouchEvent) => {
+        const touch = e.touches[0] ?? e.changedTouches[0]
+        finger = touch ? { x: touch.clientX, y: touch.clientY } : null
+      }
+      document.addEventListener('touchstart', keep, true)
+      document.addEventListener('touchmove', keep, true)
+      document.addEventListener(
+        'touchend',
+        () => {
+          finger = null
+          rec.liftAt = performance.now() - t0
+        },
+        true
       )
-      if (clipped) incoming = clipped
-      if (!incoming) return null
-      const m = /circle\(([-\d.]+)px at ([-\d.]+)px ([-\d.]+)px\)/.exec(
-        incoming.style.clipPath
-      )
-      if (!m) return 1
-      const [R, ox, oy] = [+m[1], +m[2], +m[3]]
-      const w = incoming.offsetWidth
-      const h = incoming.offsetHeight
-      const clamp = (v: number, lo: number, hi: number) =>
-        Math.min(hi, Math.max(lo, v))
-      const r0 = Math.hypot(ox - clamp(ox, 0, w), oy - clamp(oy, 0, h))
-      const r1 = Math.hypot(
-        Math.max(Math.abs(ox), Math.abs(w - ox)),
-        Math.max(Math.abs(oy), Math.abs(h - oy))
-      )
-      return (R - r0) / (r1 - r0)
-    }
-    const snapshot = () => {
-      const d = document
-        .querySelector("[data-part='disc']")!
-        .getBoundingClientRect()
-      const t = performance.now() - t0
-      rec.samples.push({
-        t,
-        finger,
-        disc: { x: d.x + d.width / 2, y: d.y + d.height / 2 },
-        wipe: wipe(),
-      })
-      return t
-    }
-    // The touch-down frame is the drag's origin; a painted frame can miss it.
-    document.addEventListener('touchstart', snapshot, true)
-    const sample = () => {
-      const t = snapshot()
-      if (rec.liftAt !== null && t > rec.liftAt + after) rec.done = true
-      else requestAnimationFrame(() => setTimeout(sample, 0))
-    }
-    requestAnimationFrame(() => setTimeout(sample, 0))
-  }, RECORD_AFTER_LIFT_MS)
+      const wipe = (): number | null => {
+        const open = '[data-stage]:not([inert]) [data-layer]'
+        const clipped = [...document.querySelectorAll<HTMLElement>(open)].find(
+          (l) => l.style.clipPath.startsWith('circle(')
+        )
+        if (clipped) incoming = clipped
+        if (!incoming) return null
+        const m = /circle\(([-\d.]+)px at ([-\d.]+)px ([-\d.]+)px\)/.exec(
+          incoming.style.clipPath
+        )
+        if (!m) return 1
+        const [R, ox, oy] = [+m[1], +m[2], +m[3]]
+        const w = incoming.offsetWidth
+        const h = incoming.offsetHeight
+        const clamp = (v: number, lo: number, hi: number) =>
+          Math.min(hi, Math.max(lo, v))
+        const r0 = Math.hypot(ox - clamp(ox, 0, w), oy - clamp(oy, 0, h))
+        const r1 = Math.hypot(
+          Math.max(Math.abs(ox), Math.abs(w - ox)),
+          Math.max(Math.abs(oy), Math.abs(h - oy))
+        )
+        return (R - r0) / (r1 - r0)
+      }
+      const snapshot = () => {
+        const d = document.querySelector(selector)!.getBoundingClientRect()
+        const t = performance.now() - t0
+        rec.samples.push({
+          t,
+          finger,
+          disc: { x: d.x + d.width / 2, y: d.y + d.height / 2 },
+          wipe: wipe(),
+        })
+        return t
+      }
+      // The touch-down frame is the drag's origin; a painted frame can miss it.
+      document.addEventListener('touchstart', snapshot, true)
+      const sample = () => {
+        const t = snapshot()
+        if (rec.liftAt !== null && t > rec.liftAt + after) rec.done = true
+        else requestAnimationFrame(() => setTimeout(sample, 0))
+      }
+      requestAnimationFrame(() => setTimeout(sample, 0))
+    },
+    { after: RECORD_AFTER_LIFT_MS, selector }
+  )
   await gesture()
   await page.waitForFunction(
     () => (window as unknown as { __trace: Recorder }).__trace.done,
@@ -424,4 +429,32 @@ export function skipIfSlow(samples: TraceSample[]): void {
     process.platform === 'linux' && framesTooSlow(samples),
     'frames too slow to judge smoothness'
   )
+}
+
+/** Follower offset tracks finger offset on one line through a reversal; a stall at rest leaves it behind. */
+export function checkFollowsThroughRest(
+  samples: TraceSample[],
+  axis: 'x' | 'y' = 'y'
+): void {
+  const drag = samples.filter((s) => s.finger)
+  const [f0, d0] = [drag[0].finger![axis], drag[0].disc[axis]]
+  const f = drag.map((s) => s.finger![axis] - f0)
+  const d = drag.map((s) => s.disc[axis] - d0)
+  const k =
+    f.reduce((a, fi, i) => a + fi * d[i], 0) /
+    f.reduce((a, fi) => a + fi * fi, 0)
+  if (!(k > 0.8 && k < 1.2)) {
+    throw new Error(`reversal slope ${k.toFixed(3)} outside (0.8, 1.2)`)
+  }
+  let [before, now] = [0, 0]
+  for (let i = 1; i < drag.length; i++) {
+    const step = Math.abs(f[i] - f[i - 1])
+    if (step > 0) [before, now] = [now, step]
+    const lag = Math.abs(d[i] - k * f[i])
+    if (lag > Math.max(before, now) + 4) {
+      throw new Error(
+        `follower ${lag.toFixed(1)} px off the finger at t=${drag[i].t.toFixed(0)} ms (finger ${f[i].toFixed(0)} px)`
+      )
+    }
+  }
 }
