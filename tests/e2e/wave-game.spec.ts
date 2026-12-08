@@ -381,6 +381,15 @@ test('wave cues match the pointer @touch', async ({ page }) => {
     await expect(high).toHaveAttribute('data-cue')
     await expect(low).toHaveAttribute('data-cue')
     await expect(steer).toHaveCount(0)
+    // The tap mark's pulse reads a variable that must reach it without the hidden arrow cues.
+    await expect(page.locator('.wave-tap')).toBeAttached()
+    await expect
+      .poll(() =>
+        page
+          .locator('.wave-tap')
+          .evaluate((el) => getComputedStyle(el).animationName)
+      )
+      .toBe('wave-tap-pulse')
     return
   }
   await expect(steer).toBeVisible()

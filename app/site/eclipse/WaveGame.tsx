@@ -186,6 +186,7 @@ export function WaveGame({ launcher, onExit }: Props) {
       tabIndex={-1}
       role="group"
       className="crest-game"
+      style={cueStyle}
       aria-label="Waveboard. Collect the rings and dodge the triangles. Play starts after the two cues. Tap or drag across the waves, or use the up and down arrows."
       data-entering={entering || undefined}
       onPointerDownCapture={(e) => {
@@ -276,7 +277,6 @@ export function WaveGame({ launcher, onExit }: Props) {
           {!started && !touch && (
             <div
               className="wave-cues"
-              style={cueStyle}
               data-cue={cue}
               role="group"
               aria-label="Steer"

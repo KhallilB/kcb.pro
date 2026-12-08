@@ -326,7 +326,7 @@ export function WaveSea({
           className="wave-tap"
           aria-hidden="true"
           cx="260"
-          cy={waveLanes[cue].baseline - 10}
+          cy={waveLanes[cue].baseline + 28}
           r="16"
         />
       )}
