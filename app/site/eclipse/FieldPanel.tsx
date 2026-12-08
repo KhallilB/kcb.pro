@@ -1,5 +1,14 @@
-import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ComponentType,
+  type CSSProperties,
+  type RefObject,
+} from 'react'
 import type { Field } from '@app/eclipse/fields'
+import type { GameEvent } from '@app/eclipse/game-events'
 import { MARKS } from '@app/eclipse/marks'
 import { FIELD } from '@app/eclipse/palette'
 import type { PhaseId } from '@app/portfolio/domain/types'
@@ -10,6 +19,41 @@ import { Icon } from './Icon'
 import { migrateGameCookies } from './migrate-game-cookies'
 import { reportGameEvent } from './report-game-event'
 import { WaveGame } from './WaveGame'
+import { SwitchGame } from './SwitchGame'
+
+interface FieldGameConfig {
+  className: string
+  openLabel: string
+  closeLabel: string
+  pose: number
+  openKeyboard: GameEvent
+  openPointer: GameEvent
+  Component: ComponentType<{
+    launcher: RefObject<HTMLButtonElement | null>
+    onExit(): void
+  }>
+}
+
+const FIELD_GAMES: Record<string, FieldGameConfig> = {
+  waveboard: {
+    className: 'wave-launch',
+    openLabel: 'Ride the waves',
+    closeLabel: 'Close wave game',
+    pose: 0,
+    openKeyboard: 'open-keyboard',
+    openPointer: 'open-pointer',
+    Component: WaveGame,
+  },
+  kbui: {
+    className: 'switch-launch',
+    openLabel: 'Play linked switches',
+    closeLabel: 'Close switch puzzle',
+    pose: 1,
+    openKeyboard: 'switch-open-keyboard',
+    openPointer: 'switch-open-pointer',
+    Component: SwitchGame,
+  },
+}
 
 interface Props {
   field: Field
@@ -52,7 +96,10 @@ export function FieldPanel({
 }: Props) {
   const title = useId()
   const [gamePhase, setGamePhase] = useState<PhaseId | null>(null)
-  const playing = open && gamePhase !== null && gamePhase === phase
+  const game = FIELD_GAMES[field.id]
+  const GameComponent = game?.Component
+  const playing =
+    Boolean(game) && open && gamePhase !== null && gamePhase === phase
   if (gamePhase !== null && !playing) setGamePhase(null)
   const launcher = useRef<HTMLButtonElement>(null)
   function returnToBoard() {
@@ -81,6 +128,7 @@ export function FieldPanel({
             <div
               key={id}
               data-layer={id}
+              data-current-phase={id === phase ? '' : undefined}
               data-playground={
                 id === 'try' && field.playground ? true : undefined
               }
@@ -116,19 +164,21 @@ export function FieldPanel({
             </div>
           )
         })}
-        {playing && <WaveGame launcher={launcher} onExit={returnToBoard} />}
+        {playing && GameComponent && (
+          <GameComponent launcher={launcher} onExit={returnToBoard} />
+        )}
       </div>
       <h2 aria-label={field.name}>
-        {field.id === 'waveboard' && interactive ? (
+        {game && interactive ? (
           <button
             ref={launcher}
             type="button"
-            className="wave-launch"
-            aria-label={playing ? 'Close wave game' : 'Ride the waves'}
+            className={game.className}
+            aria-label={playing ? game.closeLabel : game.openLabel}
             onClick={(event) => {
               if (playing) return returnToBoard()
               const source =
-                event.detail === 0 ? 'open-keyboard' : 'open-pointer'
+                event.detail === 0 ? game.openKeyboard : game.openPointer
               migrateGameCookies()
               reportGameEvent(source)
               onPlaying(false)
@@ -136,7 +186,7 @@ export function FieldPanel({
             }}
           >
             <svg viewBox="0 0 520 380" aria-hidden="true">
-              <Icon def={MARKS[field.mark]} pose={0} />
+              <Icon def={MARKS[field.mark]} pose={game.pose} />
             </svg>
           </button>
         ) : (

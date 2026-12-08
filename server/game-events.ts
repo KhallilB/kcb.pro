@@ -3,6 +3,8 @@ import {
   gameEventMethod,
   gameEventPath,
   gameEvents,
+  gameForEvent,
+  type GameEvent,
 } from '../app/eclipse/game-events'
 
 interface Dataset {
@@ -23,7 +25,9 @@ export function countRequest(request: Request, dataset?: Dataset) {
   if (!event || !gameEvents.some((name) => name === event))
     return new Response(null, { status: 400 })
   if (!dataset) return new Response(null, { status: 503 })
-  dataset.writeDataPoint({ blobs: ['waveboard', event] })
+  dataset.writeDataPoint({
+    blobs: [gameForEvent(event as GameEvent), event],
+  })
   return new Response(null, { status: 204 })
 }
 

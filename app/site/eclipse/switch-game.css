@@ -1,0 +1,468 @@
+.switch-launch {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  vertical-align: middle;
+  line-height: 0;
+  cursor: pointer;
+  transition:
+    scale 150ms ease-out,
+    opacity 150ms ease-out;
+}
+.switch-launch:active {
+  scale: 0.96;
+  opacity: 0.85;
+}
+.switch-launch:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-stage]:not([inert]) .switch-launch svg {
+    transform-origin: center;
+    animation: var(--switch-shake, switch-shake) 4.4s ease-in-out 1.2s infinite;
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  [data-stage]:not([inert]) .switch-launch circle {
+    animation: var(--switch-idle, switch-invitation) 4.4s
+      cubic-bezier(0.45, 0, 0.55, 1) 1.2s infinite;
+    transition:
+      transform 340ms cubic-bezier(0.22, 1, 0.36, 1),
+      fill-opacity 280ms ease-out;
+  }
+  [data-stage]:has(.switch-game[data-phase='flying'])
+    .switch-launch
+    :is(svg, circle) {
+    animation-play-state: paused;
+  }
+  [data-stage]:has(.switch-game:not([data-phase='flying']))
+    .switch-launch
+    :is(svg, circle) {
+    animation-name: none;
+  }
+  .switch-launch:focus-visible svg {
+    --switch-shake: none;
+    transform: scale(1.05);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .switch-launch:hover {
+    --switch-shake: none;
+    --switch-idle: none;
+  }
+  .switch-launch:hover svg {
+    animation: switch-hover-shake 420ms cubic-bezier(0.37, 0, 0.63, 1) both;
+  }
+  .switch-launch:hover circle {
+    transform: translateX(-260px);
+    fill-opacity: 0;
+  }
+}
+
+@keyframes switch-shake {
+  0%,
+  34%,
+  100% {
+    transform: none;
+  }
+  5% {
+    transform: translateX(-1.5px) rotate(-1.6deg) scale(1.03);
+  }
+  10% {
+    transform: translateX(1.6px) rotate(1.6deg) scale(1.04);
+  }
+  15% {
+    transform: translateX(-1.2px) rotate(-1.1deg) scale(1.04);
+  }
+  20% {
+    transform: translateX(0.9px) rotate(0.8deg) scale(1.03);
+  }
+  26% {
+    transform: translateX(-0.4px) rotate(-0.3deg) scale(1.01);
+  }
+}
+
+@keyframes switch-hover-shake {
+  0% {
+    transform: scale(1);
+  }
+  28% {
+    transform: translateX(-1.4px) rotate(-1.4deg) scale(1.05);
+  }
+  58% {
+    transform: translateX(1.1px) rotate(1deg) scale(1.05);
+  }
+  82% {
+    transform: translateX(-0.4px) rotate(-0.3deg) scale(1.045);
+  }
+  100% {
+    transform: scale(1.045);
+  }
+}
+
+@keyframes switch-invitation {
+  0%,
+  34%,
+  100% {
+    transform: translateX(0);
+    fill-opacity: 1;
+  }
+  11%,
+  19% {
+    transform: translateX(-260px);
+    fill-opacity: 0;
+  }
+}
+
+.switch-transfer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 520px;
+  height: 380px;
+  transform-origin: top left;
+  pointer-events: none;
+  z-index: 5;
+  overflow: visible;
+  will-change: transform, opacity;
+}
+
+.switch-game {
+  --mark: var(--bone);
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: 44px 1fr;
+  color: var(--fg);
+  background: var(--accent);
+  container-type: inline-size;
+  outline: none;
+  touch-action: manipulation;
+  transition: background-color 220ms ease-out;
+}
+
+.switch-game[data-phase='flying'] {
+  background-color: transparent;
+}
+.switch-game[data-phase='flying'] .switch-hud,
+.switch-game[data-phase='flying'] .switch-board-box {
+  opacity: 0;
+  pointer-events: none;
+}
+[data-stage]:has(.switch-game[data-phase='flying']) .switch-launch svg {
+  visibility: hidden;
+}
+
+.switch-hud {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  padding-inline: 2px;
+  height: 44px;
+  transition: opacity 220ms ease-out;
+}
+
+.switch-control {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+}
+.switch-control:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+.switch-control svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition:
+    scale 150ms ease-out,
+    opacity 150ms ease-out;
+}
+.switch-control:not(:disabled):active svg {
+  scale: 0.94;
+  opacity: 0.85;
+}
+.switch-control:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: -4px;
+  border-radius: 8px;
+}
+
+.switch-center {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: clamp(10px, 3cqw, 18px);
+  font-variant-numeric: tabular-nums;
+}
+.switch-board-label {
+  font-size: clamp(12px, 2.5cqw, 14px);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.switch-best-label {
+  font-size: clamp(11px, 2.2cqw, 13px);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  opacity: 0.82;
+}
+
+.switch-right {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.switch-counter {
+  display: grid;
+  justify-items: end;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  padding-inline-end: 2px;
+}
+.switch-moves {
+  font-size: clamp(16px, 3.6cqw, 24px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.switch-par {
+  font-size: clamp(9px, 1.8cqw, 11px);
+  font-weight: 650;
+  letter-spacing: 0.08em;
+}
+
+.switch-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  container-type: size;
+}
+
+.switch-board-box {
+  position: relative;
+  width: min(100cqw, calc(100cqh * 322 / 156));
+  height: min(100cqh, calc(100cqw * 156 / 322));
+  transition:
+    opacity 220ms cubic-bezier(0.4, 0, 0.2, 1),
+    transform 220ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.switch-board-box[data-leaving] {
+  opacity: 0;
+  transform: translateY(-10px) scale(0.97);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .switch-board-box[data-board-enter] {
+    animation: switch-board-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .switch-board-box[data-board-enter] .switch-unit {
+    animation: switch-unit-in 280ms cubic-bezier(0.22, 1, 0.36, 1)
+      var(--enter-delay, 0ms) both;
+  }
+  .switch-board-box[data-board-enter] .switch-wire {
+    stroke-dasharray: 1;
+    animation: switch-wire-draw 300ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+  }
+  .switch-game[data-status='cleared'] .switch-unit {
+    animation: switch-clear-wave 360ms cubic-bezier(0.22, 1, 0.36, 1)
+      var(--clear-delay, 0ms) both;
+  }
+}
+
+@keyframes switch-board-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes switch-unit-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes switch-clear-wave {
+  0%,
+  100% {
+    transform: none;
+  }
+  42% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes switch-wire-draw {
+  from {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+.switch-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.switch-wire {
+  fill: none;
+  stroke: var(--mark);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 1;
+  transition:
+    stroke-width 160ms ease-out,
+    opacity 240ms ease-out;
+}
+.switch-wire[data-active='true'] {
+  stroke-width: 3.6;
+}
+.switch-game[data-status='cleared'] .switch-wire {
+  opacity: 0;
+}
+
+.switch-wire-pulse {
+  fill: none;
+  stroke: var(--mark);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 0.3 1;
+  animation: switch-pulse 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes switch-pulse {
+  0% {
+    stroke-dashoffset: 0.3;
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
+}
+
+.switch-track {
+  fill: var(--mark);
+  fill-opacity: 0;
+  stroke: var(--mark);
+  stroke-width: 3.5;
+  transition: fill-opacity 220ms cubic-bezier(0.22, 1, 0.36, 1)
+    var(--flip-delay, 0ms);
+}
+.switch-track[data-on='true'] {
+  fill-opacity: 1;
+}
+
+.switch-thumb {
+  stroke: var(--mark);
+  stroke-width: 3.2;
+  fill: var(--mark);
+  fill-opacity: 0;
+  transform: translateY(var(--thumb-y, 0px));
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1) var(--flip-delay, 0ms),
+    fill 200ms ease-out var(--flip-delay, 0ms),
+    stroke 200ms ease-out var(--flip-delay, 0ms),
+    fill-opacity 200ms ease-out var(--flip-delay, 0ms);
+}
+.switch-thumb[data-on='true'] {
+  fill: var(--fg);
+  stroke: var(--fg);
+  fill-opacity: 1;
+}
+
+.switch-hits {
+  position: absolute;
+  inset: 0;
+}
+.switch-hit {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 999px;
+}
+.switch-hit:focus-visible {
+  outline: 2.5px solid var(--fg);
+  outline-offset: -4px;
+}
+
+.switch-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch-launch,
+  .switch-launch svg,
+  .switch-launch circle,
+  .switch-control svg,
+  .switch-game,
+  .switch-hud,
+  .switch-board-box,
+  .switch-unit,
+  .switch-wire,
+  .switch-track,
+  .switch-thumb {
+    transition: none;
+    animation: none;
+  }
+  .switch-board-box[data-leaving] {
+    opacity: 1;
+    transform: none;
+  }
+  .switch-wire-pulse {
+    display: none;
+  }
+}
