@@ -18,7 +18,7 @@ import { useSite } from '../site'
 import { NotFound } from '../pages/NotFound'
 import { Disc } from './Disc'
 import { Fields } from './Fields'
-import { Stage } from './Stage'
+import { FieldPanel } from './FieldPanel'
 import { BackButton } from './BackButton'
 import { useMotion, useReducedMotion } from './useMotion'
 
@@ -203,7 +203,7 @@ function Scene({ route }: { route: SiteRoute }) {
         onToggleWatch={toggleWatch}
       />
       {fields.map((field) => (
-        <Stage
+        <FieldPanel
           key={field.id}
           field={field}
           open={field === active}

@@ -9,7 +9,7 @@ import { content, profile } from '@app/portfolio/content'
 import { Fields } from './Fields'
 import { Disc } from './Disc'
 import { ProjectViewNav } from './ProjectViewNav'
-import { Stage } from './Stage'
+import { FieldPanel } from './FieldPanel'
 import { BackButton } from './BackButton'
 
 function demoFields() {
@@ -45,7 +45,7 @@ function homeDom(fields = demoFields()) {
         }),
         h(ProjectViewNav, { field: fields[0], phase: 'try', onPoint: () => {} }),
         ...fields.map((field) =>
-          h(Stage, { field, key: field.id, open: false })
+          h(FieldPanel, { field, key: field.id, open: false })
         ),
         h(BackButton, { to: '/' })
       )

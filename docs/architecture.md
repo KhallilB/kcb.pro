@@ -32,7 +32,7 @@ React Router owns the current place. Following a field link, opening the bio, or
 | Animation scheduling, reduced motion and remeasurement | `app/site/eclipse/useMotion.ts` |
 | Reading content sizes and writing the frame into the DOM | `app/site/eclipse/paint.ts` |
 | Layout, type and styles before hydration | `app/styles/eclipse.css` |
-| Project view availability and rendering | `app/eclipse/phases.ts` and `app/site/eclipse/Stage.tsx` |
+| Project view availability and rendering | `app/eclipse/phases.ts` and `app/site/eclipse/FieldPanel.tsx` |
 
 The core modules are independent of the DOM. After hydration, the motion loop advances springs with elapsed time. A timer keeps them moving if animation frames stall. Reduced motion snaps to the target. The bio scrolls within the disc when its paragraphs exceed the available room.
 
