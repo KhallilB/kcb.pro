@@ -247,24 +247,26 @@ export function WaveGame({ launcher, onExit }: Props) {
       ) : (
         <>
           <div className="wave-hud">
-            <Control icon="back" label="Back to board" onClick={onExit} />
-            {finished
-              ? !settling && (
-                  <Control
-                    icon="replay"
-                    label="Play again"
-                    className="wave-replay"
-                    onClick={replay}
-                  />
-                )
-              : started &&
-                !reduced && (
-                  <Control
-                    icon={paused ? 'resume' : 'pause'}
-                    label={paused ? 'Resume' : 'Pause'}
-                    onClick={() => setPaused(!paused)}
-                  />
-                )}
+            <div className="wave-actions">
+              <Control icon="back" label="Back to board" onClick={onExit} />
+              {finished
+                ? !settling && (
+                    <Control
+                      icon="replay"
+                      label="Play again"
+                      className="wave-replay"
+                      onClick={replay}
+                    />
+                  )
+                : started &&
+                  !reduced && (
+                    <Control
+                      icon={paused ? 'resume' : 'pause'}
+                      label={paused ? 'Resume' : 'Pause'}
+                      onClick={() => setPaused(!paused)}
+                    />
+                  )}
+            </div>
             {started && (
               <div className="wave-count">
                 <span

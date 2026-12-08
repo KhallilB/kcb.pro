@@ -92,7 +92,7 @@
   isolation: isolate;
   color: var(--fg);
   background: var(--accent);
-  container-type: inline-size;
+  container-type: size;
   outline: none;
   touch-action: none;
   transition: background-color 280ms ease-out;
@@ -102,7 +102,14 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  transition: opacity 240ms ease-out;
+  transform-origin: center;
+  transition:
+    opacity 440ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 440ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.crest-game[data-settled] .crest-water {
+  opacity: 0.1;
+  transform: scale(0.96);
 }
 .crest-transfer {
   position: fixed;
@@ -131,10 +138,26 @@
   position: absolute;
   inset: 0 1.5% auto;
   display: grid;
-  grid-template-columns: auto auto 1fr;
+  grid-template-columns: auto 1fr;
   align-items: start;
   pointer-events: none;
   transition: opacity 240ms ease-out;
+}
+.wave-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  width: fit-content;
+  transform-origin: center;
+  transition:
+    transform 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    gap 460ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.crest-game[data-settled] .wave-actions {
+  gap: 14px;
+  transform: translate(calc(50cqw - 1.5cqw - 50%), calc(50cqh - 50%))
+    scale(1.75);
 }
 .wave-control {
   display: grid;
@@ -144,9 +167,20 @@
   padding: 0;
   color: inherit;
   border: 0;
+  border-radius: 999px;
   background: transparent;
   cursor: pointer;
   pointer-events: auto;
+  transition: box-shadow 260ms ease-out;
+}
+.crest-game[data-settled] .wave-actions .wave-control {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 28%, transparent);
+}
+@media (hover: hover) {
+  .crest-game[data-settled] .wave-actions .wave-control:hover {
+    box-shadow: inset 0 0 0 1px
+      color-mix(in srgb, currentColor 65%, transparent);
+  }
 }
 .wave-control svg {
   width: 18px;
@@ -158,7 +192,7 @@
   stroke-linejoin: round;
 }
 .wave-count {
-  grid-column: 3;
+  grid-column: 2;
   display: flex;
   align-items: center;
   gap: clamp(8px, 1.8cqw, 14px);
@@ -267,20 +301,17 @@
     transform-origin: right center;
     animation: wave-score-enter 280ms ease-out both;
   }
-  .wave-hud:has(.wave-count) > button:nth-child(2) {
+  .wave-hud:has(.wave-count) .wave-actions > button:nth-child(2) {
     animation: wave-cues-enter 200ms ease-out both;
   }
-  .wave-hud > .wave-replay {
-    animation: wave-replay-in 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  .wave-actions > .wave-replay {
+    animation: wave-replay-in 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
   .wave-replay svg {
     transition:
       transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
       scale 150ms ease-out,
       opacity 150ms ease-out;
-  }
-  .crest-game[data-settled] .crest-water [data-icon] {
-    animation: wave-calm-rest 3.2s ease-in-out infinite;
   }
   .crest-game[data-replaying] .crest-water [data-icon] {
     transform-box: fill-box;
@@ -300,15 +331,6 @@
     to {
       opacity: 1;
       transform: none;
-    }
-  }
-  @keyframes wave-calm-rest {
-    0%,
-    100% {
-      opacity: 1;
-    }
-    50% {
-      opacity: 0.84;
     }
   }
   @keyframes wave-retry-swell {
@@ -563,8 +585,13 @@
   .crest-game,
   .crest-water,
   .wave-hud,
+  .wave-actions,
+  .wave-control,
   .wave-control svg,
   .wave-launch {
     transition: none;
+  }
+  .crest-game[data-settled] .crest-water {
+    transform: none;
   }
 }
