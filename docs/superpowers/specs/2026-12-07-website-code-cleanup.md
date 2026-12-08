@@ -2,9 +2,9 @@
 
 **Cleanup specification · 7 December 2026 · Based on `main` at `4b0dc81`**
 
-The current change covers delivery slices 1, 2 and 6 below, including removal of the two unused local demos. An author can add a project with existing marks and views through catalog data. When the home artwork changes, the author also updates the share image, its description and affected launch expectations. Project route resolution, prerendering and the game launcher need no new branch.
+The first change covered slices 1, 2 and 6, including removal of the two unused local demos. An author can add a project with existing marks and views through catalog data. When the home artwork changes, the author also updates the share image, its description and affected launch expectations. Project route resolution, prerendering and the game launcher need no new branch.
 
-CI must exercise the same build it uploads. Broader catalog, component, motion and game refactors stay deferred until work in those areas provides a reason to change them.
+CI exercises the build it uploads. The delivery table links the follow-up changes for catalog and media types, scene motion, and game storage.
 
 ## The behavior to protect
 
@@ -47,18 +47,18 @@ The share image is a screenshot of the home artwork. Recapture `public/og.png` w
 
 **Demo decision for this change.** Remove both local demos. On the base commit Waveboard had no Try view and kbui’s Try always selected the external playground. The local controls supplied the only runtime imports of the kbui packages. Remove the task-board simulation and its tests, local controls, demo IDs and registration, both dependencies, their version check, and the kbui-only Renovate rules, workflow and tests. Keep the public kbui package link, iframe state, mark fallback, Waveboard video and separate hidden game. An embedded playground now enables Try directly. [View selection](../../../app/eclipse/phases.ts) · [Panel tests](../../../app/site/eclipse/FieldPanel.test.tsx) · [Package manifest](../../../package.json)
 
-**Deferred catalog work (delivery slice 3).** The complete catalog includes hidden entries. The listed catalog filters unlisted projects and retains studies at different statuses. If changing these exports, use `fullCatalog` and `listedCatalog` and continue validating all records before prerendering.
+**Catalogs (delivery slice 3).** The build validates every record in `fullCatalog` before prerendering. Public routes use `listedCatalog`, which filters unlisted projects and retains studies at different statuses.
 
 - **Media.** Make image and video separate variants of `Media`, discriminated by the existing `kind`. Keep dimensions, source and alt text common. Require a poster for video and keep its optional MP4 source. Type the Watch and Look props to accept their own variants. Preserve validation of hand-edited records, image order, captions and asset paths. [Content types](../../../app/portfolio/domain/types.ts) · [Watch](../../../app/site/eclipse/phases/Watch.tsx) · [Look](../../../app/site/eclipse/phases/Look.tsx)
 - **Legacy code.** A reference search found `nowBuilding`, `featured` and `workIndex` used only by tests outside their definitions in active code. `findProject` had no active caller. Check each against current authoring rules before deletion. Replace an obsolete assertion only after identifying which publishing rule still matters. Preserve hidden records and their validation, including study references, regardless of which selectors retire. Keep the historical book under its existing archive and tag. [Catalog helpers](../../../app/portfolio/domain/catalog.ts) · [Content expectations](../../../app/portfolio/content/content.test.ts) · [Archive](../../../archive/tome/README.md)
 
 **Done when** a fixture can add a third field with an existing mark, publish two eligible studies and add an image to a project. Assert field order, available views and canonical paths. A hidden project stays absent from public routes and still fails validation if its content is invalid. Reuse the [catalog fixtures](../../../app/portfolio/domain/fixtures.ts) and [validator cases](../../../app/portfolio/domain/validate.test.ts).
 
-## 3. Name components by what visitors use (deferred)
+## 3. Name components by what visitors use
 
 Keep Eclipse, Disc and Field where code describes the artwork. Use task names for interactive components. Rename files, exports, imports and colocated tests in the same change. Keep stable DOM hooks while renaming TypeScript symbols. React, CSS, animation and browser tests all consume those hooks.
 
-| Current | Proposed | Responsibility |
+| Previous name | Current name | Responsibility |
 | --- | --- | --- |
 | `Moons` | `ContactLinks` | Email, GitHub, LinkedIn and résumé around the home disc. |
 | `Orbit` | `ProjectViewNav` | Switch between available views and control playback on Watch. |
@@ -75,7 +75,7 @@ Keep the router in charge of the requested side and view. The displayed side can
 
 **Done when** the old component names have no active imports, navigating by pointer and keyboard reaches the same views, and opening or closing the game returns focus to the intended control. Check the first server render, hydrated state, rapid side changes in a Studies fixture, and the existing iframe identity assertion.
 
-## 4. Separate motion calculations from browser work (deferred)
+## 4. Separate motion calculations from browser work
 
 Keep the existing flow from geometry and spring state to a frame, then to SVG and CSS. It lets a maintainer change a curve without needing a browser. The harder part is tracing a transition across `useMotion` and `paint`. The hook owns animation frames, fallback timers, observers, font events and cleanup. The painter both measures content and applies frames. [Motion loop](../../../app/site/eclipse/useMotion.ts) · [Frame calculation](../../../app/eclipse/frame.ts) · [DOM updates](../../../app/site/eclipse/paint.ts)
 
@@ -107,13 +107,13 @@ At the base commit, CI typechecked twice, selected the SSR integration test twic
 
 | Order | Independently reviewable change | Evidence to keep |
 | --- | --- | --- |
-| 1 · current | Correct the guides and document publication checks. | Eight canonical paths, fixed palettes and the share-image procedure match the source. |
-| 2 · current | Separate route formatting from parsing and pass the catalog through SSR and browser metadata. | Every emitted field view round-trips. An injected study has the correct HTML, title and metadata. |
-| Demo removal · current | Retire both unreachable renderers and their dependency tooling before catalog or CI cleanup. | Watch, the embedded playground, the Try mark fallback and the separate wave game retain coverage. |
-| 6 · current | Build once, run disjoint unit and SSR suites, serve that output to Chromium and upload it after success. | Frozen install, test selection, built artifact and workflow conditions. |
-| 3 · deferred | Tighten catalog and media types when the authoring model next changes. | Third-project and Studies fixtures, validation and caller evidence. |
-| 4 · deferred | Revisit component names and the motion split with the next motion change. | Preserve the first-open tab sequence, focus, first paint and layout. Measure any performance claim. |
-| 5 | Separate score persistence and event sending. Migrate existing game cookies to local storage. | Consent, local score migration, offline play and worker responses. |
+| 1 · [#176](https://github.com/KhallilB/kcb.pro/pull/176) | Correct the guides and document publication checks. | Eight canonical paths, fixed palettes and the share-image procedure match the source. |
+| 2 · [#176](https://github.com/KhallilB/kcb.pro/pull/176) | Separate route formatting from parsing and pass the catalog through SSR and browser metadata. | Every emitted field view round-trips. An injected study has the correct HTML, title and metadata. |
+| Demo removal · [#176](https://github.com/KhallilB/kcb.pro/pull/176) | Retire both unreachable renderers and their dependency tooling before catalog or CI cleanup. | Watch, the embedded playground, the Try mark fallback and the separate wave game retain coverage. |
+| 6 · [#176](https://github.com/KhallilB/kcb.pro/pull/176) | Build once, run disjoint unit and SSR suites, serve that output to Chromium and upload it after success. | Frozen install, test selection, built artifact and workflow conditions. |
+| 3 · [#179](https://github.com/KhallilB/kcb.pro/pull/179) | Tighten catalog and media types. | Third-project and Studies fixtures, validation and caller evidence. |
+| 4 · [#180](https://github.com/KhallilB/kcb.pro/pull/180) | Rename scene components and separate scheduling, measurement and painting. | Preserve the first-open tab sequence, focus, first paint and layout. Measure any performance claim. |
+| 5 · [#178](https://github.com/KhallilB/kcb.pro/pull/178) | Separate score persistence and event sending. Migrate existing game cookies to local storage. | Consent, local score migration, offline play and worker responses. |
 
 Use pure tests for catalog, route and game rules. Use component tests for focus, active views and iframe identity. Use SSR tests for the initial markup and Playwright against built files for HTTP, browser history, real geometry and media behavior. When touching the broad smoke suite, group the affected cases by visitor task and replace review-round labels with the behavior they protect. Keep selectors based on roles and accessible names for interactions, with geometry selectors reserved for assertions about rendering.
 
