@@ -52,8 +52,8 @@ jobs:
       - name: Integration tests
         run: bun run test:integration
 
-      - name: Install Playwright browser
-        run: bunx playwright install --with-deps chromium
+      - name: Install Playwright browsers
+        run: bunx playwright install --with-deps chromium webkit firefox
 
       - name: E2E tests
         run: bun run test:e2e

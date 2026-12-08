@@ -57,7 +57,7 @@ If CI is unavailable, start from a clean, current checkout of `main`. Use a Wran
 
 ```sh
 bun install --frozen-lockfile
-bunx playwright install chromium
+bunx playwright install chromium webkit firefox
 bunx wrangler login
 bun run check && bun run deploy
 ```

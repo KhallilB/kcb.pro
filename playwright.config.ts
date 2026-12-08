@@ -1,4 +1,4 @@
-import { defineConfig } from '@playwright/test'
+import { defineConfig, devices } from '@playwright/test'
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -13,6 +13,16 @@ export default defineConfig({
   projects: [
     { name: 'desktop', grepInvert: /@touch/ },
     {
+      name: 'desktop-webkit',
+      grepInvert: /@touch/,
+      use: { browserName: 'webkit' },
+    },
+    {
+      name: 'desktop-firefox',
+      grepInvert: /@touch/,
+      use: { browserName: 'firefox' },
+    },
+    {
       name: 'mobile',
       grep: /@touch/,
       use: {
@@ -20,6 +30,16 @@ export default defineConfig({
         viewport: { width: 390, height: 844 },
         hasTouch: true,
         isMobile: true,
+      },
+    },
+    { name: 'mobile-webkit', grep: /@touch/, use: { ...devices['iPhone 15'] } },
+    {
+      name: 'mobile-firefox',
+      grep: /@touch/,
+      use: {
+        browserName: 'firefox',
+        viewport: { width: 390, height: 844 },
+        hasTouch: true,
       },
     },
   ],

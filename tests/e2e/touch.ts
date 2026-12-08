@@ -1,27 +1,336 @@
+import { test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
-type Point = { x: number; y: number }
+export type Point = { x: number; y: number }
 
-export async function swipe(page: Page, from: Point, to: Point, ms = 250) {
-  const cdp = await page.context().newCDPSession(page)
+export type TraceSample = {
+  t: number
+  finger: Point | null
+  disc: Point
+  wipe: number | null
+}
+
+export function at(page: Page, fx: number, fy: number): Point {
+  const v = page.viewportSize()!
+  return { x: v.width * fx, y: v.height * fy }
+}
+
+export function native(page: Page): boolean {
+  return page.context().browser()?.browserType().name() === 'chromium'
+}
+
+type Finger = {
+  move(p: Point, atMs?: number): Promise<void>
+  up(opts?: { click?: boolean; atMs?: number }): Promise<void>
+}
+
+type Phase = 'start' | 'move' | 'end'
+
+/** Dispatches a pointer event, then the touch event, at the target fixed at touchstart. */
+async function dispatch(
+  page: Page,
+  phase: Phase,
+  p: Point,
+  click = false
+): Promise<void> {
+  await page.evaluate(
+    ({ phase, p, click }) => {
+      const w = window as unknown as { __touchTarget?: Element }
+      if (phase === 'start') {
+        w.__touchTarget = document.elementFromPoint(p.x, p.y) ?? document.body
+      }
+      const target = w.__touchTarget!
+      const pointerType = {
+        start: 'pointerdown',
+        move: 'pointermove',
+        end: 'pointerup',
+      }[phase]
+      target.dispatchEvent(
+        new PointerEvent(pointerType, {
+          pointerType: 'touch',
+          pointerId: 1,
+          isPrimary: true,
+          button: 0,
+          buttons: phase === 'end' ? 0 : 1,
+          clientX: p.x,
+          clientY: p.y,
+          bubbles: true,
+          cancelable: true,
+          composed: true,
+        })
+      )
+      // WebKit has no Touch constructor and wants TouchLists; Gecko is the reverse.
+      const pageX = p.x + window.scrollX
+      const pageY = p.y + window.scrollY
+      const touch = document.createTouch
+        ? document.createTouch(
+            window,
+            target,
+            0,
+            pageX,
+            pageY,
+            p.x,
+            p.y,
+            p.x,
+            p.y
+          )
+        : new Touch({
+            identifier: 0,
+            target,
+            clientX: p.x,
+            clientY: p.y,
+            pageX,
+            pageY,
+          })
+      const list = (...t: Touch[]) =>
+        document.createTouchList ? document.createTouchList(...t) : t
+      const live = phase === 'end' ? list() : list(touch)
+      target.dispatchEvent(
+        new TouchEvent(
+          { start: 'touchstart', move: 'touchmove', end: 'touchend' }[phase],
+          {
+            touches: live,
+            targetTouches: live,
+            changedTouches: list(touch),
+            bubbles: true,
+            cancelable: true,
+            composed: true,
+          }
+        )
+      )
+      if (phase === 'end' && click) {
+        target.dispatchEvent(
+          new MouseEvent('click', {
+            clientX: p.x,
+            clientY: p.y,
+            bubbles: true,
+            cancelable: true,
+            composed: true,
+          })
+        )
+      }
+    },
+    { phase, p, click }
+  )
+}
+
+export async function finger(page: Page, start: Point): Promise<Finger> {
+  if (native(page)) {
+    const cdp = await page.context().newCDPSession(page)
+    const t0 = Date.now() / 1000
+    // A caller-planned offset keeps event times off CDP's per-step latency.
+    const send = (type: string, atMs?: number, p?: Point) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: p ? [{ x: p.x, y: p.y }] : [],
+        timestamp: atMs === undefined ? Date.now() / 1000 : t0 + atMs / 1000,
+      })
+    await send('touchStart', 0, start)
+    return {
+      move: async (p, atMs) => void (await send('touchMove', atMs, p)),
+      up: async (opts) => {
+        await send('touchEnd', opts?.atMs)
+        await cdp.detach()
+      },
+    }
+  }
+  let last = start
+  await dispatch(page, 'start', start)
+  return {
+    move: async (p) => {
+      last = p
+      await dispatch(page, 'move', p)
+    },
+    up: async (opts) => dispatch(page, 'end', last, opts?.click),
+  }
+}
+
+export async function swipe(
+  page: Page,
+  from: Point,
+  to: Point,
+  ms = 250,
+  opts?: { click?: boolean }
+) {
   const steps = 12
-  const start = Date.now() / 1000
-  // Event times follow the planned schedule, not CDP's per-step latency.
-  const send = (type: string, step: number, p?: Point) =>
-    cdp.send('Input.dispatchTouchEvent', {
-      type,
-      touchPoints: p ? [{ x: p.x, y: p.y }] : [],
-      timestamp: start + (ms / 1000) * (step / steps),
-    })
-  await send('touchStart', 0, from)
+  const f = await finger(page, from)
   for (let i = 1; i <= steps; i++) {
     await page.waitForTimeout(ms / steps)
     const t = i / steps
-    await send('touchMove', i, {
-      x: from.x + (to.x - from.x) * t,
-      y: from.y + (to.y - from.y) * t,
-    })
+    await f.move(
+      { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t },
+      ms * t
+    )
   }
-  await send('touchEnd', steps)
-  await cdp.detach()
+  await f.up({ ...opts, atMs: ms })
+}
+
+type Recorder = {
+  samples: TraceSample[]
+  liftAt: number | null
+  done: boolean
+}
+
+/** Samples finger, disc and wipe once per painted frame until 1 s after the lift. */
+export async function trace(
+  page: Page,
+  gesture: () => Promise<void>,
+  follow: 'disc' | 'wipe'
+): Promise<TraceSample[]> {
+  await page.evaluate(() => {
+    const w = window as unknown as { __trace: Recorder }
+    const rec: Recorder = { samples: [], liftAt: null, done: false }
+    w.__trace = rec
+    let finger: Point | null = null
+    let incoming: HTMLElement | null = null
+    const t0 = performance.now()
+    const keep = (e: TouchEvent) => {
+      const touch = e.touches[0] ?? e.changedTouches[0]
+      finger = touch ? { x: touch.clientX, y: touch.clientY } : null
+    }
+    document.addEventListener('touchstart', keep, true)
+    document.addEventListener('touchmove', keep, true)
+    document.addEventListener(
+      'touchend',
+      () => {
+        finger = null
+        rec.liftAt = performance.now() - t0
+      },
+      true
+    )
+    const wipe = (): number | null => {
+      const open = '[data-stage]:not([inert]) [data-layer]'
+      const clipped = [...document.querySelectorAll<HTMLElement>(open)].find(
+        (l) => l.style.clipPath.startsWith('circle(')
+      )
+      if (clipped) incoming = clipped
+      if (!incoming) return null
+      const m = /circle\(([-\d.]+)px at ([-\d.]+)px ([-\d.]+)px\)/.exec(
+        incoming.style.clipPath
+      )
+      if (!m) return 1
+      const [R, ox, oy] = [+m[1], +m[2], +m[3]]
+      const w = incoming.offsetWidth
+      const h = incoming.offsetHeight
+      const clamp = (v: number, lo: number, hi: number) =>
+        Math.min(hi, Math.max(lo, v))
+      const r0 = Math.hypot(ox - clamp(ox, 0, w), oy - clamp(oy, 0, h))
+      const r1 = Math.hypot(
+        Math.max(Math.abs(ox), Math.abs(w - ox)),
+        Math.max(Math.abs(oy), Math.abs(h - oy))
+      )
+      return (R - r0) / (r1 - r0)
+    }
+    const sample = () => {
+      const d = document
+        .querySelector("[data-part='disc']")!
+        .getBoundingClientRect()
+      const t = performance.now() - t0
+      rec.samples.push({
+        t,
+        finger,
+        disc: { x: d.x + d.width / 2, y: d.y + d.height / 2 },
+        wipe: wipe(),
+      })
+      if (rec.liftAt !== null && t > rec.liftAt + 1000) rec.done = true
+      else requestAnimationFrame(() => setTimeout(sample, 0))
+    }
+    requestAnimationFrame(() => setTimeout(sample, 0))
+  })
+  await gesture()
+  await page.waitForFunction(
+    () => (window as unknown as { __trace: Recorder }).__trace.done,
+    undefined,
+    { timeout: 5000 }
+  )
+  const samples = await page.evaluate(
+    () => (window as unknown as { __trace: Recorder }).__trace.samples
+  )
+  const gaps = samples.slice(1).map((s, i) => s.t - samples[i].t)
+  const sorted = [...gaps].sort((a, b) => a - b)
+  const at = (q: number) =>
+    sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))]
+  await test.info().attach('frames', {
+    body: JSON.stringify({
+      follow,
+      frames: samples.length,
+      p50: at(0.5),
+      p95: at(0.95),
+      max: sorted[sorted.length - 1],
+    }),
+    contentType: 'application/json',
+  })
+  return samples
+}
+
+type Gesture = {
+  axis: 'x' | 'y'
+  direction: 1 | -1
+  travel: number
+  follow: 'disc' | 'wipe'
+}
+
+/** Throws on the first broken rule; every bound is in finger-travel units. */
+export function checkTrace(samples: TraceSample[], g: Gesture): void {
+  const px = 1 / g.travel
+  const lift = samples.findIndex(
+    (s, i) => s.finger === null && samples.slice(0, i).some((x) => x.finger)
+  )
+  if (lift < 0) throw new Error('trace: finger never lifted')
+  const drag = samples.slice(0, lift).filter((s) => s.finger)
+  if (drag.length < 3) throw new Error(`trace: only ${drag.length} drag frames`)
+  const first = drag[0].finger!
+  const d0 = samples[0].disc
+  const dEnd = samples[samples.length - 1].disc
+  const span = (dEnd.x - d0.x) ** 2 + (dEnd.y - d0.y) ** 2
+  const clamp = (v: number) => Math.min(1, Math.max(0, v))
+  const fp = (s: TraceSample) =>
+    s.finger
+      ? clamp(((s.finger[g.axis] - first[g.axis]) * g.direction) / g.travel)
+      : NaN
+  const p = (s: TraceSample) =>
+    g.follow === 'wipe'
+      ? (s.wipe ?? 0)
+      : ((s.disc.x - d0.x) * (dEnd.x - d0.x) +
+          (s.disc.y - d0.y) * (dEnd.y - d0.y)) /
+        span
+  const idx = samples.slice(0, lift).flatMap((s, i) => (s.finger ? [i] : []))
+  const frame = (i: number) => `frame ${i} (t=${samples[i].t.toFixed(0)} ms)`
+  let prevDfp = 0
+  for (let k = 1; k < idx.length; k++) {
+    const [a, b] = [idx[k - 1], idx[k]]
+    const dfp = fp(samples[b]) - fp(samples[a])
+    const dp = p(samples[b]) - p(samples[a])
+    if (dfp >= 0 && dp < -0.5 * px)
+      throw new Error(
+        `follower moved against the finger at ${frame(b)}: ${dp / px} px`
+      )
+    if (Math.abs(dp) > Math.max(Math.abs(dfp), Math.abs(prevDfp)) + 4 * px)
+      throw new Error(
+        `follower jumped ${(dp / px).toFixed(1)} px at ${frame(b)}`
+      )
+    prevDfp = dfp
+  }
+  const last = idx[idx.length - 1]
+  // Input arrives slower than frames, so the last dragged step is one whole input interval.
+  const moved = (a: number, b: number) =>
+    samples[a].finger!.x !== samples[b].finger!.x ||
+    samples[a].finger!.y !== samples[b].finger!.y
+  let c = idx.length - 1
+  while (c > 0 && !moved(idx[c], idx[idx.length - 1])) c--
+  while (c > 0 && !moved(idx[c - 1], idx[c])) c--
+  const stepBefore = Math.abs(p(samples[last]) - p(samples[idx[c]]))
+  const step = p(samples[lift]) - p(samples[last])
+  if (step < -0.5 * px || Math.abs(step) > stepBefore + 4 * px)
+    throw new Error(
+      `release at ${frame(lift)} stepped ${(step / px).toFixed(1)} px after a ${(stepBefore / px).toFixed(1)} px drag step`
+    )
+  let settled = lift
+  for (let i = lift + 1; i < samples.length; i++)
+    if (Math.abs(p(samples[i]) - p(samples[i - 1])) > 0.5 * px) settled = i
+  const liftT = samples[lift].t
+  if (samples[settled].t - liftT > 1000)
+    throw new Error(
+      `still moving ${(samples[settled].t - liftT).toFixed(0)} ms after the lift`
+    )
 }

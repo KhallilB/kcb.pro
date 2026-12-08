@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { swipe } from './touch'
+import { at, checkTrace, native, swipe, trace, type TraceSample } from './touch'
 
 test('foundations: no tap flash, manipulation on root, overscroll none @touch', async ({
   page,
@@ -8,7 +8,9 @@ test('foundations: no tap flash, manipulation on root, overscroll none @touch', 
   const style = await page.evaluate(() => {
     const root = getComputedStyle(document.documentElement)
     return {
-      tap: root.getPropertyValue('-webkit-tap-highlight-color'),
+      tap: CSS.supports('-webkit-tap-highlight-color', 'transparent')
+        ? root.getPropertyValue('-webkit-tap-highlight-color')
+        : 'rgba(0, 0, 0, 0)',
       action: root.touchAction,
       html: root.overscrollBehaviorY,
       body: getComputedStyle(document.body).overscrollBehaviorY,
@@ -47,7 +49,7 @@ test('swipe helper delivers a touch sequence @touch', async ({ page }) => {
     w.moves = 0
     document.addEventListener('touchmove', () => w.moves++)
   })
-  await swipe(page, { x: 200, y: 400 }, { x: 200, y: 600 })
+  await swipe(page, at(page, 0.5, 0.45), at(page, 0.5, 0.7))
   expect(
     await page.evaluate(() => (window as unknown as { moves: number }).moves)
   ).toBe(12)
@@ -57,21 +59,21 @@ test('drag down closes a project @touch', async ({ page }) => {
   await page.goto('/work/kbui')
   await expect(page.locator('[data-part="root"][data-live]')).toBeAttached()
   // Starts on the field's margin: the playground iframe below keeps its own touches.
-  await swipe(page, { x: 195, y: 100 }, { x: 195, y: 500 }, 500)
+  await swipe(page, at(page, 0.5, 0.12), at(page, 0.5, 0.6), 500)
   await expect(page).toHaveURL(/\/$/)
 })
 
 test('drag down at the top of Read closes @touch', async ({ page }) => {
   await page.goto('/work/kbui/read')
   await expect(page.locator('[data-part="root"][data-live]')).toBeAttached()
-  await swipe(page, { x: 195, y: 300 }, { x: 195, y: 700 }, 500)
+  await swipe(page, at(page, 0.5, 0.36), at(page, 0.5, 0.83), 500)
   await expect(page).toHaveURL(/\/$/)
 })
 
 test('a fast short flick closes @touch', async ({ page }) => {
   await page.goto('/work/kbui')
   await expect(page.locator('[data-part="root"][data-live]')).toBeAttached()
-  await swipe(page, { x: 195, y: 100 }, { x: 195, y: 220 }, 80)
+  await swipe(page, at(page, 0.5, 0.12), at(page, 0.5, 0.26), 80)
   await expect(page).toHaveURL(/\/$/)
 })
 
@@ -83,7 +85,7 @@ test('a cancelled drag on a link does not follow it @touch', async ({
   const look = page.getByRole('link', { name: 'Look' })
   const box = (await look.boundingBox())!
   const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
-  await swipe(page, from, { x: from.x, y: from.y + 40 }, 600)
+  await swipe(page, from, { x: from.x, y: from.y + 40 }, 600, { click: true })
   await page.waitForTimeout(300)
   await expect(page).toHaveURL(/\/work\/kbui$/)
 })
@@ -95,7 +97,7 @@ test('a sideways swipe changes the view without a new history entry @touch', asy
   await expect(page.locator('[data-part="root"][data-live]')).toBeAttached()
   const entries = await page.evaluate(() => history.length)
   // Starts on the field's margin: the playground iframe below keeps its own touches.
-  await swipe(page, { x: 330, y: 100 }, { x: 60, y: 100 }, 400)
+  await swipe(page, at(page, 0.85, 0.12), at(page, 0.15, 0.12), 400)
   await expect(page).toHaveURL(/\/work\/kbui\/look$/)
   expect(await page.evaluate(() => history.length)).toBe(entries)
 })
@@ -110,7 +112,12 @@ test('a gallery swipe changes the shot and counter @touch', async ({
   const box = (await strip.boundingBox())!
   const y = box.y + box.height / 2
   const x = box.x + box.width / 2
-  await swipe(page, { x: x + 100, y }, { x: x - 100, y }, 400)
+  if (native(page)) await swipe(page, { x: x + 100, y }, { x: x - 100, y }, 400)
+  // Synthetic touches cannot drive native scrolling, so scroll the strip itself.
+  else
+    await strip.evaluate((el) =>
+      el.scrollBy({ left: el.clientWidth, behavior: 'smooth' })
+    )
   await expect(counter).toHaveText('2 / 3')
   await expect(page).toHaveURL(/\/work\/kbui\/look$/)
 })
@@ -137,4 +144,80 @@ test('wrapping jumps without scrolling past every shot @touch', async ({
   )
   // An instant wrap lands in one scroll event, not a pass through shot 2.
   expect(seen.some((x) => x > width * 0.4 && x < width * 1.6)).toBe(false)
+})
+
+test('closing by drag stays smooth @touch', async ({ page }) => {
+  await page.goto('/work/kbui')
+  await expect(page.locator('[data-part="root"][data-live]')).toBeAttached()
+  const samples = await trace(
+    page,
+    () => swipe(page, at(page, 0.5, 0.12), at(page, 0.5, 0.6), 400),
+    'disc'
+  )
+  const height = await page.evaluate(() => innerHeight)
+  checkTrace(samples, {
+    axis: 'y',
+    direction: 1,
+    travel: 0.45 * height,
+    follow: 'disc',
+  })
+  await expect(page).toHaveURL(/\/$/)
+})
+
+test('a phase swipe stays smooth @touch', async ({ page }) => {
+  await page.goto('/work/kbui')
+  await expect(page.locator('[data-part="root"][data-live]')).toBeAttached()
+  const samples = await trace(
+    page,
+    () => swipe(page, at(page, 0.85, 0.12), at(page, 0.15, 0.12), 400),
+    'wipe'
+  )
+  const stageWidth = await page
+    .locator('[data-stage]:not([inert])')
+    .evaluate((el) => el.getBoundingClientRect().width)
+  checkTrace(samples, {
+    axis: 'x',
+    direction: -1,
+    travel: 0.6 * stageWidth,
+    follow: 'wipe',
+  })
+  await expect(page).toHaveURL(/\/work\/kbui\/look$/)
+})
+
+test('checkTrace catches a reversal, a jump, a snap back and a slow settle @touch', () => {
+  const g = { axis: 'y', direction: 1, travel: 400, follow: 'disc' } as const
+  // 20 drag frames at 20 px, a lift, then settling; disc x follows finger y 1:1.
+  const make = (disc: (i: number) => number, frames = 140): TraceSample[] =>
+    Array.from({ length: frames }, (_, i) => ({
+      t: i * 16,
+      finger: i < 20 ? { x: 0, y: i * 20 } : null,
+      disc: { x: disc(i), y: 0 },
+      wipe: null,
+    }))
+  const clean = (i: number) =>
+    i < 20 ? i * 20 : 380 + 20 * (1 - Math.exp(-(i - 20) / 6))
+  expect(() => checkTrace(make(clean), g)).not.toThrow()
+  const reversal = (i: number) => (i === 5 ? 60 : clean(i))
+  const jump = (i: number) => (i >= 5 && i < 20 ? clean(i) + 60 : clean(i))
+  const snap = (i: number) => (i === 20 ? 100 : clean(i))
+  const slow = (i: number) => (i < 20 ? i * 20 : 380 + (i - 20) * 0.8)
+  const cases: [(i: number) => number, RegExp][] = [
+    [reversal, /against the finger/],
+    [jump, /jumped/],
+    [snap, /release/],
+    [slow, /still moving/],
+  ]
+  for (const [bad, message] of cases)
+    expect(() => checkTrace(make(bad), g)).toThrow(message)
+})
+
+test('a mouse drag on an open project starts nothing', async ({ page }) => {
+  await page.goto('/work/kbui')
+  await expect(page.locator('[data-part="root"][data-live]')).toBeAttached()
+  await page.mouse.move(640, 100)
+  await page.mouse.down()
+  await page.mouse.move(640, 500, { steps: 10 })
+  await page.mouse.up()
+  await page.waitForTimeout(300)
+  await expect(page).toHaveURL(/\/work\/kbui$/)
 })
