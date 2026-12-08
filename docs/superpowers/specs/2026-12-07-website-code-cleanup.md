@@ -23,7 +23,7 @@ Use the existing [browser scenarios](../../../tests/e2e/smoke.spec.ts), [server-
 
 ## 1. Give navigation one vocabulary
 
-**Problem.** At the base commit, `fields.ts` selected entries, built fields and resolved paths. Its `pathOf(place)` accepted `phase` but ignored it. A caller formatting the parsed `/work/waveboard/read` with that function got `/work/waveboard`. View links already used the phase-aware helper correctly. [Field construction](../../../app/eclipse/fields.ts) · [Route helpers](../../../app/eclipse/routes.ts) · [View links](../../../app/site/eclipse/Orbit.tsx)
+**Problem.** At the base commit, `fields.ts` selected entries, built fields and resolved paths. Its `pathOf(place)` accepted `phase` but ignored it. A caller formatting the parsed `/work/waveboard/read` with that function got `/work/waveboard`. View links already used the phase-aware helper correctly. [Field construction](../../../app/eclipse/fields.ts) · [Route helpers](../../../app/eclipse/routes.ts) · [View links](../../../app/site/eclipse/ProjectViewNav.tsx)
 
 **Change.** Keep field selection in `fields.ts`. Put parsing, canonical URL formatting and public-path enumeration together in `app/eclipse/routes.ts`. Give the simple builders inputs that express exactly what they use. A parser can consume the existing field projection. Field construction must not import a route module that imports field construction back. Keep small base-path builders dependency-free if both need them.
 

@@ -12,7 +12,7 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import { contactLinks, fieldsFor, sides } from '@app/eclipse/fields'
 import { fieldViewPath, resolveSiteRoute, sideHomePath, type SiteRoute } from '@app/eclipse/routes'
 import { PHASE_NAME } from '@app/eclipse/phases'
-import { Orbit } from './Orbit'
+import { ProjectViewNav } from './ProjectViewNav'
 import { FIELD } from '@app/eclipse/palette'
 import { useSite } from '../site'
 import { NotFound } from '../pages/NotFound'
@@ -196,7 +196,7 @@ function Scene({ route }: { route: SiteRoute }) {
         />
       </div>
       <BackButton to={home} active={opened} />
-      <Orbit
+      <ProjectViewNav
         field={active ?? null}
         phase={view}
         onPoint={pointAtMoon}

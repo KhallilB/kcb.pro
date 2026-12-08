@@ -13,7 +13,7 @@ interface Props {
   onToggleWatch?(): void
 }
 
-export function Orbit({ field, phase, onPoint, onToggleWatch }: Props) {
+export function ProjectViewNav({ field, phase, onPoint, onToggleWatch }: Props) {
   if (!field || field.phases.length < 2) return null
   return (
     <nav data-part="orbit" aria-label={`${field.name} views`}>

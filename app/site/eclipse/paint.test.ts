@@ -8,7 +8,7 @@ import { contactLinks, fieldsFor } from '@app/eclipse/fields'
 import { content, profile } from '@app/portfolio/content'
 import { Fields } from './Fields'
 import { Disc } from './Disc'
-import { Orbit } from './Orbit'
+import { ProjectViewNav } from './ProjectViewNav'
 import { Stage } from './Stage'
 import { BackButton } from './BackButton'
 
@@ -43,7 +43,7 @@ function homeDom(fields = demoFields()) {
           sideHref: () => '/',
           onLight: () => {},
         }),
-        h(Orbit, { field: fields[0], phase: 'try', onPoint: () => {} }),
+        h(ProjectViewNav, { field: fields[0], phase: 'try', onPoint: () => {} }),
         ...fields.map((field) =>
           h(Stage, { field, key: field.id, open: false })
         ),
