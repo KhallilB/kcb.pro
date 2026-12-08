@@ -403,8 +403,9 @@ export function framesTooSlow(samples: TraceSample[]): boolean {
   const lift = samples.findIndex(
     (s, i) => s.finger === null && samples.slice(0, i).some((x) => x.finger)
   )
-  const drag = samples.slice(0, lift < 0 ? samples.length : lift)
-  return drag.some((s, i) => i > 0 && s.t - drag[i - 1].t > 100)
+  // Through the lift frame: the release rule measures its speed.
+  const judged = samples.slice(0, lift < 0 ? samples.length : lift + 1)
+  return judged.some((s, i) => i > 0 && s.t - judged[i - 1].t > 100)
 }
 
 /** Linux only: its software renderer paints too slowly to judge. On macOS a slow frame is retried, never skipped. */

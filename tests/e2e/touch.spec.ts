@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test'
 import {
   at,
   checkTrace,
+  framesTooSlow,
   RECORD_AFTER_LIFT_MS,
   skipIfSlow,
   native,
@@ -254,6 +255,19 @@ test('checkTrace judges the release against the last input interval @touch', () 
     /release/
   )
   expect(() => checkTrace(make(back), fit(make(back), g))).toThrow(/release/)
+})
+
+test('framesTooSlow counts the release frame the release rule judges @touch', () => {
+  // Drag frames every 16 ms; only the frame that ends at the lift varies.
+  const make = (liftGap: number): TraceSample[] =>
+    Array.from({ length: 40 }, (_, i) => ({
+      t: i < 20 ? i * 16 : 19 * 16 + liftGap + (i - 20) * 16,
+      finger: i < 20 ? { x: 0, y: i * 20 } : null,
+      disc: { x: i * 20, y: 0 },
+      wipe: null,
+    }))
+  expect(framesTooSlow(make(40))).toBe(false)
+  expect(framesTooSlow(make(103))).toBe(true)
 })
 
 test('checkTrace judges a long release frame by its speed @touch', () => {
