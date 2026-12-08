@@ -2,9 +2,9 @@ import { createElement as h } from 'react'
 import { render } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { expect, test, vi } from 'vitest'
-import { measureScene } from './measureScene'
-import { paint } from './paint'
-import { layout } from '@app/eclipse/geometry'
+import { measureGalleryControls, measureScene } from './measureScene'
+import { paintScene } from './paint'
+import { layout, phaseWindow, theaterLayout } from '@app/eclipse/geometry'
 import { contactLinks, fieldsFor } from '@app/eclipse/fields'
 import { content, profile } from '@app/portfolio/content'
 import { Fields } from './Fields'
@@ -44,7 +44,11 @@ function homeDom(fields = demoFields()) {
           sideHref: () => '/',
           onLight: () => {},
         }),
-        h(ProjectViewNav, { field: fields[0], phase: 'try', onPoint: () => {} }),
+        h(ProjectViewNav, {
+          field: fields[0],
+          phase: 'try',
+          onPoint: () => {},
+        }),
         ...fields.map((field) =>
           h(FieldPanel, { field, key: field.id, open: false })
         ),
@@ -56,7 +60,13 @@ function homeDom(fields = demoFields()) {
 const view = { width: 1280, height: 800 },
   l = layout(view, 2),
   ids = ['waveboard', 'kbui']
-const sizes = { rest: 143, full: 565, faceW: 537.92, labels: [47, 62, 74, 70], below: [0, 0] }
+const sizes = {
+  rest: 143,
+  full: 565,
+  faceW: 537.92,
+  labels: [47, 62, 74, 70],
+  below: [0, 0],
+}
 const rest = {
   wipe: [1, 1],
   grow: [0, 0],
@@ -76,7 +86,7 @@ const q = <T extends Element = HTMLElement>(root: Element, sel: string) =>
   root.querySelector<T>(sel)!
 test('home at rest', () => {
   const root = homeDom()
-  paint(root, view, l, ids, rest, sizes)
+  paintScene(root, view, l, ids, rest, sizes)
   expect(root.style.getPropertyValue('--r')).toBe('328px')
   expect(q(root, '[data-part="fields"]').getAttribute('viewBox')).toBe(
     '0 0 1280 800'
@@ -95,7 +105,7 @@ test('home at rest', () => {
 })
 test('Waveboard open: its field covers the screen and is drawn last', () => {
   const root = homeDom()
-  paint(root, view, l, ids, { ...rest, open: [1, 0] }, sizes)
+  paintScene(root, view, l, ids, { ...rest, open: [1, 0] }, sizes)
   const links = [...root.querySelectorAll('[data-field]')]
   expect(links.at(-1)?.getAttribute('data-field')).toBe('waveboard')
   expect(links.at(-1)?.querySelector('path')?.getAttribute('d')).toBe(
@@ -114,8 +124,8 @@ test('Waveboard open: its field covers the screen and is drawn last', () => {
 })
 test('after closing, the fields are back in clockwise order', () => {
   const root = homeDom()
-  paint(root, view, l, ids, { ...rest, open: [1, 0] }, sizes)
-  paint(root, view, l, ids, rest, sizes)
+  paintScene(root, view, l, ids, { ...rest, open: [1, 0] }, sizes)
+  paintScene(root, view, l, ids, rest, sizes)
   expect(
     [...root.querySelectorAll('[data-field]')].map((a) =>
       a.getAttribute('data-field')
@@ -128,12 +138,12 @@ test('a pointed field takes room and its icon reaches its second pose', () => {
     Array.from(root.querySelectorAll('[data-mark="waveboard"] path'), (path) =>
       path.getAttribute('d')
     )
-  paint(root, view, l, ids, rest, sizes)
+  paintScene(root, view, l, ids, rest, sizes)
   const still = paths()
   expect(still).toHaveLength(3)
-  paint(root, view, l, ids, { ...rest, peek: [0.5, 0] }, sizes)
+  paintScene(root, view, l, ids, { ...rest, peek: [0.5, 0] }, sizes)
   const moving = paths()
-  paint(root, view, l, ids, { ...rest, peek: [1, 0] }, sizes)
+  paintScene(root, view, l, ids, { ...rest, peek: [1, 0] }, sizes)
   expect(
     q(root, '[data-field="waveboard"] path')
       .getAttribute('d')!
@@ -143,7 +153,7 @@ test('a pointed field takes room and its icon reaches its second pose', () => {
     expect(moving[i]).not.toBe(still[i])
     expect(end).not.toBe(moving[i])
   })
-  paint(root, view, l, ids, rest, sizes)
+  paintScene(root, view, l, ids, rest, sizes)
   expect(paths()).toEqual(still)
   expect(
     root.querySelectorAll('[data-mark="kbui"] circle')[0].getAttribute('cx')
@@ -151,7 +161,7 @@ test('a pointed field takes room and its icon reaches its second pose', () => {
 })
 test('a lit link widens along the rim, fills and shows its name', () => {
   const root = homeDom()
-  paint(root, view, l, ids, { ...rest, link: [0, 1, 0, 0] }, sizes)
+  paintScene(root, view, l, ids, { ...rest, link: [0, 1, 0, 0] }, sizes)
   const gh = q(root, '[data-link="github"]')
   expect(gh.hasAttribute('data-on')).toBe(true)
   expect(root.querySelectorAll('[data-on]')).toHaveLength(1)
@@ -163,7 +173,7 @@ test('a lit link widens along the rim, fills and shows its name', () => {
 })
 test('Review 4: a long bio is capped, marked as scrolling and reachable by keyboard', () => {
   const root = homeDom()
-  paint(root, view, l, ids, { ...rest, about: 1 }, sizes)
+  paintScene(root, view, l, ids, { ...rest, about: 1 }, sizes)
   const bio = q(root, '[data-part="bio"]')
   expect(parseFloat(bio.style.height)).toBeCloseTo(419.02, 1)
   expect(bio.hasAttribute('data-long')).toBe(true)
@@ -177,7 +187,7 @@ test('Review 4: a long bio is capped, marked as scrolling and reachable by keybo
 })
 test('a short bio is whole and not a tab stop', () => {
   const root = homeDom()
-  paint(root, view, l, ids, { ...rest, about: 1 }, { ...sizes, full: 60 })
+  paintScene(root, view, l, ids, { ...rest, about: 1 }, { ...sizes, full: 60 })
   const bio = q(root, '[data-part="bio"]')
   expect(bio.style.height).toBe('60px')
   expect(bio.hasAttribute('data-long')).toBe(false)
@@ -188,7 +198,7 @@ test('the native Try-only stage centre is in viewport coordinates', () => {
   const fields = demoFields()
   fields[0] = { ...fields[0], phases: ['try'] }
   const root = homeDom(fields)
-  paint(root, view, l, ids, rest, sizes)
+  paintScene(root, view, l, ids, rest, sizes)
   const stage = q(root, '[data-stage="waveboard"]')
   expect(parseFloat(stage.style.left)).toBeCloseTo(577.68, 2)
   expect(parseFloat(stage.style.top)).toBeCloseTo(400, 2)
@@ -197,6 +207,13 @@ test('the native Try-only stage centre is in viewport coordinates', () => {
 
 test('measure reads untransformed content and full labels even before the arc is painted', () => {
   const root = homeDom()
+  const stage = q(root, '[data-stage="waveboard"]')
+  const bounds = stage.getBoundingClientRect()
+  const expectedWidth = phaseWindow(l, view, l.slots[0], 0).width
+  vi.spyOn(stage, 'getBoundingClientRect').mockImplementation(() => {
+    expect(stage.style.width).toBe(`${expectedWidth}px`)
+    return bounds
+  })
   const bio = q(root, '[data-part="bio"]')
   const face = q(root, '[data-part="face"]')
   Object.defineProperties(face, {
@@ -236,12 +253,17 @@ test('measure reads untransformed content and full labels even before the arc is
   }
 })
 
-const onTry = { field: 0, current: 0, previous: 0, name: 0 }
+const onTry = {
+  fieldIndex: 0,
+  currentViewIndex: 0,
+  previousViewIndex: 0,
+  labelViewIndex: 0,
+}
 const opened = { ...rest, open: [1, 0], moon: [1, 0, 0, 0] }
 
 test('an open orbit lights and names Try, with no reveal at rest', () => {
   const root = homeDom()
-  paint(root, view, l, ids, opened, sizes, onTry)
+  paintScene(root, view, l, ids, opened, sizes, onTry)
   expect(
     [...root.querySelectorAll('[data-moon] [data-part="fill"]')].map((fill) =>
       fill.getAttribute('opacity')
@@ -257,10 +279,10 @@ test('an open orbit lights and names Try, with no reveal at rest', () => {
 
 test('the moon reveals Watch above Try until the wipe finishes', () => {
   const root = homeDom()
-  const onWatch = { ...onTry, current: 1, name: 1 }
+  const onWatch = { ...onTry, currentViewIndex: 1, labelViewIndex: 1 }
   const win = q(root, '[data-part="window"]')
   const box = vi.spyOn(win, 'getBoundingClientRect')
-  paint(root, view, l, ids, { ...opened, wipe: [0.5, 1] }, sizes, onWatch)
+  paintScene(root, view, l, ids, { ...opened, wipe: [0.5, 1] }, sizes, onWatch)
   const watch = q(root, '[data-layer="watch"]')
   const demo = q(root, '[data-layer="try"]')
   expect(watch.style.clipPath).toMatch(
@@ -269,16 +291,16 @@ test('the moon reveals Watch above Try until the wipe finishes', () => {
   expect(Number(watch.style.zIndex)).toBeGreaterThan(Number(demo.style.zIndex))
   expect(demo.style.visibility).toBe('visible')
   expect(q(root, '[data-part="phase-name"]').textContent).toBe('Watch')
-  paint(root, view, l, ids, { ...opened, wipe: [0.75, 1] }, sizes, onWatch)
+  paintScene(root, view, l, ids, { ...opened, wipe: [0.75, 1] }, sizes, onWatch)
   expect(box).not.toHaveBeenCalled()
-  paint(root, view, l, ids, opened, sizes, onWatch)
+  paintScene(root, view, l, ids, opened, sizes, onWatch)
   expect(demo.style.visibility).toBe('hidden')
   expect(watch.style.clipPath).toBe('')
 })
 
 test('nothing open leaves the orbit dark', () => {
   const root = homeDom()
-  paint(root, view, l, ids, rest, sizes)
+  paintScene(root, view, l, ids, rest, sizes)
   expect(q(root, '[data-part="orbit"]').style.opacity).toBe('0')
 })
 
@@ -286,14 +308,14 @@ test('on a phone Read grows into the room above the moons', () => {
   const root = homeDom()
   const phone = { width: 375, height: 812 }
   const layoutPhone = layout(phone, 2)
-  paint(
+  paintScene(
     root,
     phone,
     layoutPhone,
     ids,
     { ...opened, grow: [1, 0] },
     { ...sizes, below: [100, 100] },
-    { ...onTry, current: 2 }
+    { ...onTry, currentViewIndex: 2 }
   )
   expect(
     parseFloat(q(root, '[data-part="window"]').style.height)
@@ -304,7 +326,7 @@ test('a Try-only window keeps its native aspect ratio at fractional pixel widths
   const fields = fieldsFor(content, 'work')
   fields[0] = { ...fields[0], phases: ['try'] }
   const root = homeDom(fields)
-  paint(root, view, l, ids, opened, sizes, onTry)
+  paintScene(root, view, l, ids, opened, sizes, onTry)
   expect(q(root, '[data-part="window"]').style.height).toBe('')
 })
 
@@ -331,7 +353,7 @@ test.each([
             open: fields.map((_, j) => Number(j === i)),
             wipe: fields.map(() => progress),
           }
-          paint(
+          paintScene(
             root,
             view,
             layoutView,
@@ -339,10 +361,10 @@ test.each([
             motion,
             { ...sizes, below: [140, 120] },
             {
-              field: i,
-              current,
-              previous: Math.max(0, current - 1),
-              name: current,
+              fieldIndex: i,
+              currentViewIndex: current,
+              previousViewIndex: Math.max(0, current - 1),
+              labelViewIndex: current,
             }
           )
           const size = [
@@ -366,11 +388,15 @@ test('a third selection and a reversal preserve what is already visible', () => 
   const demo = q(stage, '[data-layer="try"]')
   const watch = q(stage, '[data-layer="watch"]')
   const read = q(stage, '[data-layer="read"]')
-  const show = (current: number, previous: number, progress: number) =>
-    paint(root, view, l, ids, { ...opened, wipe: [progress, 1] }, sizes, {
+  const show = (
+    currentViewIndex: number,
+    previousViewIndex: number,
+    progress: number
+  ) =>
+    paintScene(root, view, l, ids, { ...opened, wipe: [progress, 1] }, sizes, {
       ...onTry,
-      current,
-      previous,
+      currentViewIndex,
+      previousViewIndex,
     })
   show(0, 0, 1)
   show(1, 0, 0.4)
@@ -390,4 +416,31 @@ test('a third selection and a reversal preserve what is already visible', () => 
     'hidden',
     'hidden',
   ])
+})
+
+test('a Look-only panel uses measured gallery controls when fitting its image', () => {
+  const fields = fieldsFor(content, 'work')
+  fields[0] = { ...fields[0], phases: ['look'] }
+  const root = homeDom(fields)
+  const win = q(root, '[data-part="window"]')
+  const layer = q(win, '[data-layer="look"]')
+  const shot = q(layer, 'figure[data-current="true"]')
+  const image = q<HTMLImageElement>(shot, 'img')
+  const readHeight = vi.fn(() => 336)
+  Object.defineProperty(layer, 'clientHeight', { get: readHeight })
+  Object.defineProperty(image, 'clientHeight', { value: 280 })
+
+  const controlsHeight = measureGalleryControls(layer)
+  expect(controlsHeight).toBe(56)
+  paintScene(root, view, l, ids, opened, sizes, onTry, controlsHeight)
+  const bounds = theaterLayout(
+    l,
+    view,
+    l.slots[0],
+    0,
+    Number(shot.dataset.aspect),
+    56
+  )
+  expect(win.style.height).toBe(`${bounds.height}px`)
+  expect(readHeight).toHaveBeenCalledTimes(1)
 })

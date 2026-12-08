@@ -51,3 +51,10 @@ export function measureScene(
     ),
   }
 }
+
+export function measureGalleryControls(layer: HTMLElement): number {
+  const shot = layer.querySelector<HTMLElement>('figure[data-current="true"]')
+  return shot
+    ? layer.clientHeight - (shot.querySelector('img')?.clientHeight ?? 0)
+    : 0
+}

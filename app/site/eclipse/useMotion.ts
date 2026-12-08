@@ -6,8 +6,8 @@ import {
 } from 'react'
 import { layout } from '@app/eclipse/geometry'
 import { advance, spring, TUNING, type Spring } from '@app/eclipse/spring'
-import { measureScene, type SceneSizes } from './measureScene'
-import { paint, type PhaseDisplay } from './paint'
+import { measureGalleryControls, measureScene, type SceneSizes } from './measureScene'
+import { paintScene, type ViewDisplay } from './paint'
 
 export interface Targets {
   displayedSide: string
@@ -124,11 +124,11 @@ export function useMotion(
       element.querySelectorAll('[data-stage]'),
       (stage) => [...stage.querySelectorAll<HTMLElement>('[data-layer]')]
     )
-    const display: PhaseDisplay = {
-      field: null,
-      current: 0,
-      previous: 0,
-      name: 0,
+    const display: ViewDisplay = {
+      fieldIndex: null,
+      currentViewIndex: 0,
+      previousViewIndex: 0,
+      labelViewIndex: 0,
     }
     const phaseCall: number[] = []
     let firstPaint = true
@@ -179,13 +179,13 @@ export function useMotion(
     }
     function aimPhases(t: Targets) {
       const next = t.selectedViewIndex ?? 0
-      const opening = display.field !== t.openFieldIndex
-      const changing = !opening && display.current !== next
+      const opening = display.fieldIndex !== t.openFieldIndex
+      const changing = !opening && display.currentViewIndex !== next
       if (opening || changing || !phaseIdle()) stopPhaseCall()
       if (t.openFieldIndex !== null) {
         const active = layers[t.openFieldIndex]
         if (opening || changing) {
-          display.previous = opening ? next : display.current
+          display.previousViewIndex = opening ? next : display.currentViewIndex
           const reveal = wipe[t.openFieldIndex]
           reveal.x = opening ? 1 : 0
           reveal.v = 0
@@ -215,12 +215,12 @@ export function useMotion(
             )
         }
       }
-      display.field = t.openFieldIndex
-      display.current = next
+      display.fieldIndex = t.openFieldIndex
+      display.currentViewIndex = next
       const called = moon.findIndex((s) => pulses.has(s))
       const name = t.pointedViewIndex ?? (called < 0 ? next : called)
-      if (opening || name !== display.name) {
-        display.name = name
+      if (opening || name !== display.labelViewIndex) {
+        display.labelViewIndex = name
         label.x = 0
         label.v = 0
       }
@@ -286,7 +286,14 @@ export function useMotion(
       )
       last = now
       sizes ??= measureScene(element, l, view)
-      paint(
+      const activeLayers =
+        t.openFieldIndex === null
+          ? undefined
+          : layers[t.openFieldIndex]
+      const gallery = activeLayers?.length === 1 ? activeLayers[0] : undefined
+      const galleryControlsHeight =
+        gallery?.dataset.layer === 'look' ? measureGalleryControls(gallery) : 0
+      paintScene(
         element,
         view,
         l,
@@ -307,7 +314,8 @@ export function useMotion(
           play: play.x,
         },
         sizes,
-        display
+        display,
+        galleryControlsHeight
       )
       firstPaint = false
       if (moving) {

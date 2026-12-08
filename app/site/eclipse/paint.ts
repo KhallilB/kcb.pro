@@ -17,7 +17,11 @@ import {
   type Sizes,
   type Viewport,
 } from '@app/eclipse/geometry'
-import { frame, type Frame, type Motion } from '@app/eclipse/frame'
+import {
+  frame as calculateFrame,
+  type Frame,
+  type Motion,
+} from '@app/eclipse/frame'
 import { PHASE_NAME } from '@app/eclipse/phases'
 import type { PhaseId } from '@app/portfolio/domain/types'
 import {
@@ -27,7 +31,6 @@ import {
   posed,
   type IconDef,
 } from '@app/eclipse/marks'
-
 import type { SceneSizes } from './measureScene'
 import { part, style } from './sceneDom'
 
@@ -36,11 +39,11 @@ function attr(node: Element, key: string, value: string | number) {
   if (node.getAttribute(key) !== text) node.setAttribute(key, text)
 }
 
-export interface PhaseDisplay {
-  field: number | null
-  current: number
-  previous: number
-  name: number
+export interface ViewDisplay {
+  fieldIndex: number | null
+  currentViewIndex: number
+  previousViewIndex: number
+  labelViewIndex: number
 }
 
 const lastPoses = new WeakMap<Element, { def: IconDef; pose: number }>()
@@ -63,27 +66,27 @@ function paintIcon(parent: Element, def: IconDef, pose: number) {
   lastPoses.set(group, { def, pose })
 }
 
-function paintRim(
+function paintContactLinks(
   nav: HTMLElement,
-  l: Layout,
-  f: ReturnType<typeof frame>,
+  layout: Layout,
+  frame: Frame,
   sizes: Sizes
 ) {
-  const { r, moon } = l
+  const { r, moon } = layout
   const svg = nav.querySelector('svg')!
   attr(svg, 'viewBox', `${-r} ${-r} ${2 * r} ${2 * r}`)
-  const radius = f.rim.toFixed(2)
+  const radius = frame.rim.toFixed(2)
   // A complete circular guide fits even the outer labels during overlapping opens.
   attr(
     part(nav, 'arc'),
     'd',
     `M0,-${radius}A${radius},${radius} 0 0 0 0,${radius}A${radius},${radius} 0 0 0 0,-${radius}`
   )
-  const moons = rimLayout(moon, sizes.labels, f.link)
+  const moons = rimLayout(moon, sizes.labels, frame.link)
   nav.querySelectorAll<SVGAElement>('[data-link]').forEach((link, i) => {
-    const e = f.link[i]
+    const e = frame.link[i]
     const { c0, c1, labelAt } = moons[i]
-    const d = rimArc(f.rim, c0, c1)
+    const d = rimArc(frame.rim, c0, c1)
     const hit = part(link, 'hit')
     const ring = part(link, 'moon')
     const core = part(link, 'core')
@@ -94,8 +97,8 @@ function paintRim(
     attr(ring, 'stroke-opacity', 0.5 + 0.5 * clamp(2 * e))
     attr(core, 'stroke-opacity', 1 - clamp(2.2 * e))
     const glyph = part(link, 'glyph')
-    const [x, y] = rimPoint(f.rim, c0)
-    const turn = ((-c0 / f.rim) * clamp(e) * 180) / Math.PI
+    const [x, y] = rimPoint(frame.rim, c0)
+    const turn = ((-c0 / frame.rim) * clamp(e) * 180) / Math.PI
     attr(
       glyph,
       'transform',
@@ -105,150 +108,154 @@ function paintRim(
     attr(
       link.querySelector('textPath')!,
       'startOffset',
-      (Math.PI * f.rim + labelAt).toFixed(2)
+      (Math.PI * frame.rim + labelAt).toFixed(2)
     )
     attr(link.querySelector('text')!, 'opacity', clamp((e - 0.5) / 0.45))
     link.toggleAttribute('data-on', e > 0.3)
   })
 }
 
-function paintOrbit(
+function paintProjectViewNav(
   root: HTMLElement,
-  view: Viewport,
-  l: Layout,
-  f: Frame,
-  selected: PhaseDisplay
+  viewport: Viewport,
+  layout: Layout,
+  frame: Frame,
+  selected: ViewDisplay
 ): Orbit | undefined {
   const nav = root.querySelector<HTMLElement>('[data-part="orbit"]')
   if (!nav) return
-  const visible = f.top !== null && selected.field === f.top
-  style(nav, 'opacity', visible ? f.orbitOpacity : 0)
-  if (!visible || f.top === null) return
+  const visible = frame.top !== null && selected.fieldIndex === frame.top
+  style(nav, 'opacity', visible ? frame.orbitOpacity : 0)
+  if (!visible || frame.top === null) return
 
   const moons = nav.querySelectorAll<SVGAElement>('[data-moon]')
   const positions = orbit(
-    l,
-    l.slots[f.top],
-    f.discX,
-    f.discY,
+    layout,
+    layout.slots[frame.top],
+    frame.discX,
+    frame.discY,
     moons.length,
-    f.open[f.top]
+    frame.open[frame.top]
   )
-  attr(nav.querySelector('svg')!, 'viewBox', `0 0 ${view.width} ${view.height}`)
+  attr(
+    nav.querySelector('svg')!,
+    'viewBox',
+    `0 0 ${viewport.width} ${viewport.height}`
+  )
   moons.forEach((moon, i) => {
     const { x, y } = positions.moons[i]
-    const e = f.moon[i]
+    const e = frame.moon[i]
     const id = moon.dataset.moon as PhaseId
     attr(moon, 'transform', `translate(${x.toFixed(2)},${y.toFixed(2)})`)
-    attr(part(moon, 'hit'), 'r', l.moon / 2 + 4)
+    attr(part(moon, 'hit'), 'r', layout.moon / 2 + 4)
     const fill = part(moon, 'fill')
-    attr(fill, 'r', (l.moon / 2) * (0.55 + 0.45 * e))
+    attr(fill, 'r', (layout.moon / 2) * (0.55 + 0.45 * e))
     attr(fill, 'opacity', e)
     const ring = part(moon, 'ring')
-    attr(ring, 'r', l.moon / 2 - 1)
+    attr(ring, 'r', layout.moon / 2 - 1)
     attr(ring, 'stroke-opacity', 0.55 + 0.45 * e)
     const glyph = part(moon, 'glyph')
     style(glyph, 'color', e > 0.5 ? 'var(--bg)' : '')
-    attr(glyph, 'transform', `scale(${l.moon / 48}) translate(-12,-12)`)
-    paintIcon(glyph, PHASE_GLYPHS[id], id === 'watch' ? f.play : e)
+    attr(glyph, 'transform', `scale(${layout.moon / 48}) translate(-12,-12)`)
+    paintIcon(glyph, PHASE_GLYPHS[id], id === 'watch' ? frame.play : e)
   })
   const label = part(nav, 'phase-name')
-  const id = moons[selected.name]?.dataset.moon as PhaseId | undefined
+  const id = moons[selected.labelViewIndex]?.dataset.moon as PhaseId | undefined
   const text = id ? PHASE_NAME[id] : ''
   if (label.textContent !== text) label.textContent = text
   attr(label, 'x', positions.label.x)
   attr(label, 'y', positions.label.y)
   attr(label, 'text-anchor', positions.label.anchor)
-  attr(label, 'opacity', f.label)
+  attr(label, 'opacity', frame.label)
   return positions
 }
 
 type VisibleLayers = { index: number; coverage: number }[]
 const windows = new WeakMap<
   HTMLElement,
-  { current: number; start: VisibleLayers; visible: VisibleLayers }
+  { currentViewIndex: number; start: VisibleLayers; visible: VisibleLayers }
 >()
 
 function visibleLayers(
   win: HTMLElement,
-  current: number,
-  previous: number,
+  currentViewIndex: number,
+  previousViewIndex: number,
   progress: number
 ): VisibleLayers {
   const settled = (index: number) => [{ index, coverage: 1 }]
   const last = windows.get(win)
-  if (progress >= 0.999 || current === previous) {
-    const visible = settled(current)
-    windows.set(win, { current, start: visible, visible })
+  if (progress >= 0.999 || currentViewIndex === previousViewIndex) {
+    const visible = settled(currentViewIndex)
+    windows.set(win, { currentViewIndex, start: visible, visible })
     return visible
   }
 
   // A second press starts from the pixels already on screen.
   const start =
-    last?.current === current
+    last?.currentViewIndex === currentViewIndex
       ? last.start
-      : (last?.visible ?? settled(previous))
-  const order = start.findIndex((layer) => layer.index === current)
+      : (last?.visible ?? settled(previousViewIndex))
+  const order = start.findIndex((layer) => layer.index === currentViewIndex)
   const visible = start.map((layer, i) => {
-    if (layer.index === current)
+    if (layer.index === currentViewIndex)
       return {
-        index: current,
+        index: currentViewIndex,
         coverage: layer.coverage + (1 - layer.coverage) * progress,
       }
     if (order >= 0 && i > order)
       return { index: layer.index, coverage: layer.coverage * (1 - progress) }
     return layer
   })
-  if (order < 0) visible.push({ index: current, coverage: progress })
-  windows.set(win, { current, start, visible })
+  if (order < 0) visible.push({ index: currentViewIndex, coverage: progress })
+  windows.set(win, { currentViewIndex, start, visible })
   return visible
 }
 
-function paintWindow(
+function paintFieldWindow(
   stage: HTMLElement,
-  i: number,
-  l: Layout,
-  view: Viewport,
+  fieldIndex: number,
+  layout: Layout,
+  viewport: Viewport,
   sizes: SceneSizes,
-  f: Frame,
-  selected: PhaseDisplay,
+  frame: Frame,
+  selected: ViewDisplay,
+  galleryControlsHeight: number,
   positions?: Orbit
 ) {
   const win = part(stage, 'window')
   const layers = win.querySelectorAll<HTMLElement>('[data-layer]')
-  const slot = l.slots[i]
-  const current = i === selected.field ? selected.current : 0
-  const below = sizes.below[i]
+  const slot = layout.slots[fieldIndex]
+  const currentViewIndex =
+    fieldIndex === selected.fieldIndex ? selected.currentViewIndex : 0
+  const below = sizes.below[fieldIndex]
   const single = layers.length === 1 ? layers[0] : undefined
   const shot = single?.querySelector<HTMLElement>('figure[data-current="true"]')
   const aspect = Number((shot ?? single)?.dataset.aspect)
   const playground = single?.hasAttribute('data-playground')
-  const controls =
-    shot && single
-      ? single.clientHeight - (shot.querySelector('img')?.clientHeight ?? 0)
-      : 0
   const bounds = !single
-    ? phaseWindow(l, view, slot, Math.max(0, ...sizes.below))
-    : i === selected.field && (playground || aspect)
+    ? phaseWindow(layout, viewport, slot, Math.max(0, ...sizes.below))
+    : fieldIndex === selected.fieldIndex && (playground || aspect)
       ? theaterLayout(
-          l,
-          view,
+          layout,
+          viewport,
           slot,
           below,
           playground ? null : aspect,
-          controls
+          galleryControlsHeight
         )
       : {
           x: slot.stageX,
           y: slot.stageY,
-          width: l.stageW,
-          height: l.stageW * 0.625 + f.grow[i] * readRoom(l, view, slot, below),
+          width: layout.stageW,
+          height:
+            layout.stageW * 0.625 +
+            frame.grow[fieldIndex] * readRoom(layout, viewport, slot, below),
         }
   const visible = visibleLayers(
     win,
-    current,
-    selected.previous,
-    i === selected.field && positions ? f.wipe[i] : 1
+    currentViewIndex,
+    selected.previousViewIndex,
+    fieldIndex === selected.fieldIndex && positions ? frame.wipe[fieldIndex] : 1
   )
   const { x, y, width, height } = bounds
   style(stage, 'left', `${x}px`)
@@ -277,20 +284,26 @@ function paintWindow(
   })
 }
 
-export function paint(
+export function paintScene(
   root: HTMLElement,
-  view: Viewport,
-  l: Layout,
+  viewport: Viewport,
+  layout: Layout,
   fieldIds: string[],
-  m: Motion,
+  motion: Motion,
   sizes: SceneSizes,
-  selected: PhaseDisplay = { field: null, current: 0, previous: 0, name: 0 }
+  selected: ViewDisplay = {
+    fieldIndex: null,
+    currentViewIndex: 0,
+    previousViewIndex: 0,
+    labelViewIndex: 0,
+  },
+  galleryControlsHeight = 0
 ): void {
-  const room = bioRoom(l, view, sizes)
-  const f = frame(l, m, room)
-  style(root, '--r', `${l.r}px`)
+  const room = bioRoom(layout, viewport, sizes)
+  const frame = calculateFrame(layout, motion, room)
+  style(root, '--r', `${layout.r}px`)
   const fields = part(root, 'fields')
-  attr(fields, 'viewBox', `0 0 ${view.width} ${view.height}`)
+  attr(fields, 'viewBox', `0 0 ${viewport.width} ${viewport.height}`)
   const sectors = part(fields, 'sectors')
   const links = new Map(
     Array.from(
@@ -302,41 +315,63 @@ export function paint(
   attr(
     seams,
     'd',
-    seamPath(view, l, fieldIds.length, m.fan, f.peek, {
-      open: f.open,
-      discX: f.discX,
-      discY: f.discY,
-      radius: l.r * f.plateScale,
+    seamPath(viewport, layout, fieldIds.length, motion.fan, frame.peek, {
+      open: frame.open,
+      discX: frame.discX,
+      discY: frame.discY,
+      radius: layout.r * frame.plateScale,
     })
   )
-  attr(seams, 'opacity', f.seamOpacity)
+  attr(seams, 'opacity', frame.seamOpacity)
   const marks = fields.querySelectorAll<SVGGElement>('[data-mark]')
   const stages = root.querySelectorAll<HTMLElement>('[data-stage]')
-  const positions = paintOrbit(root, view, l, f, selected)
+  const positions = paintProjectViewNav(root, viewport, layout, frame, selected)
   fieldIds.forEach((id, i) => {
-    const slot = l.slots[i]
+    const slot = layout.slots[i]
     const link = links.get(id)!
     attr(
       link.querySelector('path')!,
       'd',
-      sectorPath(view, l, i, fieldIds.length, m.fan, f.open[i], f.peek)
+      sectorPath(
+        viewport,
+        layout,
+        i,
+        fieldIds.length,
+        motion.fan,
+        frame.open[i],
+        frame.peek
+      )
     )
     const mark = marks[i]
-    const box = markBox(l, slot, f.peek[i])
+    const box = markBox(layout, slot, frame.peek[i])
     attr(
       mark,
       'transform',
       `translate(${box.x.toFixed(2)},${box.y.toFixed(2)}) scale(${box.scale.toFixed(4)})`
     )
-    attr(mark, 'opacity', f.markOpacity)
-    paintIcon(mark, MARKS[mark.dataset.iconId as keyof typeof MARKS], f.pose[i])
+    attr(mark, 'opacity', frame.markOpacity)
+    paintIcon(
+      mark,
+      MARKS[mark.dataset.iconId as keyof typeof MARKS],
+      frame.pose[i]
+    )
     const stage = stages[i]
-    style(stage, '--o', f.open[i])
-    style(stage, 'visibility', f.open[i] > 0.02 ? 'visible' : 'hidden')
-    paintWindow(stage, i, l, view, sizes, f, selected, positions)
+    style(stage, '--o', frame.open[i])
+    style(stage, 'visibility', frame.open[i] > 0.02 ? 'visible' : 'hidden')
+    paintFieldWindow(
+      stage,
+      i,
+      layout,
+      viewport,
+      sizes,
+      frame,
+      selected,
+      galleryControlsHeight,
+      positions
+    )
   })
   const order = fieldIds.map((id) => links.get(id)!)
-  if (f.top !== null) order.push(...order.splice(f.top, 1))
+  if (frame.top !== null) order.push(...order.splice(frame.top, 1))
   const focused = order.findIndex(
     (link) => link === root.ownerDocument.activeElement
   )
@@ -354,24 +389,24 @@ export function paint(
   style(
     part(root, 'disc'),
     'transform',
-    `translate(${f.discX - l.r}px, ${f.discY - l.r}px) rotate(${f.discTurn}rad)`
+    `translate(${frame.discX - layout.r}px, ${frame.discY - layout.r}px) rotate(${frame.discTurn}rad)`
   )
-  style(part(root, 'plate'), 'transform', `scale(${f.plateScale})`)
-  style(part(root, 'face'), 'opacity', f.faceOpacity)
+  style(part(root, 'plate'), 'transform', `scale(${frame.plateScale})`)
+  style(part(root, 'face'), 'opacity', frame.faceOpacity)
   const rim = part(root, 'rim')
-  style(rim, 'opacity', f.faceOpacity)
-  paintRim(rim, l, f, sizes)
+  style(rim, 'opacity', frame.faceOpacity)
+  paintContactLinks(rim, layout, frame, sizes)
   const bio = part(root, 'bio')
-  style(bio, 'height', `${f.bioHeight}px`)
-  style(bio, 'opacity', f.bioOpacity)
+  style(bio, 'height', `${frame.bioHeight}px`)
+  style(bio, 'opacity', frame.bioOpacity)
   bio.toggleAttribute('data-long', room.scrolls)
   attr(bio, 'tabindex', room.scrolls ? 0 : -1)
   const back = part(root, 'back')
   style(
     back,
     'transform',
-    `translate(${f.backX}px, ${f.backY}px) rotate(${f.backTurn}rad)`
+    `translate(${frame.backX}px, ${frame.backY}px) rotate(${frame.backTurn}rad)`
   )
-  style(back, 'opacity', f.backOpacity)
-  style(back, 'pointer-events', f.backOpacity > 0.5 ? 'auto' : 'none')
+  style(back, 'opacity', frame.backOpacity)
+  style(back, 'pointer-events', frame.backOpacity > 0.5 ? 'auto' : 'none')
 }
