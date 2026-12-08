@@ -1,4 +1,5 @@
 import '@testing-library/jest-dom/vitest'
+import { afterEach } from 'vitest'
 
 // Fake-timer files can run synchronously past Vitest's 60 s worker RPC timeout;
 // a real macrotask after each test lets the worker read its replies.
