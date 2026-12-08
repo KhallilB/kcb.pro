@@ -1,11 +1,18 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import { expect, test, vi } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import { MARKS, posed } from '@app/eclipse/marks'
 import { fieldsFor } from '@app/eclipse/fields'
 import { listedCatalog } from '@app/portfolio/content'
 import { startRun, steer, stepRun } from '@app/eclipse/wave-runner'
 import { WaveSea } from './WaveSea'
 import { FieldPanel } from './FieldPanel'
+import { forgetTouch } from './touch-seen'
+import { stubMedia } from './test-site'
+
+afterEach(() => {
+  forgetTouch()
+  vi.unstubAllGlobals()
+})
 
 const [wave] = fieldsFor(listedCatalog, 'work')
 
@@ -114,6 +121,7 @@ test('a lane landing compresses, rebounds once, and returns to round', () => {
       active
       settle={0}
       reducedMotion={reducedMotion}
+      dragSteer
       onLane={() => {}}
     />
   )
@@ -157,3 +165,265 @@ test('the arrow cues teach up, then down, then start the course hands-free', () 
     vi.useRealTimers()
   }
 })
+
+test('a coarse pointer gets wave cues: top, then bottom, then play', () => {
+  stubMedia({ coarse: true })
+  vi.useFakeTimers()
+  try {
+    render(<FieldPanel field={wave} open />)
+    fireEvent.click(screen.getByRole('button', { name: 'Ride the waves' }))
+    act(() => vi.advanceTimersByTime(650))
+    expect(screen.queryByRole('group', { name: 'Steer' })).toBeNull()
+    const cued = () =>
+      [...document.querySelectorAll('.sea-hit')]
+        .filter((r) => r.hasAttribute('data-cue'))
+        .map((r) => r.getAttribute('aria-label'))
+    expect(cued()).toEqual(['Ride the high wave'])
+    expect(document.querySelectorAll('.wave-tap')).toHaveLength(1)
+    act(() => vi.advanceTimersByTime(750))
+    expect(cued()).toEqual(['Ride the low wave'])
+    expect(document.querySelectorAll('.wave-tap')).toHaveLength(1)
+    act(() => vi.advanceTimersByTime(750))
+    expect(cued()).toEqual([])
+    expect(document.querySelectorAll('.wave-tap')).toHaveLength(0)
+    expect(screen.getByLabelText('Round score')).toHaveTextContent(/^0$/)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+function openSea() {
+  render(<FieldPanel field={wave} open />)
+  fireEvent.click(screen.getByRole('button', { name: 'Ride the waves' }))
+  act(() => vi.advanceTimersByTime(650))
+  return screen.getByRole('group', { name: 'Choose a wave' })
+}
+const press = (el: Element, type: string, clientY: number) =>
+  fireEvent(
+    el,
+    Object.assign(new Event(type, { bubbles: true, cancelable: true }), {
+      clientX: 100,
+      clientY,
+      pointerId: 1,
+      button: 0,
+      isPrimary: true,
+    })
+  )
+const target = (sea: Element) =>
+  sea.querySelector('[aria-pressed="true"]')!.getAttribute('aria-label')
+
+function withTouchSea(run: () => void, { scale = 1 } = {}) {
+  const proto = SVGSVGElement.prototype as unknown as Record<string, unknown>
+  const saved = proto.getScreenCTM
+  proto.getScreenCTM = () => ({
+    inverse: () => ({ a: 1, b: 0, c: 0, d: scale, e: 0, f: 0 }),
+  })
+  vi.useFakeTimers()
+  try {
+    run()
+  } finally {
+    vi.useRealTimers()
+    proto.getScreenCTM = saved
+  }
+}
+
+test('a pointer press steers once and its click is ignored', () =>
+  withTouchSea(() => {
+    const sea = openSea()
+    const low = within(sea as HTMLElement).getByRole('button', {
+      name: 'Ride the low wave',
+    })
+    press(sea, 'pointerdown', 300)
+    expect(target(sea)).toBe('Ride the low wave')
+    press(sea, 'pointerup', 300)
+    fireEvent.click(low)
+    expect(screen.queryByLabelText('Round score')).toHaveTextContent(/^0$/)
+    // The ignored click did not re-steer; a later press and click still work.
+    press(sea, 'pointerdown', 20)
+    press(sea, 'pointerup', 20)
+    fireEvent.click(low)
+    expect(target(sea)).toBe('Ride the high wave')
+  }))
+
+test('a click with no press still steers, and a stale press cannot swallow it', () =>
+  withTouchSea(() => {
+    const sea = openSea()
+    const low = within(sea as HTMLElement).getByRole('button', {
+      name: 'Ride the low wave',
+    })
+    fireEvent.click(low)
+    expect(target(sea)).toBe('Ride the low wave')
+    press(sea, 'pointerdown', 20)
+    press(sea, 'pointercancel', 20)
+    act(() => vi.advanceTimersByTime(1000))
+    fireEvent.click(low)
+    expect(target(sea)).toBe('Ride the low wave')
+  }))
+
+test('a failed pointer capture still steers', () =>
+  withTouchSea(() => {
+    const sea = openSea() as unknown as { setPointerCapture: () => void }
+    sea.setPointerCapture = () => {
+      throw new DOMException('no active pointer', 'NotFoundError')
+    }
+    press(sea as unknown as Element, 'pointerdown', 300)
+    expect(target(sea as unknown as Element)).toBe('Ride the low wave')
+  }))
+
+test('dragging crosses lanes while running and not while paused', () =>
+  withTouchSea(() => {
+    const sea = openSea()
+    press(sea, 'pointerdown', 20)
+    press(sea, 'pointermove', 150)
+    expect(target(sea)).toBe('Ride the middle wave')
+    press(sea, 'pointermove', 300)
+    expect(target(sea)).toBe('Ride the low wave')
+    press(sea, 'pointerup', 300)
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
+    press(sea, 'pointerdown', 20)
+    const gate = document.querySelector('.wave-reader')!.textContent
+    press(sea, 'pointermove', 300)
+    expect(document.querySelector('.wave-reader')!.textContent).toBe(gate)
+    expect(target(sea)).toBe('Ride the high wave')
+  }))
+
+test('a wobble under 16 px stays one tap', () =>
+  withTouchSea(
+    () => {
+      const sea = openSea()
+      press(sea, 'pointerdown', 30)
+      expect(target(sea)).toBe('Ride the high wave')
+      press(sea, 'pointermove', 38)
+      expect(target(sea)).toBe('Ride the high wave')
+      press(sea, 'pointermove', 47)
+      expect(target(sea)).toBe('Ride the middle wave')
+    },
+    { scale: 4 }
+  ))
+
+test('a boundary jitter cannot flip lanes', () =>
+  withTouchSea(() => {
+    const sea = openSea()
+    press(sea, 'pointerdown', 20)
+    for (const [y, name] of [
+      [150, 'middle'],
+      [120, 'middle'],
+      [130, 'middle'],
+      [100, 'high'],
+    ] as const) {
+      press(sea, 'pointermove', y)
+      expect(target(sea)).toBe(`Ride the ${name} wave`)
+    }
+  }))
+
+const held = (sea: Element) =>
+  [...sea.querySelectorAll('.sea-hit')]
+    .filter((r) => r.hasAttribute('data-held'))
+    .map((r) => r.getAttribute('aria-label'))
+
+test('the pressed lane is highlighted and follows the drag', () =>
+  withTouchSea(() => {
+    const sea = openSea()
+    press(sea, 'pointerdown', 300)
+    expect(held(sea)).toEqual(['Ride the low wave'])
+    press(sea, 'pointermove', 150)
+    expect(held(sea)).toEqual(['Ride the middle wave'])
+    act(() => vi.advanceTimersByTime(400))
+    press(sea, 'pointerup', 150)
+    act(() => vi.advanceTimersByTime(0))
+    expect(held(sea)).toEqual([])
+  }))
+
+test('a refused capture and a lift outside the sea clear the highlight', () =>
+  withTouchSea(() => {
+    const sea = openSea() as unknown as { setPointerCapture: () => void }
+    sea.setPointerCapture = () => {
+      throw new DOMException('no active pointer', 'NotFoundError')
+    }
+    press(sea as unknown as Element, 'pointerdown', 300)
+    expect(held(sea as unknown as Element)).toEqual(['Ride the low wave'])
+    press(document.body, 'pointerup', 300)
+    act(() => vi.advanceTimersByTime(150))
+    expect(held(sea as unknown as Element)).toEqual([])
+  }))
+
+test('losing pointer capture clears the highlight', () =>
+  withTouchSea(() => {
+    const sea = openSea()
+    press(sea, 'pointerdown', 300)
+    press(sea, 'lostpointercapture', 300)
+    act(() => vi.advanceTimersByTime(150))
+    expect(held(sea)).toEqual([])
+  }))
+
+test('a quick tap flashes its lane for 150 ms', () =>
+  withTouchSea(() => {
+    const sea = openSea()
+    press(sea, 'pointerdown', 300)
+    press(sea, 'pointerup', 300)
+    act(() => vi.advanceTimersByTime(149))
+    expect(held(sea)).toEqual(['Ride the low wave'])
+    act(() => vi.advanceTimersByTime(1))
+    expect(held(sea)).toEqual([])
+  }))
+
+test('the highlight is not announced', () =>
+  withTouchSea(() => {
+    const sea = openSea()
+    const low = () => sea.querySelectorAll('.sea-hit')[2]
+    const read = () =>
+      ['role', 'aria-label', 'aria-pressed'].map((a) => low().getAttribute(a))
+    press(sea, 'pointerdown', 300)
+    const during = read()
+    expect(low()).toHaveAttribute('data-held')
+    press(sea, 'pointerup', 300)
+    act(() => vi.advanceTimersByTime(200))
+    expect(low()).not.toHaveAttribute('data-held')
+    expect(read()).toEqual(during)
+  }))
+
+test('a pointer press never moves focus', () =>
+  withTouchSea(() => {
+    const sea = openSea()
+    for (const pointerType of ['mouse', 'touch']) {
+      const down = Object.assign(
+        new Event('pointerdown', { bubbles: true, cancelable: true }),
+        {
+          clientX: 100,
+          clientY: 300,
+          pointerId: 1,
+          button: 0,
+          isPrimary: true,
+          pointerType,
+        }
+      )
+      expect(fireEvent(sea, down)).toBe(false)
+      press(sea, 'pointerup', 300)
+    }
+  }))
+
+test('a reef hit vibrates once', () =>
+  withTouchSea(() => {
+    const vibrate = vi.fn()
+    Object.defineProperty(navigator, 'vibrate', {
+      value: vibrate,
+      configurable: true,
+    })
+    try {
+      const stage = within(document.body)
+      openSea()
+      fireEvent.click(stage.getByRole('button', { name: 'Move up' }))
+      act(() => vi.advanceTimersByTime(1000))
+      fireEvent.click(
+        stage.getByRole('button', { name: 'Ride the middle wave' })
+      )
+      for (let t = 0; t < 2400 && !stage.queryByText(/^Reef hit/); t += 32) {
+        act(() => vi.advanceTimersByTime(32))
+      }
+      act(() => vi.advanceTimersByTime(1000))
+      expect(vibrate).toHaveBeenCalledTimes(1)
+      expect(vibrate).toHaveBeenCalledWith(15)
+    } finally {
+      delete (navigator as unknown as Record<string, unknown>).vibrate
+    }
+  }))

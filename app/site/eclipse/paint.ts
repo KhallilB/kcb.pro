@@ -154,6 +154,7 @@ function paintProjectViewNav(
     const ring = part(moon, 'ring')
     attr(ring, 'r', layout.moon / 2 - 1)
     attr(ring, 'stroke-opacity', 0.55 + 0.45 * e)
+    moon.toggleAttribute('data-on', e > 0.5)
     const glyph = part(moon, 'glyph')
     style(glyph, 'color', e > 0.5 ? 'var(--bg)' : '')
     attr(glyph, 'transform', `scale(${layout.moon / 48}) translate(-12,-12)`)
@@ -195,6 +196,11 @@ function visibleLayers(
     last?.currentViewIndex === currentViewIndex
       ? last.start
       : (last?.visible ?? settled(previousViewIndex))
+  // A wipe at 0 is settled where it began: previous, or the pixels an interrupted wipe left.
+  if (progress <= 0.001) {
+    windows.set(win, { currentViewIndex, start, visible: start })
+    return start
+  }
   const order = start.findIndex((layer) => layer.index === currentViewIndex)
   const visible = start.map((layer, i) => {
     if (layer.index === currentViewIndex)

@@ -1,4 +1,6 @@
 import { layout, type Layout } from '@app/eclipse/geometry'
+import { rubberBand } from '@app/eclipse/gesture'
+import { follow, pinHolds, release } from '@app/eclipse/scrub'
 import { advance, spring, TUNING, type Spring } from '@app/eclipse/spring'
 import {
   measureGalleryControls,
@@ -6,6 +8,7 @@ import {
   type SceneSizes,
 } from './measureScene'
 import { paintScene, type ViewDisplay } from './paint'
+import { isUATransition } from './ua-transition'
 
 export interface Targets {
   displayedSide: string
@@ -13,11 +16,27 @@ export interface Targets {
   isBioOpen: boolean
   previewFieldIndex: number | null
   isFieldPressed: boolean
+  // Any press held right now: aiming springs take the quicker press tuning.
+  isPressing: boolean
   activeContactIndex: number | null
   selectedViewIndex: number | null
   pointedViewIndex: number | null
   isWatchPlaying: boolean
 }
+
+export type ScrubKind = 'close' | 'bio' | 'phase' | 'open'
+/** A finger driving one spring; `end` hands it back at the release velocity. */
+export interface Scrub {
+  begin(kind: ScrubKind, index?: number): void // view index, or field index for 'open'
+  move(progress: number, across?: number): void // across: finger px off the locked axis
+  end(commit: boolean, velocity: number): void
+  active(): boolean
+  /** Hands an open scrub that the finger has pushed past rest to field `index`; returns how far past, in progress. */
+  swap(index: number): number | null
+}
+
+const routeKey = (t: Targets) =>
+  [t.displayedSide, t.openFieldIndex, t.isBioOpen, t.selectedViewIndex].join()
 
 // First arrival: a beat, a slow fan, then each link names itself alone.
 const INTRO_HOLD = 250
@@ -59,17 +78,20 @@ export function startSceneMotion(
     initialTargets.isBioOpen || initialTargets.openFieldIndex !== null ? 1 : 0,
     intro ? TUNING.intro : TUNING.fan
   )
-  const about = spring(Number(initialTargets.isBioOpen), TUNING.about)
-  const leanX = spring(0, TUNING.lean),
-    leanY = spring(0, TUNING.lean)
-  const open = group(fieldIds.length, TUNING.open),
-    peek = group(fieldIds.length, TUNING.lean)
+  const about = spring(Number(initialTargets.isBioOpen), TUNING.navigate)
+  const leanX = spring(0, TUNING.point),
+    leanY = spring(0, TUNING.point)
+  // Cross-axis finger drift on an open drag; apart from lean so hover keeps its tuning.
+  const driftX = spring(0, TUNING.navigate),
+    driftY = spring(0, TUNING.navigate)
+  const open = group(fieldIds.length, TUNING.navigate),
+    peek = group(fieldIds.length, TUNING.point)
   // Idle sway has its own slow springs so hover stays quick.
   const sway = group(fieldIds.length, TUNING.sway)
   const wink = group(fieldIds.length, TUNING.wink),
-    link = group(4, TUNING.lean)
-  const wipe = group(fieldIds.length, TUNING.wipe, 1)
-  const grow = group(fieldIds.length, TUNING.grow)
+    link = group(4, TUNING.point)
+  const wipe = group(fieldIds.length, TUNING.navigate, 1)
+  const grow = group(fieldIds.length, TUNING.navigate)
   const moon = group(4, TUNING.moon)
   const label = spring(1, TUNING.label)
   const play = spring(0, TUNING.play)
@@ -80,6 +102,8 @@ export function startSceneMotion(
     about,
     leanX,
     leanY,
+    driftX,
+    driftY,
     ...open,
     ...peek,
     ...wink,
@@ -110,6 +134,19 @@ export function startSceneMotion(
   let tabCallTimer: number | undefined
   let calledViewIndex: number | null = null
   let firstPaint = true
+  let routed = routeKey(initialTargets)
+  type Held = { kind: ScrubKind; spring: Spring; route: string }
+  // `from` is the spring where the finger grabbed it, so a drag mid-flight never snaps.
+  type Scrubbing = Held & { from: number; progress: number | null; across: number }
+  let scrub: Scrubbing | null = null
+  let pin: (Held & { value: number }) | null = null
+  // A view swipe shows `to` ahead of the route; it ends when the route moves or a cancel settles.
+  let swipe: {
+    from: number
+    to: number
+    route: string
+    cancelled: boolean
+  } | null = null
 
   function cancelTick() {
     if (frameHandle !== undefined) window.cancelAnimationFrame(frameHandle)
@@ -117,8 +154,39 @@ export function startSceneMotion(
     frameHandle = fallbackTimer = undefined
   }
 
+  // An open drag, or its release waiting for the route, owns the home stage.
+  const opening = () => (scrub ?? pin)?.kind === 'open'
+  // Open adds the finger's progress, close and bio take it away; a view swipe is the wipe.
+  function grip({ kind, from }: Scrubbing, progress: number) {
+    if (kind === 'phase') return progress
+    return Math.min(
+      1,
+      Math.max(0, kind === 'open' ? from + progress : from - progress)
+    )
+  }
+  const grab = (kind: ScrubKind, s: Spring, route: string): Scrubbing => ({
+    kind,
+    spring: s,
+    route,
+    from: s.x,
+    progress: null,
+    across: 0,
+  })
+  function schedule() {
+    if (frameHandle !== undefined) return
+    last = performance.now()
+    frameHandle = window.requestAnimationFrame(tick)
+  }
+  function resetRead(field: number, index: number) {
+    const layer = layers[field][index]
+    if (layer?.dataset.layer !== 'read') return
+    const read = layer.querySelector<HTMLElement>('[data-phase="read"]')
+    if (read) read.scrollTop = 0
+  }
+
   function idle(targets: Targets) {
     return (
+      !opening() &&
       !media?.matches &&
       !document.hidden &&
       !targets.isBioOpen &&
@@ -177,7 +245,13 @@ export function startSceneMotion(
 
   function aimViews(targets: Targets) {
     const { openFieldIndex, pointedViewIndex } = targets
-    const selectedViewIndex = targets.selectedViewIndex ?? 0
+    if (swipe && swipe.route !== routeKey(targets)) {
+      // A cancel aimed the wipe at 0; whatever route arrives must finish revealing.
+      if (swipe.cancelled && openFieldIndex !== null)
+        wipe[openFieldIndex].target = 1
+      swipe = null
+    }
+    const selectedViewIndex = swipe?.to ?? targets.selectedViewIndex ?? 0
     const isOpening = display.fieldIndex !== openFieldIndex
     const isChangingView =
       !isOpening && display.currentViewIndex !== selectedViewIndex
@@ -191,13 +265,9 @@ export function startSceneMotion(
           : display.currentViewIndex
         const reveal = wipe[openFieldIndex]
         reveal.x = isOpening ? 1 : 0
+        reveal.target = 1
         reveal.v = 0
-        if (active[selectedViewIndex]?.dataset.layer === 'read') {
-          const read = active[selectedViewIndex].querySelector<HTMLElement>(
-            '[data-phase="read"]'
-          )
-          if (read) read.scrollTop = 0
-        }
+        resetRead(openFieldIndex, selectedViewIndex)
       }
       const id = fieldIds[openFieldIndex]
       if (isOpening && tabsEligible && !tabsCalled.has(id)) {
@@ -207,8 +277,10 @@ export function startSceneMotion(
     }
     display.fieldIndex = openFieldIndex
     display.currentViewIndex = selectedViewIndex
-    const labelViewIndex =
-      pointedViewIndex ?? calledViewIndex ?? selectedViewIndex
+    // A swipe lights its neighbour's moon past halfway.
+    const back = swipe?.cancelled || (scrub && (scrub.progress ?? 0) <= 0.5)
+    const litViewIndex = swipe && back ? swipe.from : selectedViewIndex
+    const labelViewIndex = pointedViewIndex ?? calledViewIndex ?? litViewIndex
     if (isOpening || labelViewIndex !== display.labelViewIndex) {
       display.labelViewIndex = labelViewIndex
       label.x = 0
@@ -217,7 +289,7 @@ export function startSceneMotion(
     moon.forEach((s, i) => {
       s.target = Number(
         openFieldIndex !== null &&
-          (i === selectedViewIndex ||
+          (i === litViewIndex ||
             i === pointedViewIndex ||
             i === calledViewIndex)
       )
@@ -239,8 +311,12 @@ export function startSceneMotion(
   ) {
     const { openFieldIndex, previewFieldIndex, isFieldPressed } = targets
     const previewing = openFieldIndex === null && previewFieldIndex !== null
+    const aim = targets.isPressing ? TUNING.press : TUNING.point
+    for (const s of [leanX, leanY, ...peek, ...link]) [s.k, s.c] = aim
+    for (const s of moon)
+      [s.k, s.c] = targets.isPressing ? TUNING.press : TUNING.moon
     let previewAmount = 0
-    if (previewing) previewAmount = isFieldPressed ? 1.5 : 1
+    if (previewing && !opening()) previewAmount = isFieldPressed ? 1.5 : 1
     const slot =
       previewFieldIndex === null
         ? undefined
@@ -269,6 +345,27 @@ export function startSceneMotion(
     })
   }
 
+  // Runs after the springs are aimed at the route, so the finger and a pin win.
+  function holdFinger(targets: Targets, sceneLayout: Layout) {
+    const key = routeKey(targets)
+    // Any route change drops the finger, and frees a pin so it cannot stick.
+    if (scrub?.route !== key) scrub = null
+    driftX.target = driftY.target = 0
+    if (scrub && scrub.progress !== null && !media?.matches) {
+      follow(scrub.spring, grip(scrub, scrub.progress))
+      if (scrub.kind === 'open') {
+        const slot = sceneLayout.slots[open.indexOf(scrub.spring)]
+        const drift = Math.abs(slot.dx) >= Math.abs(slot.dy) ? driftY : driftX
+        follow(drift, rubberBand(scrub.across, 0.25 * sceneLayout.r))
+      }
+    }
+    if (pin) {
+      if (pin.route === key && pinHolds(pin.value, pin.spring.target))
+        pin.spring.target = pin.value
+      else pin = null
+    }
+  }
+
   const value = (spring: Spring) => spring.x
   function tick() {
     cancelTick()
@@ -282,12 +379,29 @@ export function startSceneMotion(
     }
     aimViews(targets)
     aimFields(targets, sceneLayout, Date.now() >= fanAt)
+    holdFinger(targets, sceneLayout)
+    const key = routeKey(targets)
+    const browserAnimated =
+      key !== routed && isUATransition(window.location.pathname)
+    routed = key
     const moving = advance(
       springs,
       (now - last) / 1000,
-      Boolean(media?.matches || (firstPaint && targets.openFieldIndex !== null))
+      Boolean(
+        media?.matches ||
+          (firstPaint && targets.openFieldIndex !== null) ||
+          browserAnimated
+      )
     )
     last = now
+    const openIndex = targets.openFieldIndex
+    if (swipe?.cancelled && openIndex !== null && wipe[openIndex].x <= 0.001) {
+      const reveal = wipe[openIndex]
+      display.currentViewIndex = display.previousViewIndex
+      reveal.x = reveal.target = 1
+      reveal.v = 0
+      swipe = null
+    }
     sizes ??= measureScene(element, sceneLayout, viewport)
     const activeLayers =
       targets.openFieldIndex === null
@@ -304,8 +418,8 @@ export function startSceneMotion(
       {
         fan: fan.x,
         about: about.x,
-        leanX: leanX.x,
-        leanY: leanY.x,
+        leanX: leanX.x + driftX.x,
+        leanY: leanY.x + driftY.x,
         open: open.map(value),
         peek: peek.map((s, i) => Math.max(s.x, sway[i].x)),
         wink: wink.map(value),
@@ -335,6 +449,80 @@ export function startSceneMotion(
   function remeasure() {
     sizes = undefined
     wake()
+  }
+
+  const finger: Scrub = {
+    begin(kind, index) {
+      const t = getTargets()
+      if (scrub || pin || swipe) return
+      const route = routeKey(t)
+      if (kind === 'open') {
+        const s = open[index ?? -1]
+        if (t.openFieldIndex !== null || t.isBioOpen || !s) return
+        scrub = grab(kind, s, route)
+        // Drops a pressed wedge's peek even when reduced motion sends no moves.
+        schedule()
+        return
+      }
+      if (kind === 'phase') {
+        const from = t.selectedViewIndex ?? 0
+        const field = t.openFieldIndex
+        if (field === null || index === undefined || index === from) return
+        if (!layers[field][index]) return
+        stopTabCall()
+        resetRead(field, index)
+        display.previousViewIndex = display.currentViewIndex
+        display.currentViewIndex = index
+        const reveal = wipe[field]
+        reveal.x = reveal.target = 0
+        reveal.v = 0
+        swipe = { from, to: index, route, cancelled: false }
+        scrub = grab(kind, reveal, route)
+        return
+      }
+      const s =
+        kind === 'bio'
+          ? t.isBioOpen
+            ? about
+            : null
+          : open[t.openFieldIndex ?? -1]
+      if (s) scrub = grab(kind, s, route)
+    },
+    move(progress, across = 0) {
+      if (!scrub || media?.matches) return
+      scrub.progress = progress
+      scrub.across = across
+      schedule()
+    },
+    end(commit, velocity) {
+      if (!scrub) return
+      const snap = Boolean(media?.matches)
+      // Close and bio run against progress; open and a view swipe run with it.
+      const direct = swipe || scrub.kind === 'open'
+      const { progress } = scrub
+      // The lift may beat the next frame: start from the finger, from now.
+      if (progress !== null && !snap) follow(scrub.spring, grip(scrub, progress))
+      last = performance.now()
+      const target = direct ? Number(commit) : commit ? 0 : 1
+      release(scrub.spring, target, direct ? velocity : -velocity, snap)
+      if (scrub.kind === 'open')
+        for (const s of [driftX, driftY]) release(s, 0, 0, snap)
+      if (swipe) swipe.cancelled = !commit
+      pin = { ...scrub, value: target }
+      scrub = null
+      wake()
+    },
+    active: () => scrub !== null || pin !== null || swipe !== null,
+    swap(index) {
+      if (scrub?.kind !== 'open' || scrub.progress === null) return null
+      const past = -(scrub.from + scrub.progress)
+      const s = open[index]
+      if (past <= 0 || !s || s === scrub.spring) return null
+      follow(scrub.spring, 0)
+      scrub = grab('open', s, scrub.route)
+      schedule()
+      return past
+    },
   }
 
   function pulse(s: Spring, duration: number) {
@@ -401,5 +589,5 @@ export function startSceneMotion(
     document.fonts?.removeEventListener('loadingdone', remeasure)
     media?.removeEventListener('change', wake)
   }
-  return { wake, stop }
+  return { wake, stop, scrub: finger }
 }

@@ -9,8 +9,13 @@ import {
   type CSSProperties,
 } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { contactLinks, fieldsFor, sides } from '@app/eclipse/fields'
-import { fieldViewPath, resolveSiteRoute, sideHomePath, type SiteRoute } from '@app/eclipse/routes'
+import { contactLinks, fieldsFor, sides, type Field } from '@app/eclipse/fields'
+import {
+  fieldViewPath,
+  resolveSiteRoute,
+  sideHomePath,
+  type SiteRoute,
+} from '@app/eclipse/routes'
 import { PHASE_NAME } from '@app/eclipse/phases'
 import { ProjectViewNav } from './ProjectViewNav'
 import { FIELD } from '@app/eclipse/palette'
@@ -21,8 +26,54 @@ import { Fields } from './Fields'
 import { FieldPanel } from './FieldPanel'
 import { BackButton } from './BackButton'
 import { useMotion, useReducedMotion } from './useMotion'
+import { isUATransition } from './ua-transition'
+import { useTouchGesture, type Surface } from './useTouchGesture'
+import { DEFAULT_SLOP } from '@app/eclipse/gesture'
+import { layout, openDrags } from '@app/eclipse/geometry'
 
 const subscribe = () => () => {}
+const OWN_TOUCH =
+  ".crest-game, iframe, [data-own-touch], [data-part='filmstrip']"
+const BIO_CONTROLS = "[data-part='rim'], [data-part='line'] a"
+const PHASE_TRAVEL = 0.6
+// Native video controls sit along the bottom edge.
+const VIDEO_CONTROLS = 56
+
+// Out of the phone layout the strip is display: contents and scrolls nothing.
+const scrollsSideways = (strip: Element | null) =>
+  !!strip && strip.scrollWidth > strip.clientWidth
+
+function ownsTouch(target: Element, y: number) {
+  const video = target.closest('video')
+  return (
+    !!target.closest(OWN_TOUCH) ||
+    scrollsSideways(target.closest("[data-part='strip']")) ||
+    (!!video && y > video.getBoundingClientRect().bottom - VIDEO_CONTROLS)
+  )
+}
+function pullDown(
+  scroller: HTMLElement | null,
+  travel: number,
+  begin: () => void,
+  commit: () => void
+): Surface[] {
+  if (scroller && scroller.scrollTop > 0) return []
+  return [
+    {
+      spec: {
+        axis: 'y',
+        direction: 1,
+        travel,
+        slop: scroller ? 0 : DEFAULT_SLOP,
+      },
+      // One-way, so an upward drag is free for the browser or the reverse slide.
+      oneWay: true,
+      begin,
+      commit,
+      scroller: scroller ?? undefined,
+    },
+  ]
+}
 
 export function Eclipse() {
   const { catalog } = useSite()
@@ -52,7 +103,7 @@ function Scene({ route }: { route: SiteRoute }) {
       displayedSideRef.current = route.side
       setDisplayedSide(route.side)
     }
-    if (reduced) {
+    if (reduced || isUATransition(window.location.pathname)) {
       swap()
       return
     }
@@ -87,6 +138,7 @@ function Scene({ route }: { route: SiteRoute }) {
     null
   )
   const [pointedViewIndex, setPointedViewIndex] = useState<number | null>(null)
+  const [pressed, setPressed] = useState<'link' | 'moon' | null>(null)
   const [isWatchPlaying, setIsWatchPlaying] = useState(false)
   const active = fields.find((field) => field.id === fieldId)
   const pointedFieldIndex = point.id === null ? -1 : ids.indexOf(point.id)
@@ -103,6 +155,7 @@ function Scene({ route }: { route: SiteRoute }) {
       isBioOpen: bioOpen,
       previewFieldIndex: pointedFieldIndex < 0 ? null : pointedFieldIndex,
       isFieldPressed: point.amount > 1,
+      isPressing: pressed !== null || point.amount > 1,
       activeContactIndex,
     }),
     [
@@ -113,12 +166,13 @@ function Scene({ route }: { route: SiteRoute }) {
       bioOpen,
       pointedFieldIndex,
       point.amount,
+      pressed,
       activeContactIndex,
       pointedViewIndex,
       isWatchPlaying,
     ]
   )
-  useMotion(root, ids, targets)
+  const scrub = useMotion(root, ids, targets)
 
   useLayoutEffect(() => {
     setPointedViewIndex(null)
@@ -152,6 +206,115 @@ function Scene({ route }: { route: SiteRoute }) {
   const close = useCallback(() => {
     if (fieldId || bioOpen) navigate(home)
   }, [fieldId, bioOpen, navigate, home])
+  useTouchGesture(root, {
+    enabled: true,
+    reduced,
+    scrub,
+    surfaces(target, { y }) {
+      if (ownsTouch(target, y)) return []
+      const height = window.innerHeight
+      if (active && !root.current?.querySelector('.crest-game')) {
+        const read = target.closest<HTMLElement>("[data-phase='read']")
+        const surfaces = [
+          ...pullDown(read, height * 0.45, () => scrub.begin('close'), close),
+          ...sideways(active),
+        ]
+        return read ? surfaces : [...surfaces, ...slideClosed(active, surfaces)]
+      }
+      if (
+        bioOpen &&
+        target.closest("[data-part='disc']") &&
+        !target.closest(BIO_CONTROLS)
+      )
+        return pullDown(
+          target.closest<HTMLElement>("[data-part='bio']"),
+          height * 0.35,
+          () => scrub.begin('bio'),
+          close
+        )
+      if (!active && !bioOpen && !target.closest(BIO_CONTROLS))
+        return slideOpen()
+      return []
+    },
+  })
+  const openSlides = () =>
+    openDrags(
+      layout(
+        { width: window.innerWidth, height: window.innerHeight },
+        fields.length
+      )
+    )
+  function slideOpen(): Surface[] {
+    const drags = openSlides()
+    const surfaces: Surface[] = drags.map(
+      ({ field, axis, direction, travel }) => ({
+        spec: { axis, direction, travel, slop: DEFAULT_SLOP },
+        oneWay: true,
+        begin: () => scrub.begin('open', field),
+        handOver: () => scrub.swap(field),
+        commit: () => navigate(fields[field].href),
+      })
+    )
+    // Opposite slides on one axis pair up, so one touch can scrub through rest.
+    surfaces.forEach((surface, i) => {
+      const { axis, direction } = drags[i]
+      const j = drags.findIndex(
+        (o) => o.axis === axis && o.direction === -direction
+      )
+      if (j >= 0) surface.reverse = surfaces[j]
+    })
+    return surfaces
+  }
+  // The open slide in reverse closes the field, unless that drag already has a job.
+  function slideClosed(field: Field, taken: Surface[]): Surface[] {
+    const drag = openSlides().find((d) => d.field === fields.indexOf(field))
+    if (!drag) return []
+    const direction = drag.direction === 1 ? -1 : 1
+    if (
+      taken.some(
+        ({ spec }) => spec.axis === drag.axis && spec.direction === direction
+      )
+    )
+      return []
+    return [
+      {
+        spec: {
+          axis: drag.axis,
+          direction,
+          travel: drag.travel,
+          slop: DEFAULT_SLOP,
+        },
+        oneWay: true,
+        begin: () => scrub.begin('close'),
+        commit: close,
+      },
+    ]
+  }
+  function sideways(field: Field): Surface[] {
+    const at = field.phases.indexOf(view ?? field.phases[0])
+    const width =
+      root.current
+        ?.querySelector(`[data-stage="${field.id}"]`)
+        ?.getBoundingClientRect().width || window.innerWidth
+    const steps = [
+      { direction: -1, to: at + 1 },
+      { direction: 1, to: at - 1 },
+    ] as const
+    return steps
+      .filter(({ to }) => to >= 0 && to < field.phases.length)
+      .map(({ direction, to }) => ({
+        spec: {
+          axis: 'x',
+          direction,
+          travel: width * PHASE_TRAVEL,
+          slop: DEFAULT_SLOP,
+        },
+        oneWay: true,
+        begin: () => scrub.begin('phase', to),
+        commit: () =>
+          navigate(fieldViewPath(field, field.phases[to]), { replace: true }),
+      }))
+  }
   useEffect(() => {
     function escape(event: KeyboardEvent) {
       if (event.key === 'Escape' && !event.defaultPrevented) close()
@@ -192,6 +355,10 @@ function Scene({ route }: { route: SiteRoute }) {
         bioOpen={bioOpen}
         bioHref={bioOpen ? home : '/about'}
         onLight={setActiveContactIndex}
+        onPress={(index) => {
+          setPressed(index === null ? null : 'link')
+          if (index !== null) setActiveContactIndex(index)
+        }}
       />
       <div inert={opened}>
         <Fields
@@ -205,6 +372,10 @@ function Scene({ route }: { route: SiteRoute }) {
         field={active ?? null}
         phase={view}
         onPoint={setPointedViewIndex}
+        onPress={(index) => {
+          setPressed(index === null ? null : 'moon')
+          if (index !== null) setPointedViewIndex(index)
+        }}
         onToggleWatch={toggleWatch}
       />
       {fields.map((field) => (

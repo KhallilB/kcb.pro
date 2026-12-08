@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { onScreen } from './viewport'
 
 const LINKS = ['Email', 'GitHub', 'LinkedIn', 'Résumé']
 test('home shows the name, one line and four link icons', async ({ page }) => {
@@ -56,7 +57,7 @@ test('clicking a colour opens that project and Back returns', async ({
   await expect(page.getByRole('region', { name: 'Waveboard' })).toBeVisible()
   // The seam is carried off with the disc, not faded out.
   const seams = page.locator('[data-part="seams"]')
-  await expect(seams).not.toBeInViewport()
+  await expect.poll(() => onScreen(seams)).toBe(false)
   await expect(seams).toHaveCSS('opacity', '1')
   await page.goBack()
   await expect(page).toHaveURL(/\/$/)
@@ -142,16 +143,21 @@ for (const size of [
       )
     ).toBe(true)
     for (const name of LINKS)
-      await expect(
-        page.locator(`[aria-label="${name}"] [data-part="glyph"]`)
-      ).toBeInViewport()
+      await expect
+        .poll(() =>
+          onScreen(page.locator(`[aria-label="${name}"] [data-part="glyph"]`))
+        )
+        .toBe(true)
   })
-test('phone link targets are at least 44 px across', async ({ browser }) => {
+test('phone link targets are at least 44 px across', async ({
+  browser,
+  browserName,
+}) => {
   const page = await (
     await browser.newContext({
       viewport: { width: 375, height: 812 },
       hasTouch: true,
-      isMobile: true,
+      isMobile: browserName !== 'firefox',
     })
   ).newPage()
   await page.goto('/')
@@ -304,6 +310,7 @@ test('the moons replace the phase and Back leaves the project', async ({
 
 test('Waveboard opens a muted theater and pauses playback on exit', async ({
   page,
+  browserName,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   const media: string[] = []
@@ -313,7 +320,9 @@ test('Waveboard opens a muted theater and pauses playback on exit', async ({
   })
   await page.goto('/')
   await expect(page.locator('[data-live]')).toBeAttached()
-  expect(media).toEqual([])
+  // Linux WebKit fetches a preload="none" video's first source at load.
+  if (browserName !== 'webkit' || process.platform !== 'linux')
+    expect(media).toEqual([])
   await page.getByLabel('Open Waveboard').focus()
   await page.keyboard.press('Enter')
   const video = page.locator('[data-stage="waveboard"] video')

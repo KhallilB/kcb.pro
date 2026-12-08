@@ -16,6 +16,7 @@ interface Props {
   bioHref: string
   sideHref(side: Side): string
   onLight(index: number | null): void
+  onPress?(index: number | null): void
 }
 export function Disc({
   name,
@@ -29,6 +30,7 @@ export function Disc({
   bioHref,
   sideHref,
   onLight,
+  onPress,
 }: Props) {
   return (
     <div data-part="disc">
@@ -50,7 +52,12 @@ export function Disc({
           </p>
           <Bio paragraphs={bio} open={bioOpen} />
         </div>
-        <ContactLinks links={links} inert={inert} onLight={onLight} />
+        <ContactLinks
+          links={links}
+          inert={inert}
+          onLight={onLight}
+          onPress={onPress}
+        />
       </div>
     </div>
   )

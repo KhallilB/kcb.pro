@@ -3,6 +3,7 @@
 import { join, normalize } from 'node:path'
 import { gameEventPath } from '../app/eclipse/game-events'
 import { localGameEvent } from './local-game-events'
+import { fileResponse } from './serve-file'
 
 const root = join(process.cwd(), 'build')
 const port = Number(process.env.PORT ?? 4173)
@@ -43,7 +44,8 @@ Bun.serve({
       ? await file(join(root, safe, 'index.html'))
       : ((await file(join(root, safe))) ??
         (await file(join(root, `${safe}.html`))))
-    if (found && !safe.endsWith('/404.html')) return new Response(found)
+    if (found && !safe.endsWith('/404.html'))
+      return fileResponse(found, request.headers.get('range'))
     if (!isDir && (await file(join(root, safe, 'index.html')))) {
       return new Response(null, {
         status: 308,

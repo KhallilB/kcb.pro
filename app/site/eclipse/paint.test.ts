@@ -418,6 +418,21 @@ test('a third selection and a reversal preserve what is already visible', () => 
   ])
 })
 
+test('a wipe at 0 shows only the previous layer', () => {
+  const root = homeDom()
+  const stage = q(root, '[data-stage="waveboard"]')
+  paintScene(root, view, l, ids, { ...opened, wipe: [0, 1] }, sizes, {
+    ...onTry,
+    currentViewIndex: 1,
+  })
+  expect(
+    ['try', 'watch', 'read'].map(
+      (id) => q(stage, `[data-layer="${id}"]`).style.visibility
+    )
+  ).toEqual(['visible', 'hidden', 'hidden'])
+  expect(q(stage, '[data-layer="try"]').style.clipPath).toBe('')
+})
+
 test('a Look-only panel uses measured gallery controls when fitting its image', () => {
   const fields = fieldsFor(listedCatalog, 'work')
   fields[0] = { ...fields[0], phases: ['look'] }

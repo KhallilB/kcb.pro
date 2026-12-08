@@ -1,10 +1,13 @@
 import {
   useLayoutEffect,
   useRef,
+  useState,
   useSyncExternalStore,
   type RefObject,
 } from 'react'
-import { startSceneMotion, type Targets } from './sceneMotion'
+import { startSceneMotion, type Scrub, type Targets } from './sceneMotion'
+
+export type { Scrub } from './sceneMotion'
 
 const preference = () => window.matchMedia?.('(prefers-reduced-motion: reduce)')
 function subscribePreference(update: () => void) {
@@ -24,9 +27,18 @@ export function useMotion(
   root: RefObject<HTMLElement | null>,
   fieldIds: string[],
   targets: Targets
-): void {
+): Scrub {
   const current = useRef(targets)
   const refresh = useRef<(() => void) | null>(null)
+  const live = useRef<Scrub | null>(null)
+  // Stable across renders; delegates to the scene motion of the current effect run.
+  const [handle] = useState<Scrub>(() => ({
+    begin: (kind, index) => live.current?.begin(kind, index),
+    move: (progress, across) => live.current?.move(progress, across),
+    end: (commit, velocity) => live.current?.end(commit, velocity),
+    active: () => live.current?.active() ?? false,
+    swap: (index) => live.current?.swap(index) ?? null,
+  }))
   const arrival = useRef<number | null>(null)
   const tabsCalled = useRef(new Set<string>())
   const displayedSide = targets.displayedSide
@@ -47,9 +59,12 @@ export function useMotion(
       media: preference(),
     })
     refresh.current = motion.wake
+    live.current = motion.scrub
     return () => {
       refresh.current = null
+      live.current = null
       motion.stop()
     }
   }, [root, fieldIds, displayedSide])
+  return handle
 }

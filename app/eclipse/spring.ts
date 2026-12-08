@@ -6,19 +6,26 @@ export interface Spring {
   c: number
 }
 
+/** Spring constants from response (undamped period, s) and damping ratio (1 = no overshoot). */
+export function tune(
+  response: number,
+  damping: number
+): readonly [number, number] {
+  const k = ((2 * Math.PI) / response) ** 2
+  return [k, 2 * damping * Math.sqrt(k)]
+}
+
 export const TUNING = {
-  wipe: [70, 14],
-  grow: [60, 15.5],
+  navigate: tune(0.45, 1),
+  press: tune(0.2, 1),
+  point: tune(0.35, 0.9),
   moon: [90, 17],
   label: [120, 20],
   play: [90, 17],
   fan: [42, 13],
   intro: [14, 7.5],
-  open: [70, 13],
-  lean: [200, 27],
   wink: [14, 7.5],
   sway: [14, 7.5],
-  about: [60, 15.5],
 } as const
 
 export function spring(x: number, [k, c]: readonly [number, number]): Spring {

@@ -37,7 +37,9 @@ export function Fields({ fields, disabled, onPeek }: Props) {
             tabIndex={disabled ? -1 : 0}
             onFocus={() => onPeek(field.id, 1)}
             onBlur={() => onPeek(null, 0)}
-            onPointerEnter={() => onPeek(field.id, 1)}
+            onPointerEnter={(event) => {
+              if (event.pointerType !== 'touch') onPeek(field.id, 1)
+            }}
             onPointerDown={() => onPeek(field.id, 1.5)}
             onPointerUp={() => onPeek(field.id, 1)}
             onPointerLeave={restoreFocusPeek}

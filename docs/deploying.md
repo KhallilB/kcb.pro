@@ -9,7 +9,7 @@ GitHub Actions builds and tests the site, then uploads the gated `build/` artifa
 | Open or update a fork pull request | Checks run without a deployment |
 | Manually run CI on `main` | Production deployment |
 
-The gate runs `bun run check` in the official Playwright container, which includes Chromium and its system dependencies. When you upgrade Playwright, match the image tag in the workflow to the version resolved in `bun.lock`.
+The gate runs `bun run check` in the official Playwright container, which includes Chromium, WebKit, Firefox and their system dependencies. When you upgrade Playwright, match the image tag in the workflow to the version resolved in `bun.lock`.
 
 The gate typechecks the Vitest and Playwright suites before the build. The build typechecks application and worker sources. Unit and SSR integration tests run separately. Playwright starts a fresh preview of that build, and CI uploads the same directory after the browser tests pass. The deploy job downloads the artifact from that run and uses Wrangler to upload it. A failed gate leaves the current deployment in place. See the [CI workflow](../.github/workflows/ci.yml).
 
@@ -61,7 +61,7 @@ If CI is unavailable, start from a clean, current checkout of `main`. Use a Wran
 
 ```sh
 bun install --frozen-lockfile
-bunx playwright install chromium
+bunx playwright install chromium webkit firefox
 bunx wrangler login
 bun run check && bun run deploy
 ```
