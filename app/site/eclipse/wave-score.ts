@@ -1,31 +1,42 @@
 import { allowsScoreStorage, cookieValue } from '@app/eclipse/game-preference'
 import { readGameCookies } from './game-cookies'
 
-const year = 365 * 24 * 60 * 60
-const bestCookie = 'wave_best'
+const bestKey = 'wave_best'
 
-function readBest(cookies: string) {
-  const value = Number(cookieValue(cookies, bestCookie))
-  return Number.isSafeInteger(value) && value > 0 ? value : 0
+function parseBest(value: string | null | undefined) {
+  const score = Number(value)
+  return Number.isSafeInteger(score) && score > 0 ? score : 0
+}
+
+function readLocalBest() {
+  try {
+    return parseBest(localStorage.getItem(bestKey))
+  } catch {
+    return 0
+  }
 }
 
 export function savedBest() {
   const cookies = readGameCookies()
-  return allowsScoreStorage(cookies) ? readBest(cookies) : 0
+  if (!allowsScoreStorage(cookies)) return 0
+  return Math.max(readLocalBest(), parseBest(cookieValue(cookies, bestKey)))
 }
 
 export function rememberBest(score: number) {
   const cookies = readGameCookies()
   if (!allowsScoreStorage(cookies)) return Math.max(score, 0)
 
-  const previous = readBest(cookies)
-  if (score > previous) {
-    try {
+  const stored = readLocalBest()
+  const legacy = parseBest(cookieValue(cookies, bestKey))
+  const best = Math.max(score, stored, legacy)
+  try {
+    if (best > stored) localStorage.setItem(bestKey, String(best))
+    if (legacy > 0) {
       const secure = location.protocol === 'https:' ? '; Secure' : ''
-      document.cookie = `${bestCookie}=${score}; Path=/work/waveboard; SameSite=Lax; Max-Age=${year}${secure}`
-    } catch {
-      /* Play stays available when the browser blocks cookies. */
+      document.cookie = `${bestKey}=; Path=/work/waveboard; SameSite=Lax; Max-Age=0${secure}`
     }
+  } catch {
+    /* Play stays available when the browser blocks storage. */
   }
-  return Math.max(score, previous)
+  return best
 }

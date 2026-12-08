@@ -145,6 +145,9 @@ test('new visitors can play without cookie settings, saved cookies or event coun
   const high = page.getByLabel('Personal best')
   await expect(high).toHaveText('HIGH1')
   expect(events).toEqual([])
+  expect(
+    await page.evaluate(() => localStorage.getItem('wave_best'))
+  ).toBeNull()
   expect((await context.cookies()).some((c) => c.name === 'wave_best')).toBe(
     false
   )
@@ -186,10 +189,7 @@ test('an existing opt-in still saves scores and counts game activity', async ({
   await page.getByRole('button', { name: 'Ride the high wave' }).click()
   await expect(page.getByLabel('Personal best')).toHaveText('HIGH1')
   await expect
-    .poll(
-      async () =>
-        (await context.cookies()).find((c) => c.name === 'wave_best')?.value
-    )
+    .poll(() => page.evaluate(() => localStorage.getItem('wave_best')))
     .toBe('1')
 })
 
@@ -214,26 +214,74 @@ test('a scores-only preference keeps the best score locally across visits', asyn
   await launch.click()
   await page.getByRole('button', { name: 'Move up' }).click()
   await expect(page.getByLabel('Personal best')).toHaveText('HIGH1')
-  expect(
-    (await context.cookies()).find((c) => c.name === 'wave_best')
-  ).toMatchObject({
-    value: '1',
-    path: '/work/waveboard',
-    sameSite: 'Lax',
-    secure: false,
-  })
-  expect(
-    (await context.cookies(baseURL + '/about')).some(
-      (c) => c.name === 'wave_best'
-    )
-  ).toBe(false)
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('wave_best')))
+    .toBe('1')
+  expect((await context.cookies()).map((cookie) => cookie.name)).toEqual([
+    'game_choice',
+  ])
 
   await page.reload()
   await launch.click()
   await page.getByRole('button', { name: 'Move down' }).click()
   await expect(page.getByLabel('Round score')).toHaveText('0')
   await expect(page.getByLabel('Personal best')).toHaveText('HIGH1')
+  expect(await page.evaluate(() => localStorage.getItem('wave_best'))).toBe('1')
   expect(events).toEqual([])
+})
+
+test('an existing best score moves from its cookie to localStorage', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await context.addCookies([
+    { name: 'game_choice', value: 'scores', url: baseURL! },
+    {
+      name: 'wave_best',
+      value: '12',
+      domain: new URL(baseURL!).hostname,
+      path: '/work/waveboard',
+    },
+  ])
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/work/waveboard')
+  await page.getByRole('button', { name: 'Ride the waves' }).click()
+
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('wave_best')))
+    .toBe('12')
+  expect((await context.cookies()).map((cookie) => cookie.name)).toEqual([
+    'game_choice',
+  ])
+})
+
+test('blocked localStorage leaves the game and in-memory best playable', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await context.addCookies([
+    { name: 'game_choice', value: 'scores', url: baseURL! },
+  ])
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', {
+      get() {
+        throw new DOMException('Storage is blocked', 'SecurityError')
+      },
+    })
+  })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.clock.install({ time: 0 })
+  await page.clock.pauseAt(10_000)
+  await page.goto('/work/waveboard')
+  await page.getByRole('button', { name: 'Ride the waves' }).click()
+  await page.getByRole('button', { name: 'Move up' }).click()
+
+  await expect(page.getByLabel('Personal best')).toHaveText('HIGH1')
+  expect((await context.cookies()).map((cookie) => cookie.name)).toEqual([
+    'game_choice',
+  ])
 })
 
 test('an opted-in visitor can score when event reporting is offline', async ({
