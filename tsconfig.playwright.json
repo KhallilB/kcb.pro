@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "types": [] },
+  "include": ["playwright.config.ts", "tests/e2e/**/*"],
+  "exclude": []
+}
