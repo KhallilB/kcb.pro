@@ -506,6 +506,41 @@ function discAt(c: HTMLElement) {
 const openDown = (target: Element, share: number, lift = true) =>
   drag(target, [195, 300], [195, 300 + OPEN_TRAVEL * share], { lift })
 
+describe('closing a field the way it opened', () => {
+  test('dragging up on an open Waveboard closes it with the finger', () => {
+    const r = renderAt('/work/waveboard')
+    settle()
+    const line = waveLine(r.container)
+    drag(line, [200, 600], [200, 600 - OPEN_TRAVEL * 0.3], { lift: false })
+    settle(16)
+    expect(stageOpen(r.container, 'waveboard')).toBeCloseTo(0.7, 1)
+    touch('touchmove', line, [[200, 600 - OPEN_TRAVEL * 0.6]])
+    touch('touchend', line, [])
+    settle()
+    expect(r.location()).toBe('/')
+  })
+
+  test('dragging up in Waveboard Read still scrolls the text', () => {
+    const r = renderAt('/work/waveboard/read')
+    settle()
+    const read = r.container.querySelector(
+      '[data-stage="waveboard"] [data-phase="read"] p'
+    )!
+    const moves = drag(read, [200, 600], [200, 200])
+    expect(moves.some((m) => m.defaultPrevented)).toBe(false)
+    settle()
+    expect(r.location()).toBe('/work/waveboard/read')
+  })
+
+  test('kbui, opened by dragging up, does not close on an upward drag', () => {
+    const r = renderAt('/work/kbui')
+    settle()
+    drag(kbuiLine(r.container), [200, 600], [200, 600 - OPEN_TRAVEL * 0.6])
+    settle()
+    expect(r.location()).toBe('/work/kbui')
+  })
+})
+
 describe('sliding the eclipse open', () => {
   test('dragging the disc down opens the first field', () => {
     const r = renderAt('/')

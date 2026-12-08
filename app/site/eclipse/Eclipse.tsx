@@ -66,6 +66,8 @@ function pullDown(
         travel,
         slop: scroller ? 0 : DEFAULT_SLOP,
       },
+      // One-way, so an upward drag is free for the browser or the reverse slide.
+      oneWay: true,
       begin,
       commit,
       scroller: scroller ?? undefined,
@@ -206,16 +208,14 @@ function Scene({ route }: { route: SiteRoute }) {
     surfaces(target, { y }) {
       if (ownsTouch(target, y)) return []
       const height = window.innerHeight
-      if (active && !root.current?.querySelector('.crest-game'))
-        return [
-          ...pullDown(
-            target.closest<HTMLElement>("[data-phase='read']"),
-            height * 0.45,
-            () => scrub.begin('close'),
-            close
-          ),
+      if (active && !root.current?.querySelector('.crest-game')) {
+        const read = target.closest<HTMLElement>("[data-phase='read']")
+        const surfaces = [
+          ...pullDown(read, height * 0.45, () => scrub.begin('close'), close),
           ...sideways(active),
         ]
+        return read ? surfaces : [...surfaces, ...slideClosed(active, surfaces)]
+      }
       if (
         bioOpen &&
         target.closest("[data-part='disc']") &&
@@ -232,9 +232,15 @@ function Scene({ route }: { route: SiteRoute }) {
       return []
     },
   })
+  const openSlides = () =>
+    openDrags(
+      layout(
+        { width: window.innerWidth, height: window.innerHeight },
+        fields.length
+      )
+    )
   function slideOpen(): Surface[] {
-    const view = { width: window.innerWidth, height: window.innerHeight }
-    const drags = openDrags(layout(view, fields.length))
+    const drags = openSlides()
     const surfaces: Surface[] = drags.map(
       ({ field, axis, direction, travel }) => ({
         spec: { axis, direction, travel, slop: DEFAULT_SLOP },
@@ -253,6 +259,31 @@ function Scene({ route }: { route: SiteRoute }) {
       if (j >= 0) surface.reverse = surfaces[j]
     })
     return surfaces
+  }
+  // The open slide in reverse closes the field, unless that drag already has a job.
+  function slideClosed(field: Field, taken: Surface[]): Surface[] {
+    const drag = openSlides().find((d) => d.field === fields.indexOf(field))
+    if (!drag) return []
+    const direction = drag.direction === 1 ? -1 : 1
+    if (
+      taken.some(
+        ({ spec }) => spec.axis === drag.axis && spec.direction === direction
+      )
+    )
+      return []
+    return [
+      {
+        spec: {
+          axis: drag.axis,
+          direction,
+          travel: drag.travel,
+          slop: DEFAULT_SLOP,
+        },
+        oneWay: true,
+        begin: () => scrub.begin('close'),
+        commit: close,
+      },
+    ]
   }
   function sideways(field: Field): Surface[] {
     const at = field.phases.indexOf(view ?? field.phases[0])

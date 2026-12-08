@@ -15,6 +15,14 @@ import {
   type TraceSample,
 } from './touch'
 
+test('an upward drag leaves kbui open @touch', async ({ page }) => {
+  await page.goto('/work/kbui')
+  await expect(page.locator('[data-part="root"][data-live]')).toBeAttached()
+  await swipe(page, at(page, 0.5, 0.75), at(page, 0.5, 0.25), 300)
+  await page.waitForTimeout(600)
+  await expect(page).toHaveURL(/\/work\/kbui$/)
+})
+
 /** Open drags never start on the bio toggle or the contact links. */
 async function expectOpenStart(page: Page, p: Point) {
   const excluded = await page.evaluate(
@@ -432,6 +440,25 @@ test.describe('smooth traces', () => {
     skipIfSlow(samples)
     checkFollowsThroughRest(samples)
     await expect(page).toHaveURL(/\/work\/kbui$/)
+  })
+
+  test('closing Waveboard by sliding up stays smooth @touch', async ({
+    page,
+  }) => {
+    await page.goto('/work/waveboard')
+    await expect(page.locator('[data-part="root"][data-live]')).toBeAttached()
+    const travel = await page.evaluate(
+      () =>
+        innerHeight / 2 + 0.62 * Math.min(innerWidth * 0.65, innerHeight * 0.36)
+    )
+    const samples = await trace(
+      page,
+      () => swipe(page, at(page, 0.5, 0.75), at(page, 0.5, 0.35), 400),
+      'disc'
+    )
+    skipIfSlow(samples)
+    checkTrace(samples, { axis: 'y', direction: -1, travel, follow: 'disc' })
+    await expect(page).toHaveURL(/\/$/)
   })
 
   test('closing by drag stays smooth @touch', async ({ page }) => {
