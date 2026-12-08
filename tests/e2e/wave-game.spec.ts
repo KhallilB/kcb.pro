@@ -80,7 +80,7 @@ test('the first tap teaches steering and a reduced-motion round counts each ring
   const upper = page.locator('.crest-water [data-icon] path').first()
   const still = await upper.getAttribute('d')
   await expect(page.getByLabel('Round score')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Move up' }).tap()
+  await page.getByRole('button', { name: 'Ride the high wave' }).tap()
   await expect(
     page.getByRole('group', { name: 'Steer', exact: true })
   ).toHaveCount(0)
@@ -115,7 +115,7 @@ test('the first tap teaches steering and a reduced-motion round counts each ring
   await page.getByRole('button', { name: 'Ride the middle wave' }).tap()
   await page.getByRole('button', { name: 'Play again' }).tap()
   await expect(page.getByLabel('Round score')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Move down' }).tap()
+  await page.getByRole('button', { name: 'Ride the low wave' }).tap()
   await expect(page.getByLabel('Round score')).toHaveText('0')
   await page.getByRole('button', { name: 'Ride the middle wave' }).tap()
   await expect(page.getByText('Reef hit. Play again.')).toHaveCount(1)
@@ -288,7 +288,10 @@ test('finger-down steers and a drag crosses two lanes @touch', async ({
   await page.goto('/work/waveboard')
   await page.getByRole('button', { name: 'Ride the waves' }).tap()
   const sea = page.locator('.crest-water')
-  await expect(page.getByRole('group', { name: 'Steer' })).toBeVisible()
+  await expect(page.locator('.sea-hit').first()).toHaveAttribute(
+    'aria-disabled',
+    'false'
+  )
   const box = (await sea.boundingBox())!
   const lane = (frac: number) => ({
     x: box.x + box.width / 2,
@@ -318,7 +321,10 @@ test('after a mouse press the arrow keys still steer', async ({ page }) => {
 test('a tapped lane leaves no focus box @touch', async ({ page }) => {
   await page.goto('/work/waveboard')
   await page.getByRole('button', { name: 'Ride the waves' }).tap()
-  await expect(page.getByRole('group', { name: 'Steer' })).toBeVisible()
+  await expect(page.locator('.sea-hit').first()).toHaveAttribute(
+    'aria-disabled',
+    'false'
+  )
   await page.getByRole('button', { name: 'Ride the low wave' }).tap()
   await expect(page.locator('.sea-hit:focus-visible')).toHaveCount(0)
   expect(
@@ -347,7 +353,10 @@ test('keyboard focus on a lane keeps its outline', async ({ page }) => {
 test('a held lane is highlighted @touch', async ({ page }) => {
   await page.goto('/work/waveboard')
   await page.getByRole('button', { name: 'Ride the waves' }).tap()
-  await expect(page.getByRole('group', { name: 'Steer' })).toBeVisible()
+  await expect(page.locator('.sea-hit').first()).toHaveAttribute(
+    'aria-disabled',
+    'false'
+  )
   const box = (await page.locator('.crest-water').boundingBox())!
   const touch = await finger(page, {
     x: box.x + box.width / 2,
@@ -357,4 +366,33 @@ test('a held lane is highlighted @touch', async ({ page }) => {
   await expect(low).toHaveAttribute('data-held')
   await touch.up()
   await expect(low).not.toHaveAttribute('data-held', { timeout: 1000 })
+})
+
+test('wave cues match the pointer @touch', async ({ page }) => {
+  await page.goto('/work/waveboard')
+  const coarse = await page.evaluate(
+    () => matchMedia('(pointer: coarse)').matches
+  )
+  await page.getByRole('button', { name: 'Ride the waves' }).click()
+  const steer = page.getByRole('group', { name: 'Steer' })
+  const high = page.getByRole('button', { name: 'Ride the high wave' })
+  const low = page.getByRole('button', { name: 'Ride the low wave' })
+  if (coarse) {
+    await expect(high).toHaveAttribute('data-cue')
+    await expect(low).toHaveAttribute('data-cue')
+    await expect(steer).toHaveCount(0)
+    return
+  }
+  await expect(steer).toBeVisible()
+  await low.dispatchEvent('pointerdown', {
+    pointerType: 'touch',
+    isPrimary: true,
+    button: 0,
+    clientX: 10,
+    clientY: 10,
+  })
+  await page.getByRole('button', { name: 'Back to board' }).click()
+  await page.getByRole('button', { name: 'Ride the waves' }).click()
+  await expect(high).toHaveAttribute('data-cue')
+  await expect(steer).toHaveCount(0)
 })

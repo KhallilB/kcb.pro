@@ -205,9 +205,17 @@
   fill: transparent;
   cursor: pointer;
 }
-.sea-hit[data-held] {
+.sea-hit[data-held],
+.sea-hit[data-cue] {
   fill: currentColor;
   fill-opacity: 0.1;
+}
+.wave-tap {
+  fill: currentColor;
+  opacity: 0.5;
+  pointer-events: none;
+  transform-box: fill-box;
+  transform-origin: center;
 }
 .sea-hit:focus-visible {
   outline: none;
@@ -264,6 +272,18 @@
   }
   .wave-previous::before {
     content: attr(data-digit);
+  }
+  .wave-tap {
+    animation: wave-tap-pulse var(--wave-cue-duration) ease-out both;
+  }
+  @keyframes wave-tap-pulse {
+    0%,
+    100% {
+      transform: none;
+    }
+    35% {
+      transform: scale(1.6);
+    }
   }
   @keyframes wave-cue-emphasis {
     0%,

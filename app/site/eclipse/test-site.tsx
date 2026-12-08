@@ -16,13 +16,19 @@ export function stubViewport(width: number, height: number) {
   vi.stubGlobal('innerHeight', height)
 }
 
-export function stubReducedMotion(reduced: boolean) {
-  vi.stubGlobal('matchMedia', () => ({
-    matches: reduced,
+export function stubMedia(m: { reduced?: boolean; coarse?: boolean }) {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('prefers-reduced-motion')
+      ? !!m.reduced
+      : query === '(pointer: coarse)'
+        ? !!m.coarse
+        : false,
     addEventListener: () => {},
     removeEventListener: () => {},
   }))
 }
+
+export const stubReducedMotion = (reduced: boolean) => stubMedia({ reduced })
 
 export function renderAt(path: string, catalog?: Catalog) {
   let navigate: NavigateFunction

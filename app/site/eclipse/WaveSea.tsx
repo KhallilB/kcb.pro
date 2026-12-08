@@ -42,6 +42,7 @@ interface Props {
   settle: number
   active: boolean
   dragSteer: boolean
+  cue?: Lane | null
   onLane(lane: Lane): void
 }
 
@@ -52,6 +53,7 @@ export function WaveSea({
   settle,
   active,
   dragSteer,
+  cue = null,
   onLane,
 }: Props) {
   const handledByPointer = useRef(false)
@@ -66,6 +68,7 @@ export function WaveSea({
   } | null>(null)
   const [held, setHeld] = useState<Lane | null>(null)
   const clearHeld = useRef(0)
+  const svg = useRef<SVGSVGElement>(null)
   useEffect(
     () => () => {
       window.clearTimeout(clearHandled.current)
@@ -73,14 +76,24 @@ export function WaveSea({
     },
     []
   )
+  useEffect(() => {
+    // A lift outside the svg, after a refused capture, still ends the press.
+    const lift = (e: globalThis.PointerEvent) => release(e.pointerId)
+    window.addEventListener('pointerup', lift)
+    window.addEventListener('pointercancel', lift)
+    return () => {
+      window.removeEventListener('pointerup', lift)
+      window.removeEventListener('pointercancel', lift)
+    }
+  })
   function seaY(e: PointerEvent<SVGSVGElement>) {
     const matrix = e.currentTarget.getScreenCTM?.()?.inverse()
     return matrix
       ? matrix.b * e.clientX + matrix.d * e.clientY + matrix.f
       : null
   }
-  function release(e: PointerEvent<SVGSVGElement>) {
-    if (pressed.current?.id !== e.pointerId) return
+  function release(pointerId: number) {
+    if (pressed.current?.id !== pointerId) return
     // The flash lasts at least 150 ms from the press, however short the tap.
     window.clearTimeout(clearHeld.current)
     clearHeld.current = window.setTimeout(
@@ -88,8 +101,8 @@ export function WaveSea({
       Math.max(0, 150 - (Date.now() - pressed.current.at))
     )
     pressed.current = null
-    if (e.currentTarget.hasPointerCapture?.(e.pointerId))
-      e.currentTarget.releasePointerCapture(e.pointerId)
+    if (svg.current?.hasPointerCapture?.(pointerId))
+      svg.current.releasePointerCapture(pointerId)
     // A press that never clicks (drag, cancel) must not swallow a later click.
     window.clearTimeout(clearHandled.current)
     clearHandled.current = window.setTimeout(
@@ -118,6 +131,7 @@ export function WaveSea({
   const showItems = !ending || (!reducedMotion && settle < 1)
   return (
     <svg
+      ref={svg}
       className="crest-water"
       viewBox="-34 -68 588 438"
       role="group"
@@ -168,8 +182,9 @@ export function WaveSea({
       }}
       // A tap's compatibility mousedown would still focus a lane in some engines.
       onMouseDown={(e) => e.preventDefault()}
-      onPointerUp={release}
-      onPointerCancel={release}
+      onPointerUp={(e) => release(e.pointerId)}
+      onPointerCancel={(e) => release(e.pointerId)}
+      onLostPointerCapture={(e) => release(e.pointerId)}
     >
       <g
         ref={water}
@@ -283,6 +298,7 @@ export function WaveSea({
             aria-pressed={run.target === lane}
             aria-disabled={!active}
             data-held={held === lane || undefined}
+            data-cue={cue === lane || undefined}
             x="6"
             y={waveLanes[lane].baseline - 66}
             width="508"
@@ -303,6 +319,15 @@ export function WaveSea({
           />
         ))}
       </g>
+      {cue !== null && (
+        <circle
+          className="wave-tap"
+          aria-hidden="true"
+          cx="260"
+          cy={waveLanes[cue].baseline - 10}
+          r="16"
+        />
+      )}
     </svg>
   )
 }
