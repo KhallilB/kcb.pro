@@ -1,6 +1,6 @@
 # Deploying kcb.pro
 
-GitHub Actions builds and tests the site, then uploads the gated `build/` artifact to Cloudflare Pages. Merge to `main` to ship to production. For a preview, open a pull request in this repository and follow the deployment URL in the workflow summary.
+GitHub Actions builds and tests the site, then uploads the gated `build/` artifact to Cloudflare Pages. Merge to `main` to ship to production. For a preview, open a pull request in this repository. After each successful deployment, CI updates one PR comment with the preview URL, the tested merge commit and the PR head.
 
 | Event | Result after checks pass |
 | --- | --- |

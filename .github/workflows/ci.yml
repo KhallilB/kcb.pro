@@ -56,6 +56,8 @@ jobs:
   # Only main publishes production. Same-repository pull requests get previews.
   deploy:
     needs: gate
+    outputs:
+      preview-url: ${{ steps.pages.outputs.deployment-url }}
     if: >-
       github.event_name == 'push' ||
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
@@ -87,3 +89,34 @@ jobs:
 
       - name: Report the URL
         run: echo "Deployed to ${{ steps.pages.outputs.deployment-url }}" >> "$GITHUB_STEP_SUMMARY"
+
+  preview-comment:
+    needs: deploy
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Update the PR preview link
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PREVIEW_URL: ${{ needs.deploy.outputs.preview-url }}
+        run: |
+          test -n "$PREVIEW_URL"
+          issues="repos/$GITHUB_REPOSITORY/issues"
+          export PREVIEW_MARKER='<!-- kcb-pages-preview -->'
+          comment_id=$(gh api --paginate "$issues/$PR_NUMBER/comments?per_page=100" \
+            --jq 'first(.[] | select(.user.login == "github-actions[bot]" and (.body | startswith(env.PREVIEW_MARKER))) | .id) // empty')
+          commit_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit"
+          body="$PREVIEW_MARKER
+          [Open the Cloudflare Pages preview]($PREVIEW_URL)
+
+          Tested merge commit [${GITHUB_SHA:0:7}]($commit_url/$GITHUB_SHA) for PR head [${PR_HEAD:0:7}]($commit_url/$PR_HEAD)."
+          if [[ -n "$comment_id" ]]; then
+            gh api --method PATCH "$issues/comments/$comment_id" -f body="$body" --silent
+          else
+            gh api --method POST "$issues/$PR_NUMBER/comments" -f body="$body" --silent
+          fi
