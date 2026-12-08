@@ -8,6 +8,7 @@ import { layout } from '@app/eclipse/geometry'
 import { advance, spring, TUNING, type Spring } from '@app/eclipse/spring'
 import { measureGalleryControls, measureScene, type SceneSizes } from './measureScene'
 import { paintScene, type ViewDisplay } from './paint'
+import { createSceneAims } from './sceneAims'
 
 export interface Targets {
   displayedSide: string
@@ -130,7 +131,13 @@ export function useMotion(
       previousViewIndex: 0,
       labelViewIndex: 0,
     }
-    const phaseCall: number[] = []
+    const { aimViews, aimFields, stopTabCall } = createSceneAims({
+      fieldIds, getTargets: () => current.current, tabsCalled: tabsCalled.current, media, wake,
+      rollStep: ROLL_STEP, tabsStart: TABS_START, winkSway: WINK_SWAY,
+      layers, display, pulses,
+      wipe, moon, label, grow, play,
+      fan, about, leanX, leanY, open, peek, sway, wink, link,
+    })
     let firstPaint = true
 
     function cancelTick() {
@@ -159,85 +166,9 @@ export function useMotion(
         active.matches(':focus-visible')
       )
     }
-    function phaseIdle() {
-      const t = current.current
-      return (
-        !media?.matches &&
-        !document.hidden &&
-        t.openFieldIndex !== null &&
-        t.pointedViewIndex === null
-      )
-    }
     function clearPulse(s: Spring) {
       window.clearTimeout(pulses.get(s))
       pulses.delete(s)
-    }
-    function stopPhaseCall() {
-      phaseCall.forEach((timer) => window.clearTimeout(timer))
-      phaseCall.length = 0
-      moon.forEach(clearPulse)
-    }
-    function aimPhases(t: Targets) {
-      const next = t.selectedViewIndex ?? 0
-      const opening = display.fieldIndex !== t.openFieldIndex
-      const changing = !opening && display.currentViewIndex !== next
-      if (opening || changing || !phaseIdle()) stopPhaseCall()
-      if (t.openFieldIndex !== null) {
-        const active = layers[t.openFieldIndex]
-        if (opening || changing) {
-          display.previousViewIndex = opening ? next : display.currentViewIndex
-          const reveal = wipe[t.openFieldIndex]
-          reveal.x = opening ? 1 : 0
-          reveal.v = 0
-          if (active[next]?.dataset.layer === 'read') {
-            const read = active[next].querySelector<HTMLElement>(
-              '[data-phase="read"]'
-            )
-            if (read) read.scrollTop = 0
-          }
-        }
-        const id = fieldIds[t.openFieldIndex]
-        if (opening && phaseIdle() && !tabsCalled.current.has(id)) {
-          tabsCalled.current.add(id)
-          active
-            .map((_, i) => i)
-            .filter((i) => i !== next)
-            .forEach((i, beat) =>
-              phaseCall.push(
-                window.setTimeout(
-                  () => {
-                    moon.forEach(clearPulse)
-                    pulse(moon[i], ROLL_STEP)
-                  },
-                  TABS_START + beat * ROLL_STEP
-                )
-              )
-            )
-        }
-      }
-      display.fieldIndex = t.openFieldIndex
-      display.currentViewIndex = next
-      const called = moon.findIndex((s) => pulses.has(s))
-      const name = t.pointedViewIndex ?? (called < 0 ? next : called)
-      if (opening || name !== display.labelViewIndex) {
-        display.labelViewIndex = name
-        label.x = 0
-        label.v = 0
-      }
-      moon.forEach((s, i) => {
-        s.target = Number(
-          t.openFieldIndex !== null &&
-            (i === next || i === t.pointedViewIndex || i === called)
-        )
-      })
-      grow.forEach((s, i) => {
-        s.target = Number(
-          i === t.openFieldIndex &&
-            layers[i].length === 1 &&
-            layers[i][next]?.dataset.layer === 'read'
-        )
-      })
-      play.target = Number(t.isWatchPlaying)
     }
     const value = (s: Spring) => s.x
     function tick() {
@@ -247,38 +178,11 @@ export function useMotion(
       const view = { width: window.innerWidth, height: window.innerHeight }
       const l = layout(view, fieldIds.length)
       const t = current.current
-      if (!idle() && pulses.size) {
-        for (const s of pulses.keys()) if (!moon.includes(s)) clearPulse(s)
+      if (!idle()) {
+        for (const s of pulses.keys()) clearPulse(s)
       }
-      aimPhases(t)
-      const amount =
-        t.openFieldIndex === null && t.previewFieldIndex !== null
-          ? (t.isFieldPressed ? 1.5 : 1)
-          : 0
-      const slot =
-        t.previewFieldIndex === null ? undefined : l.slots[t.previewFieldIndex]
-      fan.target = Number(Date.now() >= fanAt)
-      about.target = Number(t.isBioOpen)
-      leanX.target = (slot?.dx ?? 0) * l.r * 0.07 * amount
-      leanY.target = (slot?.dy ?? 0) * l.r * 0.07 * amount
-      open.forEach((s, i) => {
-        s.target = Number(i === t.openFieldIndex)
-      })
-      peek.forEach((s, i) => {
-        s.target = i === t.previewFieldIndex ? amount : 0
-      })
-      sway.forEach((s, i) => {
-        s.target = WINK_SWAY * Number(pulses.has(wink[i]))
-      })
-      wink.forEach((s) => {
-        s.target = Number(pulses.has(s))
-      })
-      link.forEach((s, i) => {
-        s.target = Number(
-          t.openFieldIndex === null &&
-            (t.activeContactIndex === i || pulses.has(s))
-        )
-      })
+      aimViews(t)
+      aimFields(t, l, Date.now() >= fanAt)
       const moving = advance(
         springs,
         (now - last) / 1000,
@@ -335,7 +239,7 @@ export function useMotion(
     }
 
     function pulse(s: Spring, duration: number) {
-      if (!(moon.includes(s) ? phaseIdle() : idle())) return
+      if (!idle()) return
       window.clearTimeout(pulses.get(s))
       pulses.set(
         s,
@@ -391,7 +295,7 @@ export function useMotion(
       mounted = false
       refresh.current = null
       cancelTick()
-      stopPhaseCall()
+      stopTabCall()
       for (const s of pulses.keys()) clearPulse(s)
       rollCall.forEach((timer) => window.clearTimeout(timer))
       window.clearInterval(winks)
