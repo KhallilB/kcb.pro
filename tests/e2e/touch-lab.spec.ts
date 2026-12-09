@@ -162,6 +162,49 @@ test('throw: the tile tracks the finger in 2D and lands in the corner the flick 
   await expect(tile).toHaveAttribute('data-corner', 'top left')
 })
 
+test('recorder: a recorded throw yields frames, the finger and the tile path, and skips its own taps @touch', async ({
+  page,
+}) => {
+  await openLab(page)
+  const tile = page.locator("[data-lab='throw-tile']")
+  await tile.scrollIntoViewIfNeeded()
+  const record = page
+    .locator("[data-bench='throw']")
+    .getByRole('button', { name: /Record|Stop/ })
+  await record.click()
+  await expect(record).toHaveAttribute('aria-pressed', 'true')
+
+  const start = await centre(page, "[data-lab='throw-tile']")
+  await swipe(page, start, { x: start.x - 90, y: start.y - 80 }, 120)
+  await expect(tile).toHaveAttribute('data-corner', 'top left')
+  await page.waitForTimeout(600)
+  await record.click()
+  await expect(
+    page.locator("[data-bench='throw']").getByRole('status')
+  ).toContainText('frames')
+
+  const trace = await page.evaluate(() => {
+    const traces = (window as { __labTraces?: unknown[] }).__labTraces ?? []
+    return traces[traces.length - 1] as {
+      meta: { bench: string; mode: string }
+      frames: {
+        finger: Point | null
+        rects: { tile: { x: number; y: number }[] }
+      }[]
+      events: { type: string; pointerType: string }[]
+    }
+  })
+  expect(trace.meta).toMatchObject({ bench: 'throw', mode: 'engine' })
+  expect(trace.frames.length).toBeGreaterThan(10)
+  expect(trace.frames.some((f) => f.finger)).toBe(true)
+  const [first, last] = [trace.frames[0], trace.frames.at(-1)!]
+  expect(last.rects.tile[0].x).toBeLessThan(first.rects.tile[0].x - 40)
+  expect(last.rects.tile[0].y).toBeLessThan(first.rects.tile[0].y - 40)
+  const touches = trace.events.filter((e) => e.pointerType === 'touch')
+  expect(touches.filter((e) => e.type === 'pointerdown')).toHaveLength(1)
+  expect(touches.filter((e) => e.type === 'pointerup')).toHaveLength(1)
+})
+
 test('throw: stock lands on the nearest corner whatever the flick @touch', async ({
   page,
 }) => {

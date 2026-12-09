@@ -1,7 +1,14 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { useRef } from 'react'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react'
 import { vi } from 'vitest'
 import type { ScrubSink } from '@app/eclipse/scrub'
 import { renderPage } from '@app/entry-server'
@@ -11,6 +18,7 @@ import { useTouchGesture } from '@app/site/eclipse/useTouchGesture'
 import { isTouchLabEnabled, TOUCH_LAB_PATH } from './lab-gate'
 import { parseMode } from './mode'
 import { NativeLab } from './NativeLab'
+import type { Trace } from './recorder'
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -477,5 +485,55 @@ describe('bench: card morph', () => {
     ).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))
     expect(screen.queryByRole('dialog', { name: 'Late train' })).toBeNull()
+  })
+})
+
+describe('trace recorder', () => {
+  const recordButton = () =>
+    within(bench('throw')).getByRole('button', { name: /Record|Stop/ })
+
+  test('records a throw: frames, the drag, and none of its own taps', () => {
+    const queue: FrameRequestCallback[] = []
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+      queue.push(cb)
+      return queue.length
+    })
+    const flush = () =>
+      act(() => {
+        for (const cb of queue.splice(0)) cb(performance.now())
+      })
+    renderLab()
+    fireEvent.click(recordButton())
+    const stop = recordButton()
+    expect(stop).toHaveAccessibleName('Stop')
+    expect(stop).toHaveAttribute('aria-pressed', 'true')
+
+    flush()
+    pointerDrag(lab('throw-tile'), [300, 400], [200, 300], 50)
+    flush()
+    pointer('pointerdown', stop, [10, 10])
+    pointer('pointerup', stop, [10, 10])
+    fireEvent.click(stop)
+
+    const traces = (window as Window & { __labTraces?: Trace[] }).__labTraces!
+    const trace = traces[traces.length - 1]
+    expect(trace.meta).toMatchObject({ bench: 'throw', mode: 'engine' })
+    expect(trace.frames.length).toBeGreaterThan(1)
+    expect(trace.frames[0].rects.tile).toHaveLength(1)
+    const types = trace.events.map((e) => e.type)
+    expect(types[0]).toBe('pointerdown')
+    expect(types.filter((t) => t === 'pointerup')).toHaveLength(1)
+    expect(within(bench('throw')).getByRole('status')).toHaveTextContent(
+      /frames/
+    )
+  })
+
+  test('switching mode stops and clears a recording', () => {
+    renderLab()
+    fireEvent.click(recordButton())
+    fireEvent.click(screen.getByRole('radio', { name: 'Stock' }))
+    expect(recordButton()).toHaveAccessibleName('Record')
+    expect(recordButton()).toHaveAttribute('aria-pressed', 'false')
+    expect(within(bench('throw')).queryByRole('status')).toBeNull()
   })
 })

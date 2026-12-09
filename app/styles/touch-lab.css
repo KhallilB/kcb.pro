@@ -120,6 +120,35 @@
   outline: none;
 }
 
+.lab-record {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.lab-record-toggle::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #d9453b;
+  vertical-align: 1px;
+}
+
+.lab-record-toggle[aria-pressed='true']::before {
+  border-radius: 1px;
+}
+
+.lab-record-summary {
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+
 /* Bench: press */
 .lab-press-bench {
   display: flex;

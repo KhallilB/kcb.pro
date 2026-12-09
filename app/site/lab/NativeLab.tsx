@@ -3,6 +3,8 @@ import { useReducedMotion } from '@app/site/eclipse/useMotion'
 import { MODES, parseMode, type LabMode } from './mode'
 import { MorphBench } from './MorphBench'
 import { PressBench } from './PressBench'
+import { RecordControl } from './RecordControl'
+import type { TraceTargets } from './recorder'
 import { SheetBench } from './SheetBench'
 import { SwipeBench } from './SwipeBench'
 import { ThrowBench } from './ThrowBench'
@@ -14,6 +16,7 @@ interface BenchCopy {
   useCase: string
   tryThis: string
   feel: Record<LabMode, string>
+  trace: TraceTargets
 }
 
 const BENCHES: readonly BenchCopy[] = [
@@ -31,6 +34,7 @@ const BENCHES: readonly BenchCopy[] = [
       engine:
         'Press springs in on touch-down, stays alive 70 px outside the button, cancels on slide-off or scroll, and re-presses if you slide back.',
     },
+    trace: { rects: { button: '.lab-press-primary' } },
   },
   {
     id: 'sheet',
@@ -44,6 +48,13 @@ const BENCHES: readonly BenchCopy[] = [
         'Scroll-snap gives native momentum between detents. A pull down from the list never moves the sheet: the browser locks each gesture to one scroller.',
       engine:
         'A flick projects to the next detent, over-pull rubber-bands, you can catch it moving, and a pull at the list top drags the sheet.',
+    },
+    trace: {
+      rects: { sheet: "[data-lab='sheet']" },
+      scrolls: {
+        list: "[data-lab='sheet-list']",
+        layer: "[data-lab='sheet-layer']",
+      },
     },
   },
   {
@@ -60,6 +71,7 @@ const BENCHES: readonly BenchCopy[] = [
       engine:
         'Each axis coasts on its own from your release speed; the tile lands in the corner you aimed at.',
     },
+    trace: { rects: { tile: "[data-lab='throw-tile']" } },
   },
   {
     id: 'swipe',
@@ -74,6 +86,7 @@ const BENCHES: readonly BenchCopy[] = [
       engine:
         'Past the action the row resists; crossing the threshold arms with a pop, pulling back disarms, and an armed lift archives.',
     },
+    trace: { rects: { rows: '[data-face]' } },
   },
   {
     id: 'morph',
@@ -87,6 +100,12 @@ const BENCHES: readonly BenchCopy[] = [
         'A View Transition morphs it, but it plays like a video: no finger can scrub, reverse or catch it.',
       engine:
         'Your pull scrubs scale, corners and dim; a flick flies it back into its slot at your speed; you can catch it on the way.',
+    },
+    trace: {
+      rects: {
+        panel: "[data-lab='morph-panel']",
+        cards: "[data-lab^='morph-card-']",
+      },
     },
   },
 ]
@@ -115,6 +134,12 @@ function Bench({
         {copy.feel[mode]}
       </p>
       {children}
+      <RecordControl
+        key={mode}
+        bench={copy.id}
+        mode={mode}
+        targets={copy.trace}
+      />
     </section>
   )
 }
