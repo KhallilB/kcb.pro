@@ -147,7 +147,8 @@ export function FieldPanel({
                     className="study-eclipse-window"
                     tabIndex={0}
                   >
-                    <StudyComponent />
+                    {/* Remount on close so a full-screen study lets go of the root. */}
+                    <StudyComponent key={String(open)} />
                   </div>
                 ) : field.playground ? (
                   <Playground
