@@ -44,7 +44,7 @@ export const CHART_NOTES: Record<ChartId, string> = {
   cadence:
     '10-second test at 1080p: Playwright’s screencast averaged 58.5 fps with 36 pauses over 50 ms. Showcast tab capture held a steady 60 fps with none.',
   drift: `Raw 60-second recording: the ~155 ms baseline is a fixed test delay, so only the slope is drift. Before the first keyframe at ${fmt(FIRST_BOUNDARY)} s, the best fit drifts ${signed(DATA.drift.preBoundary.slopeMsPerMin)} ms per minute; after it, every other flash lands 17 ms later.`,
-  boundary: `60-second recording at 30 fps with keyframes at ${BOUNDARIES.map(fmt).join(' s and ')} s. The raw file stays flat, while the avconvert output jumps 667 ms ahead of the music at each keyframe — ending about 1.3 s early.`,
+  boundary: `60-second recording at 30 fps with keyframes at ${BOUNDARIES.map(fmt).join(' s and ')} s. The raw file stays flat, while the avconvert output jumps 667 ms ahead of the music at each keyframe, ending about 1.3 s early.`,
 }
 
 const commonPlugins = {
