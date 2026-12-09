@@ -1,6 +1,6 @@
 import { DecisionChecklist } from '../components/DecisionChecklist'
 import { EvidenceDrawer } from '../components/EvidenceDrawer'
-import { Callout, StudyLayout } from '../components/StudyLayout'
+import { Callout, ConfidenceTag, StudyLayout } from '../components/StudyLayout'
 import { TraceChart } from '../components/TraceChart'
 import { CHART_NOTES, SINGLE, captureChartConfig } from './chart-configs'
 import './capture.css'
@@ -10,29 +10,28 @@ const FIX_PR = 'https://github.com/KhallilB/showcast/pull/8'
 const CHECKLIST_ITEMS = [
   {
     id: 'mac',
-    label: 'It runs on a Mac with no full FFmpeg installed.',
+    label: 'The demo is recorded on a Mac without full FFmpeg installed',
     need: 'boundary',
   },
   {
     id: 'held',
     label:
-      'Some frames are held for a long time, such as pauses, reading time or still screens.',
+      'The screen holds still for long stretches, like pauses or reading time',
     need: 'boundary',
   },
   {
     id: 'long',
-    label:
-      'The take runs past about 50 seconds, so it crosses at least one keyframe.',
+    label: 'The take runs past ~50 seconds, crossing at least one keyframe',
     need: 'boundary',
   },
   {
     id: 'cue',
-    label: 'Captions or music beats need to land on a specific frame.',
+    label: 'Captions or music beats need to land on an exact frame',
     need: 'boundary',
   },
   {
     id: 'ci',
-    label: 'It runs on CI, where the 25 fps fallback takes over.',
+    label: 'The take runs on CI, where the 25 fps screencast fallback kicks in',
     need: 'ci',
   },
 ] as const
@@ -53,45 +52,38 @@ function Ref({ n }: { n: number }) {
   )
 }
 
-/** Confidence tag with exact wording; level picks the colour. */
-function Tag({
-  level,
-  children,
-}: {
-  level: 'verified' | 'likely' | 'unverified'
-  children?: string
-}) {
-  return <span className={`study-tag level-${level}`}>{children ?? level}</span>
-}
-
 export function ShowcastCapture() {
   return (
     <StudyLayout
       kicker="Showcast · Experiment"
       title="Smooth demo video from a headless browser, and the half-second it quietly lost"
-      lede="I wanted product demo videos that look like a screen recording from a real device: smooth at 60 fps, with music that stays in time with the picture. Before trusting my own recorder, I measured it against Playwright's built-in one, checked audio sync over a full minute of video, and followed one odd number until it turned into a real bug."
+      lede="I wanted product demo videos that feel like a real screen recording: steady 60 fps motion, with music that stays locked to the picture. Before trusting my own recorder, I tested it against Playwright's built-in one, measured audio sync over a full minute, and chased one strange number until it exposed a real bug."
       publishedOn="2026-12-09"
     >
       <Callout>
-        <strong>The short version of what I found:</strong> letting the browser
-        record its own tab is steadier than Playwright&apos;s video recorder,
-        and the music stays within a few milliseconds of the picture{' '}
-        <Tag level="verified" />. But on a Mac without FFmpeg, the step that
-        makes the MP4 ready to stream deleted the time of any frame that was
-        held on screen at a keyframe, so the video jumped up to two-thirds of a
-        second ahead of the music{' '}
-        <Tag level="verified">verified on test takes</Tag>. That bug is now
-        fixed
+        Letting the browser record its own tab beats Playwright&apos;s built-in
+        recorder on smoothness, and the soundtrack stays within a few
+        milliseconds of the picture <ConfidenceTag level="verified" />. The real
+        surprise was on a Mac without FFmpeg: the finishing step that makes the
+        MP4 stream-ready dropped the hold time of any paused frame at a
+        keyframe, pushing the video up to two-thirds of a second ahead of the
+        music <ConfidenceTag level="verified" />. That bug is now fixed
         <Ref n={7} />.
       </Callout>
 
-      <div className="study-data-scroll">
+      <div className="study-table-wrap">
         <table className="study-table">
           <thead>
             <tr>
-              <th>Question</th>
-              <th>Playwright&apos;s recorder</th>
-              <th>Showcast&apos;s tab capture</th>
+              <th>Check</th>
+              <th>
+                <span className="study-dot tone-css" aria-hidden="true" />
+                Playwright&apos;s recorder
+              </th>
+              <th>
+                <span className="study-dot tone-engine" aria-hidden="true" />
+                Showcast tab capture
+              </th>
               <th>Where it breaks</th>
             </tr>
           </thead>
@@ -100,10 +92,10 @@ export function ShowcastCapture() {
               <td>
                 <strong>Smoothness</strong>
               </td>
-              <td>39–58 fps across runs; occasional gaps of 117–367 ms</td>
+              <td>39–58 fps across runs, with freezes of 117–367 ms</td>
               <td>58.5–60 fps every run</td>
               <td>
-                Screenshots queue behind a five-frame limit
+                Screenshots queue behind a five-frame cap
                 <Ref n={1} />
               </td>
             </tr>
@@ -113,21 +105,18 @@ export function ShowcastCapture() {
               </td>
               <td>Not measured</td>
               <td>Drifts 3.6–4.9 ms per minute</td>
-              <td>
-                The audio clock runs 65 parts per million off the page clock
-              </td>
+              <td>Audio and page clocks run ~65 ppm apart</td>
             </tr>
             <tr>
               <td>
-                <strong>Stream-ready MP4 on a Mac</strong>
+                <strong>Mac stream-ready MP4</strong>
               </td>
-              <td>—</td>
+              <td>Not applicable</td>
               <td>
-                Video shifted 267–667 ms early at each keyframe (now fixed)
+                Jumped 267–667 ms early at each keyframe (now fixed)
               </td>
               <td>
-                Apple&apos;s media framework ignores each chunk&apos;s start
-                time
+                Apple&apos;s <code>avconvert</code> ignores chunk start times
                 <Ref n={5} />
               </td>
             </tr>
@@ -136,7 +125,7 @@ export function ShowcastCapture() {
                 <strong>CI fallback</strong>
               </td>
               <td>Captures at 25 fps, then repeats frames to fill 60</td>
-              <td>—</td>
+              <td>Not used on CI</td>
               <td>
                 No <code>fps</code> is passed to <code>recordVideo</code>
                 <Ref n={2} />
@@ -146,73 +135,74 @@ export function ShowcastCapture() {
         </table>
       </div>
 
-      <h2>How I set up the experiment</h2>
+      <h2>How I tested this</h2>
       <p>
-        To keep myself honest, I measured with two signals that come from the
+        To keep myself honest, I built a test page and soundtrack driven by the
         same clock:
       </p>
       <ol>
         <li>
-          <strong>A flashing page:</strong> the app turns white for the first
-          300 ms of every second.
+          <strong>A flashing page:</strong> the screen flashes white for the
+          first 300 ms of every second.
         </li>
         <li>
-          <strong>A click track:</strong> the soundtrack is a short, sharp click
-          on every whole second.
+          <strong>A click track:</strong> the soundtrack plays a sharp click on
+          every whole second.
         </li>
       </ol>
       <p>
-        If the recording is perfect, every flash lands at the same moment as its
-        click for the whole take. A small reader pulls the time and brightness
-        of every frame out of the finished file, plus the start of each click.
-        The gap between each flash and its click, plotted over time, shows any
-        drift.
+        In a clean recording, every flash lines up with its click from start to
+        finish. A small analyser reads each frame&apos;s timestamp and
+        brightness out of the finished file alongside every click&apos;s start
+        time. Plotting the gap between each flash and its click immediately
+        shows any drift or jump.
       </p>
       <p>
-        Everything ran on one machine: macOS 27 on Apple silicon, Chrome 158
-        headless, <code>playwright-core</code> 1.65.2 and Node 25.8. That
-        machine had no FFmpeg installed, so Showcast used its Mac-only finishing
-        step. That turned out to matter.
+        Everything ran on one Apple silicon Mac (macOS 27, headless Chrome 158,{' '}
+        <code>playwright-core</code> 1.65.2, Node 25.8) with no FFmpeg
+        installed. That forced Showcast onto its Mac-only finishing step — which
+        turned out to be where the biggest bug was hiding.
       </p>
 
-      <h3>A correction I caught halfway through</h3>
+      <h3>Catching a wrong claim in my own specs</h3>
       <p>
-        My own specs said audio drift had been measured at &ldquo;under one
-        frame&rdquo;. It hadn&apos;t. That line was the <em>target</em> for a
-        future demo, and a few lines further down the same spec says nothing
-        measures drift at all. Every drift number on this page is the first real
-        measurement of it.
+        My own notes claimed audio drift had already been measured at
+        &ldquo;under one frame&rdquo;. It hadn&apos;t. That line was a{' '}
+        <em>target</em> for a future demo, and a few lines further down the same
+        spec admitted nothing measured drift yet. Every drift number here is the
+        first real measurement.
       </p>
 
-      <h2>Frames that never arrive</h2>
+      <h2>Why Playwright&apos;s recorder stutters</h2>
       <p>
-        I started with the obvious tool. Playwright&apos;s{' '}
-        <code>recordVideo</code> asks Chrome for a stream of screenshots, then
-        turns them into a video at a fixed frame rate
-        <Ref n={1} />. Only five screenshots can be waiting at once. When that
-        queue backs up, frames are skipped, and the video fills each hole by
-        repeating the last frame.
+        I started with the built-in tool. Playwright&apos;s{' '}
+        <code>recordVideo</code> asks Chrome for a stream of JPEG screenshots
+        and stitches them into a fixed-frame-rate video
+        <Ref n={1} />. At most five screenshots can be in flight at once. When
+        that queue backs up, Chrome skips frames and the encoder papers over the
+        gap by repeating the previous frame.
       </p>
       <p>
-        You see that as stutter on exactly the things a product demo is made of:
-        cursor glides, camera zooms and scrolling. I measured it on a
-        full-screen box that changes colour on every animation frame, at 1080p,
-        in two rounds of three runs on different days:
+        You spot that stutter straight away on everything a product demo leans
+        on: cursor glides, camera zooms, and smooth scrolling. I tested it on a
+        full-screen 1080p box that changes colour on every animation frame,
+        across two rounds of three runs on different days:
       </p>
-      <div className="study-data-scroll">
+      <div className="study-table-wrap">
         <table className="study-table">
           <thead>
             <tr>
               <th>Recorder</th>
               <th>Round</th>
-              <th>Frames per second (the page draws 60)</th>
-              <th>Longest gap</th>
-              <th>Gaps over 50 ms in 10 s</th>
+              <th>Delivered fps (60 fps page)</th>
+              <th>Longest pause</th>
+              <th>Pauses over 50 ms (in 10 s)</th>
             </tr>
           </thead>
           <tbody>
             <tr>
               <td>
+                <span className="study-dot tone-css" aria-hidden="true" />
                 <strong>Playwright screencast</strong>
               </td>
               <td>1</td>
@@ -222,6 +212,7 @@ export function ShowcastCapture() {
             </tr>
             <tr>
               <td>
+                <span className="study-dot tone-css" aria-hidden="true" />
                 <strong>Playwright screencast</strong>
               </td>
               <td>2 (re-run)</td>
@@ -231,6 +222,7 @@ export function ShowcastCapture() {
             </tr>
             <tr>
               <td>
+                <span className="study-dot tone-engine" aria-hidden="true" />
                 <strong>Showcast tab capture</strong>
               </td>
               <td>1</td>
@@ -240,6 +232,7 @@ export function ShowcastCapture() {
             </tr>
             <tr>
               <td>
+                <span className="study-dot tone-engine" aria-hidden="true" />
                 <strong>Showcast tab capture</strong>
               </td>
               <td>2 (re-run)</td>
@@ -251,19 +244,29 @@ export function ShowcastCapture() {
         </table>
       </div>
       <p>
-        The screencast was inconsistent: 39–58 fps across six runs, with gaps of
-        up to 367 ms in a 10-second test. Tab capture held 58.5–60 fps every
-        time <Tag level="verified" />. I didn&apos;t pin down why the
-        screencast&apos;s two rounds differed so much.
+        Playwright&apos;s screencast swung from 39 to 58 fps across six runs,
+        with pauses up to 367 ms in a 10-second clip. Tab capture stayed between
+        58.5 and 60 fps every time <ConfidenceTag level="verified" />. I
+        didn&apos;t track down why the screencast&apos;s two rounds differed so
+        much.
       </p>
 
       <TraceChart
         title="How evenly each recorder delivers frames"
-        subtitle="Tab capture delivers a frame about every 17 ms. The screencast keeps skipping, leaving waits of 50–117 ms."
+        subtitle="Tab capture delivers a fresh frame every ~17 ms. Playwright's screencast keeps skipping, leaving 50–117 ms pauses."
         guide={[
           { label: 'Vertical', value: 'Wait since the previous frame' },
           { label: 'Horizontal', value: 'Time into the 10 s test' },
-          { label: 'Dashed line', value: 'One frame at 60 fps (16.7 ms)' },
+          {
+            label: 'Playwright screencast',
+            value: 'Drops behind and spikes',
+            tone: 'css',
+          },
+          {
+            label: 'Showcast tab capture',
+            value: 'Holds near 16.7 ms (60 fps)',
+            tone: 'engine',
+          },
         ]}
         platforms={SINGLE}
         noteFor={() => CHART_NOTES.cadence}
@@ -272,12 +275,12 @@ export function ShowcastCapture() {
 
       <h2>Letting the browser record itself</h2>
       <p>
-        Showcast skips the screenshots. The page asks Chrome to capture its own
-        tab with <code>getDisplayMedia</code>, and records that stream with the
-        browser&apos;s built-in <code>MediaRecorder</code>
-        <Ref n={3} />. Headless Chrome can&apos;t show a &ldquo;share this
-        tab&rdquo; prompt, so it launches with flags that accept it
-        automatically and keep drawing on the GPU
+        Showcast skips the screenshot loop altogether. The page asks Chrome to
+        capture its own tab with <code>getDisplayMedia</code> and feeds that
+        stream directly into <code>MediaRecorder</code>
+        <Ref n={3} />. Because headless Chrome can&apos;t show a &ldquo;share
+        this tab&rdquo; prompt, Showcast launches it with flags that accept the
+        request automatically and keep rendering on the GPU
         <Ref n={4} />.
       </p>
       <figure className="sc-pipeline" aria-label="Capture pipeline">
@@ -313,38 +316,39 @@ export function ShowcastCapture() {
         </div>
       </figure>
       <p>
-        Two smaller choices protect smoothness. Above 1440p the page renders at
-        normal density instead of double, so the GPU never stalls on 5K
-        textures. And keyframe stills aren&apos;t screenshotted during the take:
-        Showcast only notes the time, then pulls the frames from the finished
-        file.
+        Two small guardrails keep frame pacing steady. Above 1440p the page
+        renders at 1× pixel density instead of 2× so the GPU never chokes on 5K
+        textures. And Showcast never takes screenshots mid-take for keyframe
+        stills — it records the timestamps and pulls those frames out of the
+        finished video afterwards.
       </p>
 
-      <h2>Music on the same clock</h2>
+      <h2>Keeping the music on the same clock</h2>
       <p>
-        The soundtrack is generated from a seed and saved as a WAV ahead of
-        time, so the same seed always gives the same file. During the take, the
-        page plays that WAV and adds it to the <em>same</em> stream as the
-        tab&apos;s video. One recorder encodes both, so nothing is stitched
-        together afterwards and no offset is guessed.
+        The soundtrack is generated ahead of time from a seed and saved as a
+        WAV, so the same seed always produces the exact same track. During the
+        take, the page plays that WAV and attaches its audio track to the{' '}
+        <em>same</em> stream as the tab video. One recorder encodes both
+        together, so nothing is stitched afterwards and no offset has to be
+        guessed.
       </p>
       <p>
-        The measured start matches the code: the first click lands 80–88 ms into
-        the take, where playback is scheduled to begin.
+        The recording confirms it: the first click lands 80–88 ms into the take,
+        right where playback is scheduled to start.
       </p>
 
-      <h2>A clock that runs slightly slow</h2>
+      <h2>A tiny clock drift over a full minute</h2>
       <p>
-        Over a minute, the audio clock and the page clock disagreed by 65 parts
-        per million: 60.000 s against 60.0039 s. That tiny gap shows up as
-        drift:
+        Over a full minute, the audio clock and the page clock disagreed by
+        about 4 milliseconds (60.000 s against 60.0039 s, or ~65 parts per
+        million). That small gap shows up as a gentle drift:
       </p>
-      <div className="study-data-scroll">
+      <div className="study-table-wrap">
         <table className="study-table">
           <thead>
             <tr>
               <th>Take (30 fps, 1080p)</th>
-              <th>Drift</th>
+              <th>Measured drift</th>
             </tr>
           </thead>
           <tbody>
@@ -362,7 +366,7 @@ export function ShowcastCapture() {
             </tr>
             <tr>
               <td>Raw recorder output, 60 s take</td>
-              <td>+3.9 ms per minute (sign unexplained)</td>
+              <td>+3.9 ms per minute (direction unexplained)</td>
             </tr>
             <tr>
               <td>Re-run, before the first keyframe</td>
@@ -372,58 +376,67 @@ export function ShowcastCapture() {
         </table>
       </div>
       <p>
-        My reading is that video timestamps follow the wall clock and audio
-        timestamps follow the count of audio samples <Tag level="likely" />. At
-        this rate, drift stays under one 30 fps frame for about seven minutes
-        and under one 60 fps frame for about three and a half. That&apos;s
-        arithmetic on three takes from one machine, not a guarantee.
+        Video timestamps appear to follow the wall clock while audio timestamps
+        count audio samples <ConfidenceTag level="likely" />. At this rate,
+        drift stays under one 30 fps frame for roughly seven minutes, and under
+        one 60 fps frame for about three and a half. That&apos;s arithmetic from
+        three takes on one Mac, not a hard guarantee.
       </p>
 
       <TraceChart
         title="How far the music drifts from the picture"
-        subtitle="Each dot is one flash. Before the first keyframe the dots sink about 3.6 ms a minute: too little to notice for several minutes."
+        subtitle="Each dot is one flash. Before the first keyframe they creep by just 3.6 ms a minute — invisible for several minutes."
         guide={[
           {
             label: 'Vertical',
             value: 'How late the flash lands after its click',
           },
           { label: 'Horizontal', value: 'Time into the take' },
-          { label: 'Dashed line', value: 'Best-fit drift' },
+          {
+            label: 'Each flash',
+            value: 'Measured flash-to-click gap',
+            tone: 'engine',
+          },
+          {
+            label: 'Best fit',
+            value: 'Linear drift before the first keyframe',
+            tone: 'default',
+          },
         ]}
         platforms={SINGLE}
         noteFor={() => CHART_NOTES.drift}
         configFor={() => captureChartConfig('drift')}
       />
 
-      <h2>The half-second that vanished</h2>
+      <h2>The half-second that quietly vanished</h2>
       <p>
-        The drift windows above stop at 47 seconds on purpose. Just after that,
-        something larger happens.
+        The drift chart above stops at 47 seconds on purpose. Right past that
+        point, something much bigger happens.
       </p>
       <p>
-        Chrome&apos;s recorder starts a new chunk of the MP4 at each keyframe.
-        The spacing varied: 100–101 frames in the shipped demos and the first
-        round of test takes, and 55 then 46 frames in the re-run{' '}
-        <Tag level="verified" />. The recorder doesn&apos;t yet know how long
-        the last frame of a chunk will stay on screen, so it writes a
-        placeholder of one frame. It does record the true start time of the next
-        chunk, so the raw file is correct.
+        Chrome&apos;s recorder starts a new MP4 chunk at every keyframe. The
+        spacing varied — 100–101 frames in the shipped demos and the first test
+        round, and 55 then 46 frames in the re-run{' '}
+        <ConfidenceTag level="verified" />. Because the recorder doesn&apos;t
+        know yet how long the last frame of a chunk will stay on screen, it
+        writes a one-frame placeholder and stores the true start time on the
+        next chunk. In the raw file, playback is completely accurate.
       </p>
       <p>
-        On the Mac path, the step that makes the file ready to stream is{' '}
-        <code>avconvert</code>, which is built on Apple&apos;s media framework,
-        AVFoundation. AVFoundation ignores each chunk&apos;s recorded start time
-        and butts the next chunk up against the placeholder. If the last frame
-        was held, say on a paused screen, that hold disappears:
+        On a Mac without FFmpeg, Showcast makes the MP4 stream-ready using{' '}
+        <code>avconvert</code> (Apple&apos;s AVFoundation tool). AVFoundation
+        ignores each chunk&apos;s recorded start time and glues the next chunk
+        straight onto that one-frame placeholder. Whenever the last frame of a
+        chunk was held on a still screen, that pause simply disappears:
       </p>
-      <div className="study-data-scroll">
+      <div className="study-table-wrap">
         <table className="study-table">
           <thead>
             <tr>
               <th>Chunk</th>
               <th>Frames</th>
               <th>True start</th>
-              <th>End if you add up frame lengths</th>
+              <th>End if you sum frame lengths</th>
               <th>Last frame&apos;s real hold</th>
             </tr>
           </thead>
@@ -433,7 +446,7 @@ export function ShowcastCapture() {
               <td>101</td>
               <td>0 s</td>
               <td>49.851 s</td>
-              <td>669 ms, written as 33.3 ms</td>
+              <td>669 ms (written as 33.3 ms)</td>
             </tr>
             <tr>
               <td>2</td>
@@ -446,36 +459,40 @@ export function ShowcastCapture() {
         </table>
       </div>
       <p>
-        After that step, every frame past the keyframe played early against the
-        music: 267 ms in one take and 667 ms in another. The re-run crossed two
-        keyframes, at about 27.2 s and 50.3 s, and the video jumped 667 ms early
-        at each: −512 ms after the first and −1,180 ms after the second. The raw
-        file held a steady offset the whole time. The jump always equals the
-        held frame&apos;s length minus one frame. The WebM copy is a replay of
-        that MP4, so it inherits the jump.
+        After <code>avconvert</code> ran, every frame past the keyframe landed
+        early against the music: 267 ms early in one take and 667 ms early in
+        another. The re-run crossed two keyframes (at 27.2 s and 50.3 s) and
+        jumped 667 ms early at each — finishing more than a full second ahead of
+        the soundtrack while the raw file stayed flat the whole time. The jump
+        always equals the held frame&apos;s duration minus one frame, and the
+        WebM copy inherits the shift because it&apos;s encoded from that MP4.
       </p>
       <p>
-        This matters most for calm demos. Trek holds frames for long stretches,
-        about 13 frames per second on average on a 30 fps grid, so it&apos;s the
-        most likely to be hit <Tag level="likely">likely, not measured</Tag>.
-        Captions and keyframe stills are timed from Node&apos;s clock, so they
-        would slip against the shifted video by the same amount{' '}
-        <Tag level="likely" />.
+        Calm demos pay the highest price. Trek holds frames for long stretches
+        (averaging ~13 fps on a 30 fps grid), making it the most exposed{' '}
+        <ConfidenceTag level="likely" />. Captions and keyframe stills are timed
+        from Node&apos;s clock, so they would slip by the same amount{' '}
+        <ConfidenceTag level="likely" />.
       </p>
 
       <TraceChart
         title="What happens to sync at each keyframe"
-        subtitle="The raw recording stays in time. After avconvert, the picture jumps 667 ms ahead of the music at every keyframe, and the jumps add up."
+        subtitle="The raw recording stays flat and in time. After avconvert, the picture jumps 667 ms ahead of the music at every keyframe."
         guide={[
           {
             label: 'Vertical',
-            value:
-              'How late the flash lands after its click (below 0 is early)',
+            value: 'Flash timing vs. click (below 0 is early)',
           },
           { label: 'Horizontal', value: 'Time into the take' },
           {
-            label: 'Dashed lines',
-            value: 'Keyframes, where a new chunk starts',
+            label: 'Raw recording',
+            value: 'Holds steady across keyframes',
+            tone: 'engine',
+          },
+          {
+            label: 'After avconvert',
+            value: 'Drops 667 ms at each keyframe',
+            tone: 'css',
           },
         ]}
         platforms={SINGLE}
@@ -483,108 +500,110 @@ export function ShowcastCapture() {
         configFor={() => captureChartConfig('boundary')}
       />
 
-      <h2>Where the line sits</h2>
+      <h2>When you actually hit this</h2>
       <p>
-        The takeaway isn&apos;t that Showcast&apos;s recorder is broken. Tab
-        capture is the right foundation, and most takes are unaffected. If you
-        record on a Showcast version from before the fix, check which of these
-        your recording hits:
+        None of this means Showcast&apos;s recorder is broken. Tab capture is
+        the right foundation, and short or busy takes rarely cross a held
+        keyframe. If you&apos;re running a Showcast build from before the fix,
+        check which of these apply to your demo:
       </p>
 
       <DecisionChecklist
         items={CHECKLIST_ITEMS}
         defaultVerdict={
           <>
-            <strong>None checked:</strong> record as normal; drift stays within
-            a frame for several minutes.
+            <strong>You&apos;re in the clear.</strong> Record as normal — audio
+            drift stays within a single frame for several minutes.
           </>
         }
         engineVerdict={(needs) => (
           <>
             {needs.includes('boundary') && (
               <p>
-                <strong>Any of the first four checked:</strong> expect the
-                picture to jump ahead of the music after each keyframe until you
-                update to the fixed version. Installing FFmpeg <em>may</em>{' '}
-                avoid it <Tag level="unverified" />.
+                <strong>Update before recording:</strong> your take can jump
+                ahead of the music at each keyframe until you pull in the fix.
+                Installing FFmpeg <em>may</em> sidestep the Mac{' '}
+                <code>avconvert</code> path{' '}
+                <ConfidenceTag level="unverified" />.
               </p>
             )}
             {needs.includes('ci') && (
               <p>
-                <strong>The last one checked:</strong> treat the output as 25
-                fps, whatever the file says.
+                <strong>Watch the frame rate on CI:</strong> treat the fallback
+                recording as 25 fps, whatever the output container claims.
               </p>
             )}
           </>
         )}
       />
 
-      <h2>What this experiment didn&apos;t measure</h2>
+      <h2>What this test didn&apos;t cover</h2>
       <ul>
         <li>
           <strong>
-            The FFmpeg path <Tag level="unverified" />:
+            The FFmpeg path <ConfidenceTag level="unverified" />:
           </strong>{' '}
-          newer FFmpeg probably honours each chunk&apos;s start time. If it
-          does, the bug was limited to Macs without FFmpeg. I haven&apos;t run
-          it.
+          newer FFmpeg builds likely honour each chunk&apos;s start time, which
+          would limit this bug to Macs without FFmpeg. I haven&apos;t verified
+          that path yet.
         </li>
         <li>
-          <strong>How much time the real demos lose:</strong> I measured the
-          jump on test takes. Saving each demo&apos;s raw recording and
-          comparing chunk boundaries would answer it.
+          <strong>Exact shift on the shipped demos:</strong> I measured the jump
+          on synthetic flash-and-click takes. Saving each demo&apos;s raw
+          recording and checking its chunk boundaries would pin down the exact
+          impact on Trek, Pulse, and Room Planner.
         </li>
         <li>
           <strong>
-            The CI fallback&apos;s sync <Tag level="unverified" />:
+            The CI fallback&apos;s sync <ConfidenceTag level="unverified" />:
           </strong>{' '}
           the fallback records audio separately and joins it with no offset. I
-          couldn&apos;t run it, because Playwright wanted an FFmpeg build that
-          wasn&apos;t installed.
+          couldn&apos;t run it locally because Playwright requested an FFmpeg
+          build that wasn&apos;t installed.
         </li>
         <li>
-          <strong>Absolute latency:</strong> I measured drift, not the fixed
-          delay between a drawn frame and a sound played at the same moment.
-          That needs a single trigger for both.
-        </li>
-        <li>
-          <strong>
-            Why the screencast varied <Tag level="unverified" />:
-          </strong>{' '}
-          round 1 ran with nothing else open; round 2 ran with other Chrome
-          instances open and was still the better round. I don&apos;t know the
-          cause.
+          <strong>Absolute start latency:</strong> these runs measure drift over
+          time, not the fixed delay between a painted frame and a sound played
+          at the same instant. Measuring that needs a single shared trigger.
         </li>
         <li>
           <strong>
-            One odd take <Tag level="unverified" />:
+            Why Playwright&apos;s screencast varied{' '}
+            <ConfidenceTag level="unverified" />:
           </strong>{' '}
-          the raw 60 s take drifted the other way and showed ±17 ms frame
-          jitter. I left it out of the conclusions.
+          round 1 ran on an idle machine and round 2 ran with other Chrome
+          windows open, yet round 2 was smoother. I don&apos;t know why.
+        </li>
+        <li>
+          <strong>
+            One outlier take <ConfidenceTag level="unverified" />:
+          </strong>{' '}
+          one raw 60 s take drifted slightly positive (+3.9 ms/min) with ±17 ms
+          frame jitter. I kept it in the table above and left it out of the main
+          conclusions.
         </li>
       </ul>
 
-      <h2>Where this leaves me</h2>
+      <h2>What I&apos;m taking forward</h2>
       <p>
-        Measuring before claiming changed how I think about
-        &ldquo;smooth&rdquo;. Smoothness wasn&apos;t the hard part: letting the
-        browser record itself fixed that almost for free. The real risk was a
-        correct file being quietly reinterpreted by the tool that made it ready
-        to stream.
+        Measuring before claiming changed how I think about &ldquo;smooth&rdquo;
+        captures. Smoothness wasn&apos;t the hard part — letting the browser
+        record itself solved that almost for free. The real trap was a clean
+        recording getting quietly rewritten by the finishing tool that made it
+        stream-ready.
       </p>
       <p>
-        My working direction from here: keep tab capture, and re-run this
-        harness on every demo before calling any of them in sync. The keyframe
-        fix has since merged
-        <Ref n={7} />: the Mac path now keeps each held frame&apos;s real
-        length. That PR measured a 663 ms jump before the fix and none after. CI
-        only tests the FFmpeg path, so the Mac result rests on that PR&apos;s
-        local run.
+        Going forward, I&apos;m keeping tab capture and re-running this harness
+        before calling any new demo in sync. The keyframe fix is now merged
+        <Ref n={7} />: the Mac path preserves each held frame&apos;s real
+        duration, dropping a 663 ms jump down to zero on the PR&apos;s local
+        test run. CI only exercises the FFmpeg path, so the Mac result still
+        rests on that local verification.
       </p>
 
-      <h2>Evidence &amp; Sources</h2>
+      <h2>Data and sources</h2>
       <h3>Frame rates of the shipped demos</h3>
-      <div className="study-data-scroll">
+      <div className="study-table-wrap">
         <table className="study-table">
           <thead>
             <tr>
@@ -593,7 +612,7 @@ export function ShowcastCapture() {
               <th>Average fps</th>
               <th>Held frames</th>
               <th>Keyframes</th>
-              <th>Frames between keyframes</th>
+              <th>Frames per chunk</th>
             </tr>
           </thead>
           <tbody>
@@ -631,17 +650,17 @@ export function ShowcastCapture() {
         </table>
       </div>
       <p>
-        &ldquo;Held&rdquo; frames aren&apos;t dropped ones. Tab capture sends a
-        frame only when the picture changes. A page that changed twice a second
-        produced 121 frames in 60 s.
+        &ldquo;Held&rdquo; frames aren&apos;t dropped frames. Tab capture only
+        emits a new frame when the picture changes — a page that changes twice a
+        second produces 121 frames over 60 seconds.
       </p>
 
       <EvidenceDrawer label="Reproduce the measurements">
         <p>
-          The harness lives in the Showcast capture deep dive, under{' '}
-          <code>docs/specs/deep-dive-capture/</code>. Its scripts import
-          Showcast by absolute path. Run them from that checkout&apos;s root
-          with <code>D=docs/specs/deep-dive-capture</code>:
+          The harness lives in Showcast under{' '}
+          <code>docs/specs/deep-dive-capture/</code>. Run these commands from
+          the Showcast repo root with <code>D=docs/specs/deep-dive-capture</code>
+          :
         </p>
         {REPRODUCE.map((cmd) => (
           <pre className="sc-cmd" key={cmd}>
@@ -650,7 +669,7 @@ export function ShowcastCapture() {
         ))}
       </EvidenceDrawer>
 
-      <h3>References</h3>
+      <h3>Specs and references</h3>
       <ol className="study-refs">
         <li id="ref-1">
           Playwright <code>recordVideo</code>: CDP{' '}
@@ -679,7 +698,7 @@ export function ShowcastCapture() {
           <code>src/runtime/encoding/encoder-commands.ts</code>.
         </li>
         <li id="ref-6">
-          Full method, raw tables and open questions: the Showcast capture deep
+          Full method, raw tables, and open questions: the Showcast capture deep
           dive, <code>docs/specs/deep-dive-capture.md</code>.
         </li>
         <li id="ref-7">
