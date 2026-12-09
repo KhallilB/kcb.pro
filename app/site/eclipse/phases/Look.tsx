@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { GalleryControls } from './GalleryControls'
 import type { ImageMedia } from '@app/portfolio/domain/types'
 
 export function Look({ shots }: { shots: ImageMedia[] }) {
@@ -23,11 +24,6 @@ export function Look({ shots }: { shots: ImageMedia[] }) {
       behavior: wrap || reduced() ? 'instant' : 'smooth',
     })
   }
-  function step(by: number) {
-    const next = (current + by + count) % count
-    goTo(next, Math.abs(next - current) > 1)
-  }
-
   useEffect(() => {
     const strip = stripRef.current
     if (!strip || count < 2) return
@@ -83,7 +79,7 @@ export function Look({ shots }: { shots: ImageMedia[] }) {
     }
   }, [count])
   return (
-    <div data-phase="look">
+    <div data-phase="look" className={multiple ? 'media-theater' : undefined}>
       <div data-part="strip" ref={stripRef}>
         {shots.map((shot, i) => (
           <figure
@@ -113,38 +109,7 @@ export function Look({ shots }: { shots: ImageMedia[] }) {
         ))}
       </div>
       {multiple && (
-        <div
-          data-part="filmstrip"
-          role="group"
-          aria-label="Choose a screenshot"
-        >
-          <button
-            type="button"
-            aria-label="Previous shot"
-            onClick={() => step(-1)}
-          >
-            ‹
-          </button>
-          <div data-part="thumbnails">
-            {shots.map((shot, i) => (
-              <button
-                key={shot.src}
-                type="button"
-                aria-label={`Show screenshot ${i + 1} of ${shots.length}. ${shot.caption ?? shot.alt}`}
-                aria-current={i === current || undefined}
-                onClick={() => goTo(i)}
-              >
-                <img src={shot.src} loading="lazy" alt="" />
-              </button>
-            ))}
-          </div>
-          <button type="button" aria-label="Next shot" onClick={() => step(1)}>
-            ›
-          </button>
-          <span role="status">
-            {current + 1} / {shots.length}
-          </span>
-        </div>
+        <GalleryControls items={shots} current={current} onSelect={goTo} />
       )}
     </div>
   )

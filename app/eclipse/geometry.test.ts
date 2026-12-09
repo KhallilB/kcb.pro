@@ -1,6 +1,7 @@
 import {
   layout,
   theaterLayout,
+  phaseWindow,
   sectorPath,
   seamPath,
   markBox,
@@ -200,9 +201,10 @@ test('seams the opening edge passes are carried along with it', () => {
   )
   expect(ends.size).toBe(2)
 })
-test('a fully open field leaves no seam on screen', () => {
-  const { l, pull } = pullAt(2, [1, 0])
-  const seams = numbers(seamPath(wide, l, 2, 1, still, pull))
+test.each([2, 3])('a fully open field leaves no seam on screen with %i projects', (count) => {
+  const rest = Array<number>(count).fill(0)
+  const { l, pull } = pullAt(count, [1, ...rest.slice(1)])
+  const seams = numbers(seamPath(wide, l, count, 1, rest, pull))
   expect(seams.length).toBeGreaterThan(0)
   for (let i = 0; i < seams.length; i += 2)
     expect(seams[i]).toBeGreaterThan(wide.width)
@@ -370,4 +372,12 @@ test('fields that share a direction stay tap-only', () => {
   )
   expect(fields).not.toContain(0)
   expect(fields).not.toContain(1)
+})
+
+test.each([320, 390])('a third project leaves room for a landscape demo on a %ipx phone', (width) => {
+  const view = { width, height: width === 320 ? 568 : 844 }
+  const scene = layout(view, 3)
+  const box = phaseWindow(scene, view, scene.slots[2], 130)
+  expect(box.width).toBeGreaterThanOrEqual(width - 16)
+  expect(box.height).toBeGreaterThanOrEqual(box.width * 9 / 16 + 52)
 })

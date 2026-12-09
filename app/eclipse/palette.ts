@@ -14,7 +14,7 @@ export const FIELD = {
 
 export const ORDER: Record<2 | 3 | 4 | 5 | 6, FieldColour[]> = {
   2: ['ultra', 'verm'],
-  3: ['gold', 'verm', 'ultra'],
+  3: ['ultra', 'verm', 'gold'],
   4: ['gold', 'verm', 'bone', 'ultra'],
   5: ['ultra', 'gold', 'green', 'bone', 'verm'],
   6: ['ultra', 'gold', 'verm', 'bone', 'green', 'lilac'],

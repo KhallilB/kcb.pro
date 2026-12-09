@@ -40,6 +40,7 @@ export interface VideoMedia extends MediaAsset {
   kind: 'video'
   poster: string
   mp4?: string
+  captions?: string
 }
 
 export type Media = ImageMedia | VideoMedia

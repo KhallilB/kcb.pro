@@ -1,0 +1,29 @@
+WEBVTT
+
+00:00:04.782 --> 00:00:08.587
+WebGL recording
+Plot shows a floor plan and how the lamps light it.
+
+00:00:09.697 --> 00:00:12.704
+Click in a scaled tablet
+Clicking the <b>desk</b> selects it.
+
+00:00:13.522 --> 00:00:16.516
+Zoom
+The panel shows the desk size and clearance.
+
+00:00:18.419 --> 00:00:20.823
+Button click
+The chair needs <b>90 cm</b> to pull out.
+
+00:00:25.842 --> 00:00:29.246
+Click while zoomed
+With the arc lamp on, <b>29%</b> of the floor is lit.
+
+00:00:31.245 --> 00:00:34.049
+Switch toggle
+Each lamp also has a keyboard switch.
+
+00:00:35.063 --> 00:00:37.868
+Save
+The layout is saved as <b>v1</b>.

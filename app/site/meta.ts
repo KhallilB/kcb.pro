@@ -21,7 +21,7 @@ const ORIGIN = 'https://kcb.pro'
 // public/og.png, captured by scripts/capture-og.ts.
 const SHARE_IMAGE = { path: '/og.png', width: 1200, height: 630 }
 const SHARE_ALT =
-  'A black disc reading Khallil Bailey, frontend engineer, on a field split between ultramarine and vermilion.'
+  'A black disc reading Khallil Bailey, frontend engineer, with blue, orange and gold project sectors around it.'
 
 // Open Graph only: link previews in chat apps and email read it; no site is posted to.
 export function socialTags(path: string, meta = pageMeta(path)): string {

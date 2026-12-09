@@ -21,7 +21,7 @@ export interface Field extends FieldSpec {
   href: string
   links: Link[]
   phases: PhaseId[]
-  video: VideoMedia | null
+  videos: VideoMedia[]
   shots: ImageMedia[]
   story: Story | null
 }
@@ -49,7 +49,7 @@ export function fieldsFor(catalog: Catalog, side: Side): Field[] {
         href: fieldBasePath(side, entry.slug),
         links: project?.links ?? [],
         phases,
-        video: project?.media?.find((item) => item.kind === 'video') ?? null,
+        videos: project?.media?.filter((item) => item.kind === 'video') ?? [],
         shots: project?.media?.filter((item) => item.kind === 'image') ?? [],
         story: project?.brief.length ? storyFor(project) : null,
       },

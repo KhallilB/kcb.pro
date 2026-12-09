@@ -317,7 +317,12 @@ function Scene({ route }: { route: SiteRoute }) {
   }
   useEffect(() => {
     function escape(event: KeyboardEvent) {
-      if (event.key === 'Escape' && !event.defaultPrevented) close()
+      if (
+        event.key === 'Escape' &&
+        !event.defaultPrevented &&
+        !document.fullscreenElement
+      )
+        close()
     }
     window.addEventListener('keydown', escape)
     return () => window.removeEventListener('keydown', escape)

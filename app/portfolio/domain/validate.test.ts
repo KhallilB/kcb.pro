@@ -92,11 +92,11 @@ describe('validateCatalog', () => {
     expect(errors).toContain('alpha shot 1 needs a poster')
   })
 
-  it('two videos on one project is an error', () => {
+  it('accepts multiple recordings on the same project', () => {
     const errors = validateCatalog(
-      catalog([project({ slug: 'waveboard', media: [video, video] })])
+      catalog([project({ slug: 'waveboard', media: [video, { ...video, src: '/media/second.webm' }] })])
     )
-    expect(errors).toContain('waveboard has more than one video')
+    expect(errors).toEqual([])
   })
 
   it('a video with a poster and no MP4 fallback passes', () => {
@@ -246,7 +246,7 @@ describe('validateCatalog', () => {
 test('a side with a colour outside its order fails and names the allowed set', () => {
   const errors = validateCatalog(withProjectFields(['ultra', 'verm', 'lilac']))
   expect(errors).toContain(
-    'work: 3 fields must use exactly gold, verm, ultra (got ultra, verm, lilac)'
+    'work: 3 fields must use exactly ultra, verm, gold (got ultra, verm, lilac)'
   )
 })
 test('a seventh field fails', () => {
@@ -288,7 +288,7 @@ test('each required colour occurs once on its side', () => {
   expect(
     validateCatalog(withProjectFields(['ultra', 'verm', 'verm']))
   ).toContain(
-    'work: 3 fields must use exactly gold, verm, ultra (got ultra, verm, verm)'
+    'work: 3 fields must use exactly ultra, verm, gold (got ultra, verm, verm)'
   )
 })
 
