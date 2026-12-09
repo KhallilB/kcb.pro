@@ -252,6 +252,32 @@ export const studies: Study[] = [
     ],
   },
   {
+    slug: 'showcast-capture',
+    title: 'Headless demo capture',
+    format: 'teardown',
+    field: { colour: 'verm', mark: 'wave' },
+    question:
+      'Smooth demo video from a headless browser, and the half-second it quietly lost.',
+    about:
+      'A measured look at recording product demos from a headless browser: frame cadence against Playwright’s screencast, audio drift over a minute, and a keyframe bug, since fixed, that shifted video up to two-thirds of a second on a Mac without FFmpeg.',
+    builtSlice:
+      'A flash-and-click harness that reads frame times and click onsets out of finished recordings, paired with recorded trace charts of cadence, drift and the keyframe shift.',
+    kitPiece:
+      'Tab capture through one MediaRecorder with the soundtrack on the same stream, plus a harness that checks every demo for lost time at keyframe boundaries.',
+    feeds: [],
+    status: 'shipped',
+    startsOn: '2026-12-08',
+    shippedOn: '2026-12-09',
+    brief: [
+      {
+        heading: 'What I tested',
+        body: [
+          'Frame cadence of Playwright’s screencast against tab capture, A/V drift over a 60 s take with a flashing page and a click track, and how the Mac fast-start step handles MP4 keyframe boundaries.',
+        ],
+      },
+    ],
+  },
+  {
     slug: 'merge-queue',
     title:
       'How merge queues land parallel changes without breaking the main branch',

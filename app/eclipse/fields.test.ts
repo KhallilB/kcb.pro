@@ -9,7 +9,7 @@ import { validateCatalog } from '../portfolio/domain/validate'
 import { contactLinks, fieldBasePath, fieldsFor, sides } from './fields'
 import { fieldViewPath, listPublicPaths, resolveSiteRoute, sideHomePath } from './routes'
 
-test('lists Showcast third after Waveboard and kbui, the touch baseline on Studies', () => {
+test('lists Showcast third after Waveboard and kbui, two studies on Studies', () => {
   expect(
     fieldsFor(listedCatalog, 'work').map((f) => [f.id, f.colour, f.href])
   ).toEqual([
@@ -22,6 +22,7 @@ test('lists Showcast third after Waveboard and kbui, the touch baseline on Studi
     fieldsFor(listedCatalog, 'studies').map((f) => [f.id, f.colour, f.href])
   ).toEqual([
     ['native-touch-baseline', 'ultra', '/studies/native-touch-baseline'],
+    ['showcast-capture', 'verm', '/studies/showcast-capture'],
   ])
 })
 test('an author can add a third project with an image and publish two studies', () => {
@@ -37,7 +38,7 @@ test('an author can add a third project with an image and publish two studies', 
     ],
     studies: [
       ...fullCatalog.studies,
-      ...withProjectFields([], ['gold', 'verm']).studies,
+      ...withProjectFields([], ['gold', 'bone']).studies,
       study({ slug: 'draft-with-field', field: { colour: 'gold', mark: 'ring' } }),
       study({
         slug: 'shipped-without-field',
@@ -58,9 +59,10 @@ test('an author can add a third project with an image and publish two studies', 
   expect(
     fieldsFor(fixture, 'studies').map(({ id, phases }) => [id, phases])
   ).toEqual([
-    ['native-touch-baseline', ['try']],
-    ['s1', ['try']],
     ['s0', ['try']],
+    ['showcast-capture', ['try']],
+    ['s1', ['try']],
+    ['native-touch-baseline', ['try']],
   ])
   expect(resolveSiteRoute('/work/grid', fixture)).toMatchObject({
     kind: 'field',
@@ -79,9 +81,10 @@ test('an author can add a third project with an image and publish two studies', 
     '/work/grid',
     '/work/grid/read',
     '/studies',
-    '/studies/native-touch-baseline',
-    '/studies/s1',
     '/studies/s0',
+    '/studies/showcast-capture',
+    '/studies/s1',
+    '/studies/native-touch-baseline',
     '/about',
   ])
 })
