@@ -17,6 +17,7 @@ describe('catalog', () => {
       '/work/showcast/read',
       '/studies',
       '/studies/native-touch-baseline',
+      '/studies/showcast-capture',
       '/about',
     ])
   })

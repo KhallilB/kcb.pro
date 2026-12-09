@@ -12,6 +12,18 @@ describe('study article registry', () => {
     expect(b?.slug).toBe(a?.slug)
   })
 
+  it('resolves the Showcast capture study', () => {
+    const a = resolveStudyArticle('/studies/showcast-capture')
+    expect(a?.title).toBe(
+      'Smooth demo video from a headless browser, and the half-second it quietly lost'
+    )
+    expect(listStudyArticlePaths()).toContain('/studies/showcast-capture')
+    expect(pageMeta('/studies/showcast-capture')).toMatchObject({
+      status: 200,
+      title: expect.stringContaining('Headless demo capture'),
+    })
+  })
+
   it('returns null for unknown slugs and non-study paths', () => {
     expect(resolveStudyArticle('/studies/unknown-slug')).toBeNull()
     expect(resolveStudyArticle('/work/waveboard')).toBeNull()

@@ -96,7 +96,7 @@ describe('published content', () => {
     expect(shown.filter((slug) => hidden.includes(slug))).toEqual([])
   })
 
-  it('carries eight studies, in the order they start', () => {
+  it('carries nine studies, in the order they start', () => {
     expect(listedCatalog.studies.map((s) => s.slug)).toEqual([
       'terminal-speed',
       'review-signal',
@@ -105,6 +105,7 @@ describe('published content', () => {
       'trusted-checker',
       'decision-or-luck',
       'native-touch-baseline',
+      'showcast-capture',
       'merge-queue',
     ])
   })
@@ -131,6 +132,7 @@ describe('published content', () => {
       'read-only',
       'decision-or-luck',
       'native-touch-baseline',
+      'showcast-capture',
       'merge-queue',
     ])
   })
