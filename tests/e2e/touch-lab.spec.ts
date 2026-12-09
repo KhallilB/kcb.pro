@@ -79,28 +79,43 @@ test('press: a still tap activates once; a long slide never does @touch', async 
   await expect(status).not.toHaveText('Activated 1 · last: activated')
 })
 
-test('press: a held finger can slide sideways within reach and still activate @touch', async ({
-  page,
-}) => {
-  await openLab(page)
-  const button = page.getByRole('button', { name: 'Press me' })
-  await button.scrollIntoViewIfNeeded()
-  const at = await centre(page, "[data-lab='press-engine']")
-  const f = await finger(page, at)
-  for (const [dx, t] of [
-    [10, 260],
-    [40, 300],
-    [80, 340],
-    [40, 420],
-    [0, 460],
-  ] as const) {
-    await f.move({ x: at.x + dx, y: at.y }, t)
-  }
-  await f.up({ click: true, atMs: 520 })
-  await expect(page.locator("[data-lab='press-status']")).toHaveText(
-    'Activated 1 · last: activated'
-  )
-})
+for (const mode of ['platform', 'engine']) {
+  test(`press (${mode}): a sideways slide is never taken as a pan @touch`, async ({
+    page,
+  }) => {
+    await openLab(page, mode)
+    const button = page.getByRole('button', { name: 'Press me' })
+    await button.scrollIntoViewIfNeeded()
+    await page.evaluate(() => {
+      const w = window as unknown as { cancels: number }
+      w.cancels = 0
+      window.addEventListener('pointercancel', () => w.cancels++)
+    })
+    const at = await centre(page, `[data-lab='press-${mode}']`)
+    const f = await finger(page, at)
+    for (const [dx, t] of [
+      [10, 260],
+      [40, 300],
+      [80, 340],
+      [40, 420],
+      [0, 460],
+    ] as const) {
+      await f.move({ x: at.x + dx, y: at.y }, t)
+    }
+    await f.up({ click: true, atMs: 520 })
+    const status = page.locator("[data-lab='press-status']")
+    await expect(status).not.toContainText('scroll took the touch')
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { cancels: number }).cancels
+      )
+    ).toBe(0)
+    // Only the engine re-presses on the way back; a moved touch is no tap to the browser.
+    if (mode === 'engine') {
+      await expect(status).toHaveText('Activated 1 · last: activated')
+    }
+  })
+}
 
 async function openSheet(page: Page) {
   await page.locator("[data-lab='sheet-open']").click()
