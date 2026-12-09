@@ -13,7 +13,7 @@ beforeEach(() => {
   stubReducedMotion(false)
   stubViewport(390, 844)
 })
-const settle = (ms = 4000) =>
+const settle = (ms = 1200) =>
   act(() => {
     vi.advanceTimersByTime(ms)
   })
