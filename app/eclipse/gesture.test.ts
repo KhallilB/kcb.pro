@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { rubberBand, startGesture, type GestureSpec, type Sample } from './gesture'
+import {
+  bandRange,
+  bandRangeSlope,
+  rubberBand,
+  rubberBandSlope,
+  startGesture,
+  trailingSlope,
+  type GestureSpec,
+  type Sample,
+} from './gesture'
 
 const spec = (over: Partial<GestureSpec> = {}): GestureSpec => ({
   axis: 'y',
@@ -113,6 +122,43 @@ it('rubberBand moves a fifth at first and never reaches its limit', () => {
   const steps = [0, 10, 100, 1000].map((x) => rubberBand(x, 60))
   expect(steps).toEqual([...steps].sort((a, b) => a - b))
   expect(new Set(steps).size).toBe(4)
+})
+
+it('rubberBand takes a softer coefficient for iOS-like over-pull', () => {
+  expect(rubberBand(1, 60, 0.55)).toBeCloseTo(0.55, 2)
+  expect(rubberBand(1e6, 60, 0.55)).toBeLessThan(60)
+  expect(rubberBand(50, 60, 0.55)).toBeGreaterThan(rubberBand(50, 60))
+})
+
+it('rubberBandSlope is the derivative of rubberBand, so lift speed never jumps', () => {
+  for (const x of [0, 5, 40, 300]) {
+    const h = 1e-4
+    const numeric = (rubberBand(x + h, 60, 0.55) - rubberBand(x, 60, 0.55)) / h
+    expect(rubberBandSlope(x, 60, 0.55)).toBeCloseTo(numeric, 3)
+  }
+  expect(rubberBandSlope(-40, 60)).toBeCloseTo(rubberBandSlope(40, 60), 9)
+  expect(rubberBandSlope(10, 0)).toBe(0)
+})
+
+it('bandRange is free inside its range and rubber-bands past either end', () => {
+  expect(bandRange(5, 0, 10, 4)).toBe(5)
+  expect(bandRangeSlope(5, 0, 10, 4)).toBe(1)
+  expect(bandRange(12, 0, 10, 4, 0.55)).toBeCloseTo(
+    10 + rubberBand(2, 4, 0.55),
+    9
+  )
+  expect(bandRange(-3, 0, 10, 4)).toBeCloseTo(-rubberBand(3, 4), 9)
+  expect(bandRangeSlope(-3, 0, 10, 4)).toBeCloseTo(rubberBandSlope(3, 4), 9)
+})
+
+it('trailingSlope fits the last window and ignores older samples', () => {
+  const pts = [
+    { t: 0, v: 0 },
+    { t: 500, v: 900 }, // outside the window
+    ...Array.from({ length: 11 }, (_, i) => ({ t: 1000 + i * 10, v: i * 5 })),
+  ]
+  expect(trailingSlope(pts, 1100)).toBeCloseTo(500, 6)
+  expect(trailingSlope([{ t: 0, v: 3 }], 0)).toBe(0)
 })
 
 it('rubberBand with no limit yet holds still', () => {

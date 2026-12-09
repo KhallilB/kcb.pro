@@ -1,5 +1,11 @@
 import type { Spring } from './spring'
 
+export interface ScrubSink {
+  active(): boolean
+  move(progress: number, across?: number): void
+  end(commit: boolean, velocity: number): void
+}
+
 /** A finger holds the spring: it sits where the finger puts it, with no motion of its own. */
 export function follow(s: Spring, value: number): void {
   s.x = s.target = value

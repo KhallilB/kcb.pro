@@ -1,0 +1,595 @@
+/* Native interaction lab: opt-in spike route, never shipped to production. */
+:root[data-lab-locked='true'] {
+  overflow: hidden;
+}
+
+.lab-page {
+  --line: rgba(244, 240, 232, 0.28);
+  --panel: #1a1a20;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 0 16px 40dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.lab-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: max(12px, env(safe-area-inset-top)) 0 12px;
+  background: var(--ink);
+  border-bottom: 1px solid var(--line);
+}
+
+.lab-bar h1 {
+  font-size: 1.05rem;
+  margin: 0;
+}
+
+.lab-modes {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 2px;
+}
+
+.lab-mode {
+  position: relative;
+}
+
+.lab-mode input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+}
+
+.lab-mode span {
+  display: block;
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+}
+
+.lab-mode input:checked + span {
+  background: var(--bone);
+  color: var(--ink);
+}
+
+.lab-mode input:focus-visible + span {
+  outline: 2px solid var(--bone);
+  outline-offset: 2px;
+}
+
+.lab-intro,
+.lab-meta,
+.lab-feel {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.lab-bench {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lab-bench h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.lab-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  opacity: 0.75;
+}
+
+.lab-feel {
+  padding: 10px 12px;
+  border-left: 2px solid var(--bone);
+  background: rgba(244, 240, 232, 0.05);
+}
+
+.lab-chip {
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.lab-chip[aria-pressed='true'] {
+  background: var(--bone);
+  color: var(--ink);
+}
+
+.lab-chip:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.lab-record {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.lab-record-toggle::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #d9453b;
+  vertical-align: 1px;
+}
+
+.lab-record-toggle[aria-pressed='true']::before {
+  border-radius: 1px;
+}
+
+.lab-record-summary {
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+
+/* Bench: press */
+.lab-press-bench {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lab-press {
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: inherit;
+  font: inherit;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.lab-press-primary {
+  padding: 18px;
+  font-weight: 600;
+}
+
+.lab-press-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+/* Untuned: hover sticks after a tap and the UA tap flash stays. */
+.lab-press-stock:hover {
+  background: #2c2c36;
+}
+
+.lab-press-platform {
+  -webkit-tap-highlight-color: transparent;
+  /* No pan-x: Chrome cancels the pointer on any pan it may start, even with nothing to scroll. */
+  touch-action: pan-y pinch-zoom;
+  transition:
+    transform 120ms ease-out,
+    background-color 120ms ease-out;
+}
+
+.lab-press-platform:active {
+  transform: scale(0.95);
+  background: #24242c;
+}
+
+.lab-press-platform:focus:not(:focus-visible),
+.lab-press-engine:focus:not(:focus-visible) {
+  outline: none;
+}
+
+@media (hover: hover) {
+  .lab-press-platform:hover,
+  .lab-press-engine:hover {
+    border-color: var(--bone);
+  }
+}
+
+.lab-press-engine {
+  --press: 0;
+  -webkit-tap-highlight-color: transparent;
+  /* No pan-x: Chrome cancels the pointer on any pan it may start, even with nothing to scroll. */
+  touch-action: pan-y pinch-zoom;
+  background: color-mix(
+    in srgb,
+    var(--panel),
+    #3a3a46 calc(var(--press) * 100%)
+  );
+  will-change: transform;
+}
+
+/* Bench: sheet */
+.lab-sheet-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overscroll-behavior: contain;
+}
+
+.lab-sheet-dim {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: 0.3;
+}
+
+.lab-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 90dvh;
+  max-width: 560px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--line);
+  border-radius: 20px 20px 0 0;
+  background: var(--panel);
+  padding: 8px 16px 0;
+}
+
+.lab-sheet-engine {
+  touch-action: manipulation;
+  will-change: transform;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.lab-sheet-grabber {
+  width: 36px;
+  height: 5px;
+  margin: 0 auto 8px;
+  border-radius: 3px;
+  background: rgba(244, 240, 232, 0.35);
+}
+
+.lab-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 10px;
+}
+
+.lab-sheet-detents {
+  display: flex;
+  gap: 6px;
+}
+
+.lab-sheet-list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0 0 24px;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Below Full a drag on the list moves the sheet, so the list must not scroll first. */
+.lab-sheet-list[data-scroll='locked'] {
+  overflow-y: hidden;
+}
+
+.lab-sheet-list li {
+  padding: 14px 4px;
+  border-bottom: 1px solid rgba(244, 240, 232, 0.08);
+}
+
+.lab-sheet-stock {
+  height: auto;
+}
+
+.lab-sheet-snap {
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  scroll-timeline: --lab-sheet y;
+}
+
+.lab-sheet-snap::-webkit-scrollbar {
+  display: none;
+}
+
+.lab-sheet-dim-timeline {
+  position: fixed;
+}
+
+@supports (animation-timeline: scroll()) {
+  .lab-sheet-dim-timeline {
+    animation: lab-dim linear both;
+    animation-timeline: --lab-sheet;
+  }
+}
+
+@keyframes lab-dim {
+  from {
+    opacity: 0.1;
+  }
+  to {
+    opacity: 0.5;
+  }
+}
+
+.lab-sheet-snap-track {
+  position: relative;
+  height: 190%;
+}
+
+.lab-sheet-snap-point {
+  position: absolute;
+  left: 0;
+  height: 1px;
+  width: 1px;
+  scroll-snap-align: start;
+}
+
+/* The track is 1.9 viewports: one of empty space above, 0.9 of sheet. */
+.lab-sheet-platform {
+  top: calc(100% / 1.9);
+  bottom: auto;
+  height: calc(90% / 1.9);
+}
+
+.lab-sheet-platform .lab-sheet-list {
+  overscroll-behavior: auto;
+}
+
+/* Bench: corner throw */
+.lab-throw-stage {
+  position: relative;
+  height: 52dvh;
+  min-height: 300px;
+  border: 1px dashed var(--line);
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.lab-throw-tile {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 128px;
+  height: 80px;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(140deg, #3d6bd8, #1b2c5c);
+  color: var(--bone);
+  font: inherit;
+  font-size: 0.8rem;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  will-change: transform;
+}
+
+.lab-throw-tile:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.lab-throw-stage[data-mode='stock'] .lab-throw-tile[data-animate='true'] {
+  transition: transform 300ms ease-out;
+}
+
+/* Spring-shaped easing: the best CSS alone does, with no release speed. */
+.lab-throw-stage[data-mode='platform'] .lab-throw-tile[data-animate='true'] {
+  transition: transform 520ms
+    linear(
+      0,
+      0.18 6%,
+      0.55 14%,
+      0.83 23%,
+      0.97 32%,
+      1.02 41%,
+      1.025 50%,
+      1.01 62%,
+      1
+    );
+}
+
+/* Bench: swipe */
+.lab-swipe-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+}
+
+.lab-swipe-status p {
+  margin: 0;
+}
+
+.lab-swipe-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  touch-action: pan-y pinch-zoom;
+}
+
+.lab-swipe-row {
+  position: relative;
+  border-bottom: 1px solid rgba(244, 240, 232, 0.08);
+  overflow: hidden;
+}
+
+.lab-swipe-row:last-child {
+  border-bottom: 0;
+}
+
+.lab-swipe-face {
+  position: relative;
+  padding: 18px 16px;
+  background: var(--panel);
+  -webkit-user-select: none;
+  user-select: none;
+  will-change: transform;
+}
+
+.lab-swipe-action {
+  --icon: 1;
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 88px;
+  display: flex;
+  justify-content: flex-end;
+  background: #8a5a12;
+  transition: background-color 160ms ease-out;
+}
+
+.lab-swipe-action[data-armed='true'] {
+  background: #c2410c;
+}
+
+.lab-swipe-archive {
+  width: 88px;
+  border: 0;
+  background: transparent;
+  color: var(--bone);
+  font: inherit;
+  font-size: 0.85rem;
+  transform: scale(var(--icon));
+}
+
+.lab-swipe-snap {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.lab-swipe-snap::-webkit-scrollbar {
+  display: none;
+}
+
+.lab-swipe-snap .lab-swipe-face {
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+}
+
+.lab-swipe-snap .lab-swipe-action {
+  position: static;
+  flex: 0 0 88px;
+  scroll-snap-align: end;
+}
+
+.lab-swipe-stock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px 10px 16px;
+  background: var(--panel);
+}
+
+/* Bench: morph */
+.lab-morph-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.lab-morph-card {
+  height: 150px;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--panel);
+  color: var(--bone);
+  font: inherit;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.lab-morph-card .lab-morph-hero {
+  height: 100%;
+}
+
+.lab-morph-hero {
+  height: 45dvh;
+  padding: 16px;
+}
+
+.lab-morph-title {
+  font-size: 1.1rem;
+}
+
+.lab-morph-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+}
+
+.lab-morph-dim {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: 0;
+}
+
+.lab-morph-panel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100dvh;
+  background: var(--panel);
+  overflow: hidden;
+}
+
+.lab-morph-engine {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  will-change: transform, clip-path;
+}
+
+.lab-morph-static {
+  view-transition-name: lab-morph;
+}
+
+.lab-morph-body {
+  padding: 16px;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.lab-morph-close {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: 12px;
+  background: rgba(0, 0, 0, 0.35);
+}

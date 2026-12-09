@@ -41,10 +41,14 @@ function page(path: string): string {
     .replace('<!--app-->', html)
 }
 
-const paths: string[] = listPublicPaths(listedCatalog)
+const paths: string[] = [
+  ...listPublicPaths(listedCatalog),
+  ...(process.env.VITE_TOUCH_LAB === '1' ? ['/__touch-lab'] : []),
+]
 for (const path of paths) {
   // <path>.html, not <path>/index.html: Pages 308s a folder index to a trailing-slash URL.
-  const file = path === '/' ? join(BUILD, 'index.html') : join(BUILD, `${path}.html`)
+  const file =
+    path === '/' ? join(BUILD, 'index.html') : join(BUILD, `${path}.html`)
   await mkdir(dirname(file), { recursive: true })
   await writeFile(file, page(path))
 }

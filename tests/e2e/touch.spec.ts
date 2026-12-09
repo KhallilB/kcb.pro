@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import {
   at,
+  checkFollowsThroughRest,
   checkTrace,
   finger,
   framesTooSlow,
@@ -501,26 +502,3 @@ test.describe('smooth traces', () => {
     await expect(page).toHaveURL(/\/work\/kbui\/look$/)
   })
 })
-
-/** The disc's offset tracks the finger's on one line through the turn: a stall at rest leaves it behind. */
-function checkFollowsThroughRest(samples: TraceSample[]) {
-  const drag = samples.filter((s) => s.finger)
-  const [f0, d0] = [drag[0].finger!.y, drag[0].disc.y]
-  const f = drag.map((s) => s.finger!.y - f0)
-  const d = drag.map((s) => s.disc.y - d0)
-  const k =
-    f.reduce((a, fi, i) => a + fi * d[i], 0) /
-    f.reduce((a, fi) => a + fi * fi, 0)
-  expect(k).toBeGreaterThan(0.8)
-  expect(k).toBeLessThan(1.2)
-  let [before, now] = [0, 0]
-  for (let i = 1; i < drag.length; i++) {
-    const step = Math.abs(f[i] - f[i - 1])
-    if (step > 0) [before, now] = [now, step]
-    const lag = Math.abs(d[i] - k * f[i])
-    if (lag > Math.max(before, now) + 4)
-      throw new Error(
-        `disc ${lag.toFixed(1)} px off the finger at t=${drag[i].t.toFixed(0)} ms (finger ${f[i].toFixed(0)} px)`
-      )
-  }
-}
