@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { Route, Routes, useLocation } from 'react-router'
 import { Eclipse } from './eclipse/Eclipse'
 import { isTouchLabEnabled, TOUCH_LAB_PATH } from './lab/lab-gate'
-import { TouchScrollLab } from './lab/TouchScrollLab'
+import { NativeLab } from './lab/NativeLab'
 import { pageMeta } from './meta'
 import { useSite } from './site'
 
@@ -19,7 +19,7 @@ export function AppRoutes() {
   return (
     <Routes>
       {isTouchLabEnabled() && (
-        <Route path={TOUCH_LAB_PATH} element={<TouchScrollLab />} />
+        <Route path={TOUCH_LAB_PATH} element={<NativeLab />} />
       )}
       <Route path="*" element={<Eclipse />} />
     </Routes>

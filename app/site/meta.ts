@@ -49,7 +49,7 @@ export function socialTags(path: string, meta = pageMeta(path)): string {
 export function pageMeta(path: string, catalog = listedCatalog): PageMeta {
   if (withoutTrailingSlash(path) === TOUCH_LAB_PATH && isTouchLabEnabled()) {
     return {
-      title: titled('Touch scroll lab'),
+      title: titled('Native interaction lab'),
       description: DEFAULT_DESCRIPTION,
       status: 200,
     }

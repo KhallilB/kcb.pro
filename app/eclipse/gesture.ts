@@ -36,6 +36,27 @@ export const rawProgress = (
   s: Sample
 ) => ((s[axis] - from[axis]) * direction) / travel
 
+/** Least-squares slope, in units per second, of `v` over the `windowMs` before `end`. */
+export function trailingSlope(
+  points: readonly { t: number; v: number }[],
+  end: number,
+  windowMs = WINDOW_MS
+): number {
+  const recent = points.filter((p) => p.t >= end - windowMs && p.t <= end)
+  if (recent.length < 2) return 0
+  const n = recent.length
+  const ts = recent.map((p) => p.t / 1000)
+  const mt = ts.reduce((a, b) => a + b, 0) / n
+  const mv = recent.reduce((a, p) => a + p.v, 0) / n
+  let num = 0
+  let den = 0
+  for (let i = 0; i < n; i++) {
+    num += (ts[i] - mt) * (recent[i].v - mv)
+    den += (ts[i] - mt) ** 2
+  }
+  return den === 0 ? 0 : num / den
+}
+
 export function startGesture(spec: GestureSpec, first: Sample): Gesture {
   const { axis, slop } = spec
   const samples: Sample[] = [first]
@@ -44,23 +65,11 @@ export function startGesture(spec: GestureSpec, first: Sample): Gesture {
 
   const raw = (s: Sample) => rawProgress(spec, first, s)
 
-  function velocity(end: number): number {
-    const recent = samples.filter((s) => s.t >= end - WINDOW_MS && s.t <= end)
-    if (recent.length < 2) return 0
-    // Least-squares slope of progress against seconds.
-    const n = recent.length
-    const ts = recent.map((s) => s.t / 1000)
-    const ps = recent.map(raw)
-    const mt = ts.reduce((a, b) => a + b, 0) / n
-    const mp = ps.reduce((a, b) => a + b, 0) / n
-    let num = 0
-    let den = 0
-    for (let i = 0; i < n; i++) {
-      num += (ts[i] - mt) * (ps[i] - mp)
-      den += (ts[i] - mt) ** 2
-    }
-    return den === 0 ? 0 : num / den
-  }
+  const velocity = (end: number) =>
+    trailingSlope(
+      samples.map((s) => ({ t: s.t, v: raw(s) })),
+      end
+    )
 
   return {
     move(s) {
@@ -96,12 +105,50 @@ export function startGesture(spec: GestureSpec, first: Sample): Gesture {
   }
 }
 
-// Slope DRIFT at 0, asymptote at limit.
-export function rubberBand(offset: number, limit: number): number {
+// Slope `coefficient` at 0, asymptote at limit. iOS over-scroll is closer to 0.55.
+export function rubberBand(
+  offset: number,
+  limit: number,
+  coefficient = DRIFT
+): number {
   if (limit <= 0) return 0
   return (
     Math.sign(offset) *
     limit *
-    (1 - 1 / (1 + (DRIFT * Math.abs(offset)) / limit))
+    (1 - 1 / (1 + (coefficient * Math.abs(offset)) / limit))
   )
+}
+
+/** d/dx of rubberBand: scale lift velocity by it so speed stays continuous at an edge. */
+export function rubberBandSlope(
+  offset: number,
+  limit: number,
+  coefficient = DRIFT
+): number {
+  if (limit <= 0) return 0
+  return coefficient / (1 + (coefficient * Math.abs(offset)) / limit) ** 2
+}
+
+/** Free inside [lo, hi]; past either end it rubber-bands. */
+export function bandRange(
+  value: number,
+  lo: number,
+  hi: number,
+  limit: number,
+  coefficient = DRIFT
+): number {
+  if (value < lo) return lo - rubberBand(lo - value, limit, coefficient)
+  if (value > hi) return hi + rubberBand(value - hi, limit, coefficient)
+  return value
+}
+
+export function bandRangeSlope(
+  value: number,
+  lo: number,
+  hi: number,
+  limit: number,
+  coefficient = DRIFT
+): number {
+  const over = Math.max(lo - value, value - hi, 0)
+  return over > 0 ? rubberBandSlope(over, limit, coefficient) : 1
 }

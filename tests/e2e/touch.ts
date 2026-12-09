@@ -224,12 +224,14 @@ export type TraceTarget = 'disc' | 'wipe' | { selector: string }
 export async function trace(
   page: Page,
   gesture: () => Promise<void>,
-  follow: TraceTarget
+  follow: TraceTarget,
+  // Pointer-driven surfaces: Chromium holds back touchmove inside its slop but not pointermove.
+  { finger: fingerFrom = 'touch' }: { finger?: 'touch' | 'pointer' } = {}
 ): Promise<TraceSample[]> {
   const selector =
     typeof follow === 'object' ? follow.selector : "[data-part='disc']"
   await page.evaluate(
-    ({ after, selector }) => {
+    ({ after, selector, fingerFrom }) => {
       const w = window as unknown as { __trace: Recorder }
       const rec: Recorder = { samples: [], liftAt: null, done: false }
       w.__trace = rec
@@ -240,8 +242,16 @@ export async function trace(
         const touch = e.touches[0] ?? e.changedTouches[0]
         finger = touch ? { x: touch.clientX, y: touch.clientY } : null
       }
-      document.addEventListener('touchstart', keep, true)
-      document.addEventListener('touchmove', keep, true)
+      const keepPointer = (e: PointerEvent) => {
+        if (e.pointerType === 'touch') finger = { x: e.clientX, y: e.clientY }
+      }
+      if (fingerFrom === 'pointer') {
+        document.addEventListener('pointerdown', keepPointer, true)
+        document.addEventListener('pointermove', keepPointer, true)
+      } else {
+        document.addEventListener('touchstart', keep, true)
+        document.addEventListener('touchmove', keep, true)
+      }
       document.addEventListener(
         'touchend',
         () => {
@@ -293,7 +303,7 @@ export async function trace(
       }
       requestAnimationFrame(() => setTimeout(sample, 0))
     },
-    { after: RECORD_AFTER_LIFT_MS, selector }
+    { after: RECORD_AFTER_LIFT_MS, selector, fingerFrom }
   )
   await gesture()
   await page.waitForFunction(
