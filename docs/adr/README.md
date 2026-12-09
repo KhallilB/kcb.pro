@@ -19,6 +19,7 @@ Each record explains one choice in the live site and what would make us reconsid
 
 - [007 · Deploy the build that passed the browser tests](007-deploy-the-tested-build.md)
 - [008 · Typecheck Vitest and Playwright separately](008-typecheck-each-test-runner.md)
+- [010 · Parallelize CI jobs and shard Playwright across runners](010-parallelize-ci-and-shard-playwright.md)
 
 ## Write or replace a decision
 

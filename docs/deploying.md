@@ -9,9 +9,23 @@ GitHub Actions builds and tests the site, then uploads the gated `build/` artifa
 | Open or update a fork pull request | Checks run without a deployment |
 | Manually run CI on `main` | Production deployment |
 
-The gate runs `bun run check` in the official Playwright container, which includes Chromium, WebKit, Firefox and their system dependencies. When you upgrade Playwright, match the image tag in the workflow to the version resolved in `bun.lock`.
+CI splits verification into parallel jobs: `build` runs lint, test typechecks and the production build on `ubuntu-24.04`, uploading the `build/` artifact; `unit` runs unit and SSR integration tests in parallel; and a sharded `e2e` matrix downloads that exact `build/` artifact and runs Playwright in the official container (which includes Chromium, WebKit, Firefox and their system dependencies). When you upgrade Playwright, match the image tag in the workflow to the version resolved in `bun.lock`.
 
-The gate typechecks the Vitest and Playwright suites before the build. The build typechecks application and worker sources. Unit and SSR integration tests run separately. Playwright starts a fresh preview of that build, and CI uploads the same directory after the browser tests pass. The deploy job downloads the artifact from that run and uses Wrangler to upload it. A failed gate leaves the current deployment in place. [CI workflow](../.github/workflows/ci.yml) · [Why we deploy the tested build](adr/007-deploy-the-tested-build.md).
+The `deploy` job runs only after `build`, `unit` and all `e2e` shards pass, downloading the same `build/` artifact and uploading it with Wrangler. A failed check leaves the current deployment in place. [CI workflow](../.github/workflows/ci.yml) · [Why we deploy the tested build](adr/007-deploy-the-tested-build.md) · [Why CI runs in parallel shards](adr/010-parallelize-ci-and-shard-playwright.md).
+
+## Tuning and maintaining CI
+
+Keep these knobs aligned as the suite grows or tools upgrade:
+
+| Knob | Where | When to change it |
+| --- | --- | --- |
+| E2E shard count (`1..4`) | `.github/workflows/ci.yml` (`e2e.strategy.matrix.shard` and `--shard`) | Add a shard if E2E wall time climbs past ~3 minutes; remove one if container startup (~25s) dominates |
+| CI browser workers (`3`) | `playwright.config.ts` (`workers`) | Tuned for 4-vCPU `ubuntu-24.04` runners so 1 vCPU stays free for the preview server; drop to `2` if WebKit or Firefox flake under load |
+| Test-level parallelism | `playwright.config.ts` (`fullyParallel: true`) | Keep enabled so shards split tests evenly; if one spec needs order, add `test.describe.configure({ mode: 'serial' })` inside that spec only |
+| Build-time test flags | `.github/workflows/ci.yml` (`VITE_TOUCH_LAB`) | Pass any flag that gates prerendered test routes to **both** `build` and `e2e`, or one job will build routes the other skips |
+| Playwright image & Bun version | `.github/workflows/ci.yml` | Match `mcr.microsoft.com/playwright` to `@playwright/test` in `bun.lock`, and `bun-version` in `build`/`unit` to `packageManager` in `package.json` |
+| Fake-timer `settle()` windows | `app/site/eclipse/*.test.tsx` | Keep defaults near real spring settle time (~1200ms) instead of multi-second windows that simulate unrelated idle roll-call pulses |
+| Branch protection checks | Repository settings / `.github/workflows/ci.yml` | `deploy` currently depends on `[build, unit, e2e]` directly; if you enable required status checks on `main`, require those jobs or add a thin `gate` aggregator job |
 
 ## Configuration
 
