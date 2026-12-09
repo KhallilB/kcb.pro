@@ -19,6 +19,14 @@ test('pose one finishes the switch and branch', () => {
   ).toEqual([1, 1, 1])
 })
 
+test('the viewfinder frame travels and the frames fill in turn', () => {
+  expect(posed(MARKS.viewfinder, 1)[1]).toMatchObject({ x: 268, y: 164, f: 1 })
+  const half = posed(MARKS.frames, 0.5).map((p) => p.f as number)
+  expect(half[0]).toBeGreaterThan(half[1])
+  expect(half[1]).toBeGreaterThan(half[2])
+  expect(posed(MARKS.frames, 1).map((p) => p.f)).toEqual([1, 1, 1])
+})
+
 test('overshoot stays exactly at the endpoint and preserves fixed paths', () => {
   for (const def of icons) {
     expect(posed(def, -0.3)).toEqual(posed(def, 0))

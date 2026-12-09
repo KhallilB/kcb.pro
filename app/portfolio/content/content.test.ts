@@ -138,6 +138,14 @@ describe('published content', () => {
   })
 })
 
+test('every listed field draws its own mark', () => {
+  const marks = [...listedCatalog.projects, ...listedCatalog.studies].flatMap(
+    (entry) => (entry.field ? [entry.field.mark] : [])
+  )
+  expect(marks.length).toBeGreaterThan(1)
+  expect(new Set(marks).size).toBe(marks.length)
+})
+
 test('launch content: waveboard and kbui carry fields', () => {
   const f = (slug: string) =>
     fullCatalog.projects.find((p) => p.slug === slug)?.field

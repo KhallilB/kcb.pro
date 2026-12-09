@@ -210,7 +210,7 @@ export const projects: Project[] = [
   },
   {
     slug: 'showcast',
-    field: { colour: 'gold', mark: 'ring' },
+    field: { colour: 'gold', mark: 'viewfinder' },
     kind: 'endeavor',
     title: 'Showcast',
     summary: 'Record a product walkthrough you can run again when the app changes.',

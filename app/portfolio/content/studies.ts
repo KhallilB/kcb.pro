@@ -255,7 +255,7 @@ export const studies: Study[] = [
     slug: 'showcast-capture',
     title: 'Headless demo capture',
     format: 'teardown',
-    field: { colour: 'verm', mark: 'wave' },
+    field: { colour: 'verm', mark: 'frames' },
     question:
       'Smooth demo video from a headless browser, and the half-second it quietly lost.',
     about:

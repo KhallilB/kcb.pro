@@ -2,7 +2,7 @@ import type { FieldColour } from '../../eclipse/palette'
 export type { FieldColour } from '../../eclipse/palette'
 
 export type PhaseId = 'try' | 'watch' | 'look' | 'read'
-export type MarkId = 'wave' | 'switch' | 'ring'
+export type MarkId = 'wave' | 'switch' | 'ring' | 'viewfinder' | 'frames'
 export type GlyphId = 'email' | 'github' | 'linkedin' | 'resume'
 
 export interface FieldSpec {
