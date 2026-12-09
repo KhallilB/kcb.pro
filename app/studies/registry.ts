@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import type { IsoDay } from '@app/portfolio/domain/types'
 import { NativeTouchBaseline } from './native-touch-baseline/NativeTouchBaseline'
+import { ShowcastCapture } from './showcast-capture/ShowcastCapture'
 
 export interface StudyArticle {
   slug: string
@@ -21,6 +22,16 @@ export const STUDY_ARTICLES: readonly StudyArticle[] = [
     publishedOn: '2026-12-09',
     status: 'published',
     Component: NativeTouchBaseline,
+  },
+  {
+    slug: 'showcast-capture',
+    title:
+      'Smooth demo video from a headless browser, and the half-second it quietly lost',
+    summary:
+      "Measuring Showcast's recorder: frame cadence against Playwright's screencast, audio drift over a minute, and a keyframe bug, since fixed, that shifted video up to two-thirds of a second on a Mac without FFmpeg.",
+    publishedOn: '2026-12-09',
+    status: 'published',
+    Component: ShowcastCapture,
   },
 ]
 

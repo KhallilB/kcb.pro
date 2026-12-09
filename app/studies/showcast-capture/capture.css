@@ -1,0 +1,56 @@
+/* Showcast capture study: pipeline figure and reproduce commands. */
+.sc-pipeline {
+  margin: 22px 0;
+  padding: 16px;
+  border: 1.5px solid var(--s-line);
+  border-radius: 12px;
+  display: grid;
+  gap: 10px;
+  font-size: 0.86em;
+}
+
+.sc-pipe-lane {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sc-pipe-join {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.sc-pipe-node {
+  border: 1px solid var(--s-line);
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: var(--s-bone);
+  font-weight: 550;
+}
+
+.sc-pipe-node.is-key {
+  border-color: var(--s-ultra);
+  color: var(--s-ultra);
+}
+
+.sc-pipe-arrow {
+  color: var(--s-muted);
+  padding: 0 4px;
+}
+
+.sc-cmd {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--s-ink) 5%, transparent);
+  overflow-x: auto;
+  font-size: 0.84em;
+  line-height: 1.5;
+}
+
+.sc-cmd code {
+  white-space: pre;
+}
