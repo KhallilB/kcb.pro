@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './fixtures'
 import { swipe } from './touch'
 
 // Solve any full-rank Linked Switches board strictly from its accessible DOM.
@@ -90,83 +91,83 @@ test('kbui hides puzzle controls until opened, preserves the playground, and pla
   await expect(playground).toBeVisible()
 })
 
-test('seven switches, nested arches and top bar fit inside the 375 px window and drags stay inside the game', async ({
-  browser,
-}) => {
-  const page = await browser.newPage({
+test.describe('on a 375 px touch screen', () => {
+  test.use({
     viewport: { width: 375, height: 812 },
     hasTouch: true,
-    reducedMotion: 'reduce',
+    contextOptions: { reducedMotion: 'reduce' },
   })
-  await page.goto('/work/kbui')
-  await page.getByRole('button', { name: 'Play linked switches' }).tap()
-  await expect(page.getByRole('switch')).toHaveCount(3)
-
-  // Dragging down or sideways inside the game neither closes kbui nor changes phase.
-  const box = (await page.locator('.switch-game').boundingBox())!
-  await swipe(
+  test('seven switches, nested arches and top bar fit inside the 375 px window and drags stay inside the game', async ({
     page,
-    { x: box.x + box.width * 0.5, y: box.y + box.height * 0.3 },
-    { x: box.x + box.width * 0.5, y: box.y + box.height + 160 }
-  )
-  await expect(page).toHaveURL(/\/work\/kbui$/)
-  await expect(page.locator('.switch-game')).toBeVisible()
+  }) => {
+    await page.goto('/work/kbui')
+    await page.getByRole('button', { name: 'Play linked switches' }).tap()
+    await expect(page.getByRole('switch')).toHaveCount(3)
 
-  await swipe(
-    page,
-    { x: box.x + box.width * 0.85, y: box.y + box.height * 0.5 },
-    { x: box.x + box.width * 0.1, y: box.y + box.height * 0.5 }
-  )
-  await expect(page).toHaveURL(/\/work\/kbui$/)
-  await expect(page.locator('.switch-game')).toBeVisible()
-
-  // Advance through Boards 1–14 using only accessible DOM wiring to reach the 7-switch tier (Board 15).
-  for (let board = 1; board <= 14; board++) {
-    const flips = await solveCurrentBoard(page)
-    for (const idx of flips) {
-      await page.keyboard.press(String(idx + 1))
-    }
-    await page.keyboard.press('Space')
-  }
-
-  await expect(page.getByLabel('Board 15')).toBeVisible()
-  const switches = page.getByRole('switch')
-  await expect(switches).toHaveCount(7)
-
-  const winBox = (await page
-    .locator('[data-stage="kbui"] [data-part="window"]')
-    .boundingBox())!
-  const hudBox = (await page.locator('.switch-hud').boundingBox())!
-  const svgBox = (await page.locator('.switch-svg').boundingBox())!
-
-  expect(hudBox.y).toBeGreaterThanOrEqual(winBox.y - 1)
-  expect(svgBox.y).toBeGreaterThanOrEqual(hudBox.y + hudBox.height - 1)
-  expect(svgBox.y + svgBox.height).toBeLessThanOrEqual(
-    winBox.y + winBox.height + 1
-  )
-
-  for (let i = 0; i < 7; i++) {
-    const swBox = (await switches.nth(i).boundingBox())!
-    expect(swBox.width).toBeGreaterThanOrEqual(44)
-    expect(swBox.x).toBeGreaterThanOrEqual(winBox.x - 1)
-    expect(swBox.x + swBox.width).toBeLessThanOrEqual(
-      winBox.x + winBox.width + 1
+    // Dragging down or sideways inside the game neither closes kbui nor changes phase.
+    const box = (await page.locator('.switch-game').boundingBox())!
+    await swipe(
+      page,
+      { x: box.x + box.width * 0.5, y: box.y + box.height * 0.3 },
+      { x: box.x + box.width * 0.5, y: box.y + box.height + 160 }
     )
-  }
+    await expect(page).toHaveURL(/\/work\/kbui$/)
+    await expect(page.locator('.switch-game')).toBeVisible()
 
-  const wireBounds = await page.locator('.switch-wire').evaluateAll((els) =>
-    els.map((el) => {
-      const r = el.getBoundingClientRect()
-      return { top: r.top, bottom: r.bottom }
-    })
-  )
-  expect(wireBounds.length).toBeGreaterThanOrEqual(6)
-  for (const w of wireBounds) {
-    expect(w.top).toBeGreaterThanOrEqual(hudBox.y + hudBox.height - 1)
-    expect(w.bottom).toBeLessThanOrEqual(winBox.y + winBox.height + 1)
-  }
+    await swipe(
+      page,
+      { x: box.x + box.width * 0.85, y: box.y + box.height * 0.5 },
+      { x: box.x + box.width * 0.1, y: box.y + box.height * 0.5 }
+    )
+    await expect(page).toHaveURL(/\/work\/kbui$/)
+    await expect(page.locator('.switch-game')).toBeVisible()
 
-  await page.close()
+    // Advance through Boards 1–14 using only accessible DOM wiring to reach the 7-switch tier (Board 15).
+    for (let board = 1; board <= 14; board++) {
+      const flips = await solveCurrentBoard(page)
+      for (const idx of flips) {
+        await page.keyboard.press(String(idx + 1))
+      }
+      await page.keyboard.press('Space')
+    }
+
+    await expect(page.getByLabel('Board 15')).toBeVisible()
+    const switches = page.getByRole('switch')
+    await expect(switches).toHaveCount(7)
+
+    const winBox = (await page
+      .locator('[data-stage="kbui"] [data-part="window"]')
+      .boundingBox())!
+    const hudBox = (await page.locator('.switch-hud').boundingBox())!
+    const svgBox = (await page.locator('.switch-svg').boundingBox())!
+
+    expect(hudBox.y).toBeGreaterThanOrEqual(winBox.y - 1)
+    expect(svgBox.y).toBeGreaterThanOrEqual(hudBox.y + hudBox.height - 1)
+    expect(svgBox.y + svgBox.height).toBeLessThanOrEqual(
+      winBox.y + winBox.height + 1
+    )
+
+    for (let i = 0; i < 7; i++) {
+      const swBox = (await switches.nth(i).boundingBox())!
+      expect(swBox.width).toBeGreaterThanOrEqual(44)
+      expect(swBox.x).toBeGreaterThanOrEqual(winBox.x - 1)
+      expect(swBox.x + swBox.width).toBeLessThanOrEqual(
+        winBox.x + winBox.width + 1
+      )
+    }
+
+    const wireBounds = await page.locator('.switch-wire').evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect()
+        return { top: r.top, bottom: r.bottom }
+      })
+    )
+    expect(wireBounds.length).toBeGreaterThanOrEqual(6)
+    for (const w of wireBounds) {
+      expect(w.top).toBeGreaterThanOrEqual(hudBox.y + hudBox.height - 1)
+      expect(w.bottom).toBeLessThanOrEqual(winBox.y + winBox.height + 1)
+    }
+  })
 })
 
 test('storage respects existing consent without touching wave_best, and analytics tags kbui events', async ({

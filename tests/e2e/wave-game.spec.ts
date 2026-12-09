@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './fixtures'
 import { finger } from './touch'
 
 test('the clicked wave ripples and travels into the board before the first pearl scores', async ({
@@ -66,69 +66,70 @@ test('the clicked wave ripples and travels into the board before the first pearl
   )
 })
 
-test('the first tap teaches steering and a reduced-motion round counts each ring once', async ({
-  browser,
-}) => {
-  const page = await browser.newPage({
+test.describe('on a 375 px touch screen', () => {
+  test.use({
     viewport: { width: 375, height: 812 },
     hasTouch: true,
-    reducedMotion: 'reduce',
+    contextOptions: { reducedMotion: 'reduce' },
   })
-  await page.goto('/work/waveboard')
-  const icon = page.getByRole('button', { name: 'Ride the waves' })
-  await icon.tap()
-  const upper = page.locator('.crest-water [data-icon] path').first()
-  const still = await upper.getAttribute('d')
-  await expect(page.getByLabel('Round score')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Ride the high wave' }).tap()
-  await expect(
-    page.getByRole('group', { name: 'Steer', exact: true })
-  ).toHaveCount(0)
-  await expect(page.getByLabel('Round score')).toHaveText('1')
-  await expect(page.locator('.wave-ring[data-caught]')).toHaveCSS(
-    'opacity',
-    '0'
-  )
-  await expect(page.locator('.wave-current')).toHaveCSS(
-    'animation-name',
-    'none'
-  )
-  for (const lane of [
-    'low',
-    'middle',
-    'low',
-    'middle',
-    'high',
-    'low',
-    'middle',
-    'low',
-    'high',
-    'middle',
-    'high',
-  ]) {
-    await page.getByRole('button', { name: `Ride the ${lane} wave` }).tap()
-  }
-  expect(await upper.getAttribute('d')).toBe(still)
-  await expect(page.getByLabel('Round score')).toHaveText('12')
-  await page.getByRole('button', { name: 'Ride the high wave' }).tap()
-  await expect(page.getByLabel('Round score')).toHaveText('13')
-  await page.getByRole('button', { name: 'Ride the middle wave' }).tap()
-  await page.getByRole('button', { name: 'Play again' }).tap()
-  await expect(page.getByLabel('Round score')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Ride the low wave' }).tap()
-  await expect(page.getByLabel('Round score')).toHaveText('0')
-  await page.getByRole('button', { name: 'Ride the middle wave' }).tap()
-  await expect(page.getByText('Reef hit. Play again.')).toHaveCount(1)
-  await expect(page.getByRole('button', { name: 'Play again' })).toBeVisible()
-  const game = await page.locator('.crest-game').boundingBox()
-  const score = await page.getByLabel('Round score').boundingBox()
-  expect(game!.x + game!.width - score!.x - score!.width).toBeLessThan(16)
-  const waves = await page.locator('.crest-water [data-icon]').boundingBox()
-  expect(waves!.x).toBeGreaterThan(game!.x + 14)
-  expect(waves!.x + waves!.width).toBeLessThan(game!.x + game!.width - 14)
-  await page.keyboard.press('Escape')
-  await expect(icon).toBeFocused()
-  await page.close()
+  test('the first tap teaches steering and a reduced-motion round counts each ring once', async ({
+    page,
+  }) => {
+    await page.goto('/work/waveboard')
+    const icon = page.getByRole('button', { name: 'Ride the waves' })
+    await icon.tap()
+    const upper = page.locator('.crest-water [data-icon] path').first()
+    const still = await upper.getAttribute('d')
+    await expect(page.getByLabel('Round score')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Ride the high wave' }).tap()
+    await expect(
+      page.getByRole('group', { name: 'Steer', exact: true })
+    ).toHaveCount(0)
+    await expect(page.getByLabel('Round score')).toHaveText('1')
+    await expect(page.locator('.wave-ring[data-caught]')).toHaveCSS(
+      'opacity',
+      '0'
+    )
+    await expect(page.locator('.wave-current')).toHaveCSS(
+      'animation-name',
+      'none'
+    )
+    for (const lane of [
+      'low',
+      'middle',
+      'low',
+      'middle',
+      'high',
+      'low',
+      'middle',
+      'low',
+      'high',
+      'middle',
+      'high',
+    ]) {
+      await page.getByRole('button', { name: `Ride the ${lane} wave` }).tap()
+    }
+    expect(await upper.getAttribute('d')).toBe(still)
+    await expect(page.getByLabel('Round score')).toHaveText('12')
+    await page.getByRole('button', { name: 'Ride the high wave' }).tap()
+    await expect(page.getByLabel('Round score')).toHaveText('13')
+    await page.getByRole('button', { name: 'Ride the middle wave' }).tap()
+    await page.getByRole('button', { name: 'Play again' }).tap()
+    await expect(page.getByLabel('Round score')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Ride the low wave' }).tap()
+    await expect(page.getByLabel('Round score')).toHaveText('0')
+    await page.getByRole('button', { name: 'Ride the middle wave' }).tap()
+    await expect(page.getByText('Reef hit. Play again.')).toHaveCount(1)
+    await expect(page.getByRole('button', { name: 'Play again' })).toBeVisible()
+    const game = await page.locator('.crest-game').boundingBox()
+    const score = await page.getByLabel('Round score').boundingBox()
+    expect(game!.x + game!.width - score!.x - score!.width).toBeLessThan(16)
+    const waves = await page.locator('.crest-water [data-icon]').boundingBox()
+    expect(waves!.x).toBeGreaterThan(game!.x + 14)
+    expect(waves!.x + waves!.width).toBeLessThan(game!.x + game!.width - 14)
+    await page.keyboard.press('Escape')
+    await expect(icon).toBeFocused()
+  })
 })
 
 test('new visitors can play without saving a preference, score or event counts', async ({

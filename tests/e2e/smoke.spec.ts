@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import { onScreen } from './viewport'
 
 const LINKS = ['Email', 'GitHub', 'LinkedIn', 'Résumé']
@@ -149,25 +149,24 @@ for (const size of [
         )
         .toBe(true)
   })
-test('phone link targets are at least 44 px across', async ({
-  browser,
-  browserName,
-}) => {
-  const page = await (
-    await browser.newContext({
-      viewport: { width: 375, height: 812 },
-      hasTouch: true,
-      isMobile: browserName !== 'firefox',
-    })
-  ).newPage()
-  await page.goto('/')
-  await page.waitForTimeout(1000)
-  for (const name of LINKS)
-    expect(
-      await page
-        .locator(`[aria-label="${name}"] [data-part="hit"]`)
-        .evaluate((e) => parseFloat(getComputedStyle(e).strokeWidth))
-    ).toBeGreaterThanOrEqual(44)
+test.describe('on a phone', () => {
+  test.use({
+    viewport: { width: 375, height: 812 },
+    hasTouch: true,
+    // Firefox has no mobile emulation.
+    isMobile: async ({ browserName }, provide) =>
+      provide(browserName !== 'firefox'),
+  })
+  test('phone link targets are at least 44 px across', async ({ page }) => {
+    await page.goto('/')
+    await page.waitForTimeout(1000)
+    for (const name of LINKS)
+      expect(
+        await page
+          .locator(`[aria-label="${name}"] [data-part="hit"]`)
+          .evaluate((e) => parseFloat(getComputedStyle(e).strokeWidth))
+      ).toBeGreaterThanOrEqual(44)
+  })
 })
 test('the phone project stage fits the screen', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 })
