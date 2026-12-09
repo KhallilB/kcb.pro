@@ -349,7 +349,7 @@ export function paintScene(
       )
     )
     const mark = marks[i]
-    const box = markBox(layout, slot, frame.peek[i])
+    const box = markBox(layout, slot, frame.peek[i], motion.fan)
     attr(
       mark,
       'transform',

@@ -231,13 +231,23 @@ export function sectorPath(
   return path + 'Z'
 }
 
-export function markBox({ cx, cy, r }: Layout, slot: Slot, peek: number) {
+export function markBox(
+  { cx, cy, r, a0 }: Layout,
+  slot: Slot,
+  peek: number,
+  fan = 1
+) {
+  const f = clamp(fan)
   const q = clamp(peek, 1.2)
-  const scale = (1.2 * r * (1 + 0.05 * q)) / 520
-  const distance = r * (1.12 + 0.05 * q)
+  const emerge = clamp((f - 0.3) / 0.7)
+  const angle = a0 + f * (slot.mid - a0)
+  const ux = f === 1 ? slot.ux : Math.cos(angle)
+  const uy = f === 1 ? slot.uy : Math.sin(angle)
+  const scale = (1.2 * r * (0.76 + 0.24 * emerge) * (1 + 0.05 * q)) / 520
+  const distance = r * (0.62 + 0.5 * f + 0.05 * q)
   return {
-    x: cx + slot.ux * distance - 260 * scale,
-    y: cy + slot.uy * distance - 190 * scale,
+    x: cx + ux * distance - 260 * scale,
+    y: cy + uy * distance - 190 * scale,
     scale,
   }
 }
