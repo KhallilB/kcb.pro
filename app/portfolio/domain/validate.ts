@@ -46,8 +46,9 @@ function fieldErrors(
   )
   const count = colours.length
   if (side === 'studies' && count === 0) return []
-  if (count < 2)
-    return [`${side}: a side needs at least 2 fields (got ${count})`]
+  const min = side === 'studies' ? 1 : 2
+  if (count < min)
+    return [`${side}: a side needs at least ${min} fields (got ${count})`]
   if (count > 6) return [`${side}: at most 6 fields on a side (got ${count})`]
   const order = ORDER[count as keyof typeof ORDER]
   if (order.every((colour) => colours.includes(colour))) return []

@@ -63,6 +63,12 @@ test('half-way through the fan the words are still hidden', () => {
   expect(f.markOpacity).toBeCloseTo(0.2, 5)
   expect(f.seamOpacity).toBeCloseTo(0.2, 5)
 })
+test('side-switch fan keeps the disc face visible while sectors close and open', () => {
+  const f = frame(l, { ...rest, fan: 0.2, faceFan: 1 }, room)
+  expect(f.faceOpacity).toBe(1)
+  expect(f.markOpacity).toBe(0)
+  expect(f.seamOpacity).toBe(0)
+})
 test('bio open: the disc grows to the room, the rim moves out, the words stay', () => {
   const f = frame(l, { ...rest, about: 1 }, room)
   expect(f.plateScale).toBeCloseTo(1.2774, 4)

@@ -12,6 +12,7 @@ import { isUATransition } from './ua-transition'
 
 export interface Targets {
   displayedSide: string
+  closingSide?: boolean
   openFieldIndex: number | null
   isBioOpen: boolean
   previewFieldIndex: number | null
@@ -57,15 +58,17 @@ export function startSceneMotion(
     arrival,
     tabsCalled,
     media,
+    sideSwitch = false,
   }: {
     fieldIds: string[]
     getTargets: () => Targets
     arrival: number
     tabsCalled: Set<string>
     media: MediaQueryList | undefined
+    sideSwitch?: boolean
   }
 ) {
-  const intro = Date.now() - arrival < ROLL_START
+  const intro = !sideSwitch && Date.now() - arrival < ROLL_START
   const fanAt = intro ? arrival + INTRO_HOLD : 0
   const quietUntil = arrival + ROLL_START + 4 * ROLL_STEP
   const group = (
@@ -78,6 +81,7 @@ export function startSceneMotion(
     initialTargets.isBioOpen || initialTargets.openFieldIndex !== null ? 1 : 0,
     intro ? TUNING.intro : TUNING.fan
   )
+  let faceRevealed = sideSwitch || fan.x >= 0.99
   const about = spring(Number(initialTargets.isBioOpen), TUNING.navigate)
   const leanX = spring(0, TUNING.point),
     leanY = spring(0, TUNING.point)
@@ -321,7 +325,13 @@ export function startSceneMotion(
       previewFieldIndex === null
         ? undefined
         : sceneLayout.slots[previewFieldIndex]
-    fan.target = Number(fanIsReady)
+    if (targets.closingSide) {
+      ;[fan.k, fan.c] = TUNING.navigate
+      fan.target = 0
+    } else {
+      ;[fan.k, fan.c] = intro ? TUNING.intro : TUNING.fan
+      fan.target = Number(fanIsReady)
+    }
     about.target = Number(targets.isBioOpen)
     leanX.target = (slot?.dx ?? 0) * sceneLayout.r * 0.07 * previewAmount
     leanY.target = (slot?.dy ?? 0) * sceneLayout.r * 0.07 * previewAmount
@@ -410,6 +420,7 @@ export function startSceneMotion(
     const gallery = activeLayers?.length === 1 ? activeLayers[0] : undefined
     const galleryControlsHeight =
       gallery?.dataset.layer === 'look' ? measureGalleryControls(gallery) : 0
+    if (fan.x >= 0.99) faceRevealed = true
     paintScene(
       element,
       viewport,
@@ -417,6 +428,7 @@ export function startSceneMotion(
       fieldIds,
       {
         fan: fan.x,
+        faceFan: faceRevealed ? 1 : fan.x,
         about: about.x,
         leanX: leanX.x + driftX.x,
         leanY: leanY.x + driftY.x,

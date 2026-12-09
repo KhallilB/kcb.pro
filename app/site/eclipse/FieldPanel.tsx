@@ -12,6 +12,7 @@ import type { GameEvent } from '@app/eclipse/game-events'
 import { MARKS } from '@app/eclipse/marks'
 import { FIELD } from '@app/eclipse/palette'
 import type { PhaseId } from '@app/portfolio/domain/types'
+import { resolveStudyArticle } from '@app/studies/registry'
 import { Watch } from './phases/Watch'
 import { Look } from './phases/Look'
 import { Read } from './phases/Read'
@@ -97,6 +98,9 @@ export function FieldPanel({
   const title = useId()
   const [gamePhase, setGamePhase] = useState<PhaseId | null>(null)
   const game = FIELD_GAMES[field.id]
+  const studyArticle =
+    field.side === 'studies' ? resolveStudyArticle(field.href) : null
+  const StudyComponent = studyArticle?.Component
   const GameComponent = game?.Component
   const playing =
     Boolean(game) && open && gamePhase !== null && gamePhase === phase
@@ -137,7 +141,15 @@ export function FieldPanel({
               aria-hidden={!active}
             >
               {id === 'try' &&
-                (field.playground ? (
+                (StudyComponent ? (
+                  <div
+                    data-phase="read"
+                    className="study-eclipse-window"
+                    tabIndex={0}
+                  >
+                    <StudyComponent />
+                  </div>
+                ) : field.playground ? (
                   <Playground
                     src={field.playground}
                     name={field.name}

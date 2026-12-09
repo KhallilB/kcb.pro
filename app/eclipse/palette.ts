@@ -12,7 +12,8 @@ export const FIELD = {
   lilac: { bg: '#B195EE', mark: ultra, text: INK },
 } satisfies Record<FieldColour, { bg: string; mark: string; text: string }>
 
-export const ORDER: Record<2 | 3 | 4 | 5 | 6, FieldColour[]> = {
+export const ORDER: Record<1 | 2 | 3 | 4 | 5 | 6, FieldColour[]> = {
+  1: ['ultra'],
   2: ['ultra', 'verm'],
   3: ['gold', 'verm', 'ultra'],
   4: ['gold', 'verm', 'bone', 'ultra'],

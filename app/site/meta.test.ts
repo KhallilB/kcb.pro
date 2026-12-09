@@ -22,7 +22,14 @@ describe('pageMeta', () => {
     })
   })
 
-  it.each(['/studies/safe-fixes', '/studies', '/work/gallery', '/work'])(
+  it('titles the Studies side once a study is shipped', () => {
+    expect(pageMeta('/studies')).toMatchObject({
+      title: 'Studies · Khallil Bailey',
+      status: 200,
+    })
+  })
+
+  it.each(['/studies/safe-fixes', '/work/gallery', '/work'])(
     'reports %s as retired',
     (path) => {
       expect(pageMeta(path).status).toBe(404)
