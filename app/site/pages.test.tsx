@@ -22,7 +22,7 @@ test('opening a project from home updates the screen and document title', async 
   ).not.toHaveAttribute('inert')
   expect(document.title).toBe('kbui · Khallil Bailey')
 })
-test.each(['/studies', '/work/nope', '/work/gallery'])(
+test.each(['/work/nope', '/work/gallery'])(
   '%s has no portfolio entry',
   (path) => {
     page(path)

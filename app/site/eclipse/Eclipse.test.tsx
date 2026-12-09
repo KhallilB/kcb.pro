@@ -467,14 +467,18 @@ test(
   },
   IDLE_SCAN_TIMEOUT
 )
-test('after the roll call the links stay still', () => {
-  const r = renderAt('/')
-  settle(8000)
-  for (let t = 8000; t < 30000; t += 100) {
-    settle(100)
-    expect(litLinkLabels(r.container)).toEqual([])
-  }
-})
+test(
+  'after the roll call the links stay still',
+  () => {
+    const r = renderAt('/')
+    settle(8000)
+    for (let t = 8000; t < 30000; t += 100) {
+      settle(100)
+      expect(litLinkLabels(r.container)).toEqual([])
+    }
+  },
+  IDLE_SCAN_TIMEOUT
+)
 test(
   'idle winks come about seven seconds apart',
   () => {

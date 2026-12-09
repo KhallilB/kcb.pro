@@ -107,19 +107,29 @@ function Scene({ route }: { route: SiteRoute }) {
       swap()
       return
     }
-    const coin = root.current?.querySelector('[data-part="coin"]')
-    const flip = coin?.animate?.(
-      [
-        { transform: 'scaleX(1)' },
-        { transform: 'scaleX(0)' },
-        { transform: 'scaleX(1)' },
-      ],
-      { duration: 560, easing: 'cubic-bezier(.5, 0, .5, 1)' }
-    )
-    const timer = window.setTimeout(swap, 280)
+    const backdrop = root.current?.querySelector('[data-part="fields"]')
+    let fadeIn: Animation | undefined
+    let raf = 0
+    const fadeOut = backdrop?.animate?.([{ opacity: 1 }, { opacity: 0 }], {
+      duration: 260,
+      easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
+      fill: 'forwards',
+    })
+    const timer = window.setTimeout(() => {
+      swap()
+      raf = window.requestAnimationFrame(() => {
+        fadeOut?.cancel()
+        fadeIn = backdrop?.animate?.([{ opacity: 0 }, { opacity: 1 }], {
+          duration: 240,
+          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        })
+      })
+    }, 280)
     return () => {
       window.clearTimeout(timer)
-      flip?.cancel()
+      window.cancelAnimationFrame(raf)
+      fadeOut?.cancel()
+      fadeIn?.cancel()
     }
   }, [route.side, reduced])
 
@@ -145,9 +155,11 @@ function Scene({ route }: { route: SiteRoute }) {
   const opened = !!active
   const home = sideHomePath(route.side)
   const previous = useRef<string | null>(null)
+  const closingSide = route.side !== displayedSide
   const targets = useMemo(
     () => ({
       displayedSide,
+      closingSide,
       openFieldIndex: active ? ids.indexOf(active.id) : null,
       selectedViewIndex: active && view ? active.phases.indexOf(view) : null,
       pointedViewIndex,
@@ -160,6 +172,7 @@ function Scene({ route }: { route: SiteRoute }) {
     }),
     [
       displayedSide,
+      closingSide,
       active,
       ids,
       view,
@@ -354,7 +367,7 @@ function Scene({ route }: { route: SiteRoute }) {
         bio={profile.bio}
         links={links}
         sides={availableSides}
-        side={displayedSide}
+        side={route.side}
         sideHref={sideHomePath}
         inert={opened}
         bioOpen={bioOpen}

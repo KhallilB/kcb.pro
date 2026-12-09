@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { expect, test } from 'vitest'
 import { fieldsFor } from '@app/eclipse/fields'
@@ -152,4 +152,21 @@ test('a one-phase project shows its project mark in the window', () => {
   expect(layers).toHaveLength(1)
   expect(layers[0]).toHaveAttribute('data-layer', 'try')
   expect(layers[0].querySelector('[data-icon]')).toBeInTheDocument()
+})
+
+test('closing a study field leaves full screen so the disc comes back', () => {
+  const [study] = fieldsFor(listedCatalog, 'studies')
+  const panel = (open: boolean) => (
+    <MemoryRouter>
+      <main data-part="root">
+        <FieldPanel field={study} open={open} phase="try" />
+      </main>
+    </MemoryRouter>
+  )
+  const { container, rerender } = render(panel(true))
+  const root = container.querySelector<HTMLElement>('[data-part="root"]')!
+  fireEvent.click(screen.getByRole('button', { name: 'Expand full screen' }))
+  expect(root.dataset.studyFullscreen).toBe('true')
+  rerender(panel(false))
+  expect(root.dataset.studyFullscreen).toBeUndefined()
 })

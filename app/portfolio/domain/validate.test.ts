@@ -272,10 +272,13 @@ test('one field fails', () => {
 test('no study fields is valid: the Studies side is simply absent', () => {
   expect(validateCatalog(withProjectFields(['ultra', 'verm']))).toEqual([])
 })
-test('a single study field fails rather than hiding silently', () => {
+test('a single shipped study field is valid with ultra', () => {
   expect(
     validateCatalog(withProjectFields(['ultra', 'verm'], ['ultra']))
-  ).toContain('studies: a side needs at least 2 fields (got 1)')
+  ).toEqual([])
+  expect(
+    validateCatalog(withProjectFields(['ultra', 'verm'], ['verm']))
+  ).toContain('studies: 1 fields must use exactly ultra (got verm)')
 })
 
 test('the Work side needs published fields', () => {

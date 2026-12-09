@@ -227,6 +227,31 @@ export const studies: Study[] = [
     ],
   },
   {
+    slug: 'native-touch-baseline',
+    title: 'Native touch baseline',
+    format: 'teardown',
+    field: { colour: 'ultra', mark: 'ring' },
+    question: "Five phone gestures pure CSS still can't match.",
+    about:
+      'An interactive baseline comparing Default HTML, Pure CSS, and My Engine across five everyday phone gestures on Chrome Android and iOS Safari.',
+    builtSlice:
+      'Five side-by-side Pure CSS vs. My Engine gesture sandboxes paired with interactive Chart.js trace graphs from canonical Android and iOS runs.',
+    kitPiece:
+      'A three-primitive touch-and-spring layer (explicit touch ownership, release-velocity projection, and interruptible springs) shared across mobile UI controls.',
+    feeds: [],
+    status: 'shipped',
+    startsOn: '2026-12-08',
+    shippedOn: '2026-12-09',
+    brief: [
+      {
+        heading: 'What I tested',
+        body: [
+          'Press and slide-off, a three-detent bottom sheet, a 2D corner throw, swipe to archive, and a scrubbable card-to-fullscreen morph across Chrome Android and iOS Safari.',
+        ],
+      },
+    ],
+  },
+  {
     slug: 'merge-queue',
     title:
       'How merge queues land parallel changes without breaking the main branch',

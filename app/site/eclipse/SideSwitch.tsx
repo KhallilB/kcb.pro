@@ -12,7 +12,12 @@ export function SideSwitch({
 }) {
   if (sides.length < 2) return null
   return (
-    <div role="group" aria-label="Side" data-part="switch">
+    <div
+      role="group"
+      aria-label="Side"
+      data-part="switch"
+      data-active={side}
+    >
       {sides.map((s) => (
         <Link
           key={s}

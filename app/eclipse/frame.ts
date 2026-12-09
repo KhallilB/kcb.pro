@@ -10,6 +10,7 @@ interface PhaseMotion {
 
 export interface Motion extends PhaseMotion {
   fan: number
+  faceFan?: number
   about: number
   leanX: number
   leanY: number
@@ -74,7 +75,7 @@ export function frame(l: Layout, m: Motion, room: Room): Frame {
     discTurn,
     plateScale: 1 + about * (room.grow - 1),
     rim: restRim + about * (room.rimOpen - restRim),
-    faceOpacity: clamp(2 * m.fan - 1) * (1 - clamp(2.5 * mostOpen)),
+    faceOpacity: clamp(2 * (m.faceFan ?? m.fan) - 1) * (1 - clamp(2.5 * mostOpen)),
     markOpacity: clamp(1.6 * m.fan - 0.6) * (1 - mostOpen),
     seamOpacity: clamp(1.6 * m.fan - 0.6),
     bioHeight: about * room.height,

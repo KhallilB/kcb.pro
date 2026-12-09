@@ -40,6 +40,7 @@ export function useMotion(
     swap: (index) => live.current?.swap(index) ?? null,
   }))
   const arrival = useRef<number | null>(null)
+  const mounted = useRef(false)
   const tabsCalled = useRef(new Set<string>())
   const displayedSide = targets.displayedSide
   useLayoutEffect(() => {
@@ -51,12 +52,15 @@ export function useMotion(
     const element = root.current
     if (!element) return
     arrival.current ??= Date.now()
+    const isSideSwitch = mounted.current
+    mounted.current = true
     const motion = startSceneMotion(element, {
       fieldIds,
       getTargets: () => current.current,
       arrival: arrival.current,
       tabsCalled: tabsCalled.current,
       media: preference(),
+      sideSwitch: isSideSwitch,
     })
     refresh.current = motion.wake
     live.current = motion.scrub

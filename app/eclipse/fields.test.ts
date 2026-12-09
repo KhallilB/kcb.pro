@@ -9,7 +9,7 @@ import { validateCatalog } from '../portfolio/domain/validate'
 import { contactLinks, fieldBasePath, fieldsFor, sides } from './fields'
 import { fieldViewPath, listPublicPaths, resolveSiteRoute, sideHomePath } from './routes'
 
-test('lists Showcast third after Waveboard and kbui', () => {
+test('lists Showcast third after Waveboard and kbui, the touch baseline on Studies', () => {
   expect(
     fieldsFor(listedCatalog, 'work').map((f) => [f.id, f.colour, f.href])
   ).toEqual([
@@ -17,8 +17,12 @@ test('lists Showcast third after Waveboard and kbui', () => {
     ['kbui', 'verm', '/work/kbui'],
     ['showcast', 'gold', '/work/showcast'],
   ])
-  expect(sides(listedCatalog)).toEqual(['work'])
-  expect(fieldsFor(listedCatalog, 'studies')).toEqual([])
+  expect(sides(listedCatalog)).toEqual(['work', 'studies'])
+  expect(
+    fieldsFor(listedCatalog, 'studies').map((f) => [f.id, f.colour, f.href])
+  ).toEqual([
+    ['native-touch-baseline', 'ultra', '/studies/native-touch-baseline'],
+  ])
 })
 test('an author can add a third project with an image and publish two studies', () => {
   const screenshot = image({ caption: 'The layout with its grid visible.' })
@@ -33,7 +37,7 @@ test('an author can add a third project with an image and publish two studies', 
     ],
     studies: [
       ...fullCatalog.studies,
-      ...withProjectFields([], ['verm', 'ultra']).studies,
+      ...withProjectFields([], ['gold', 'verm']).studies,
       study({ slug: 'draft-with-field', field: { colour: 'gold', mark: 'ring' } }),
       study({
         slug: 'shipped-without-field',
@@ -54,6 +58,7 @@ test('an author can add a third project with an image and publish two studies', 
   expect(
     fieldsFor(fixture, 'studies').map(({ id, phases }) => [id, phases])
   ).toEqual([
+    ['native-touch-baseline', ['try']],
     ['s1', ['try']],
     ['s0', ['try']],
   ])
@@ -74,6 +79,7 @@ test('an author can add a third project with an image and publish two studies', 
     '/work/grid',
     '/work/grid/read',
     '/studies',
+    '/studies/native-touch-baseline',
     '/studies/s1',
     '/studies/s0',
     '/about',
@@ -84,6 +90,7 @@ test.each([
   ['/work/kbui', { kind: 'field', side: 'work', field: { id: 'kbui' }, view: 'try' }],
   ['/work/kbui/', { kind: 'field', side: 'work', field: { id: 'kbui' }, view: 'try' }],
   ['/about', { kind: 'bio', side: 'work' }],
+  ['/studies', { kind: 'home', side: 'studies' }],
 ] as const)('%s is a place', (path, place) =>
   expect(resolveSiteRoute(path, listedCatalog)).toMatchObject(place)
 )
@@ -91,7 +98,6 @@ test.each([
   '/work',
   '/work/gallery',
   '/work/nope',
-  '/studies',
   '/studies/terminal-speed',
   '/anything',
 ])('%s is not a place', (path) => expect(resolveSiteRoute(path, listedCatalog)).toBeNull())
