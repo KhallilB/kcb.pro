@@ -7,6 +7,7 @@ export interface Viewport {
 
 export interface Slot {
   mid: number
+  openingTurn: number
   ux: number
   uy: number
   dx: number
@@ -41,7 +42,8 @@ export function layout({ width, height }: Viewport, count: number): Layout {
   const tall = width < height * 0.9 || width < 720
   // Five equal wedges need a smaller disc and a half-seam offset to stay touchable on phones.
   const fiveTall = tall && count === 5
-  const a0 = tall ? Math.PI + (fiveTall ? Math.PI / 10 : 0) : Math.PI / 2
+  const start = tall ? Math.PI : Math.PI / 2
+  const a0 = start + (count === 3 ? Math.PI / 3 : fiveTall ? Math.PI / 10 : 0)
   const r = tall
     ? Math.min(width * (fiveTall ? 0.55 : 0.65), height * 0.36)
     : Math.min(height * 0.41, width * 0.3)
@@ -53,13 +55,19 @@ export function layout({ width, height }: Viewport, count: number): Layout {
     const mid = a0 + ((i + 0.5) * tau) / count
     const ux = Math.cos(mid)
     const uy = Math.sin(mid)
-    const dx = -ux
-    const dy = -uy
+    // Keep the first two exits on their axes and park the third near a corner for video.
+    let exitAngle = mid
+    if (count === 3) {
+      exitAngle = i === 2 ? mid - Math.PI / 3 : start + (i + 0.5) * Math.PI
+    }
+    const dx = -Math.cos(exitAngle)
+    const dy = -Math.sin(exitAngle)
     const edge = Math.min(cx / Math.abs(dx), cy / Math.abs(dy))
     const distance = edge + r * 0.62
     const direction = Math.abs(dx) >= Math.abs(dy) ? dx : dy
     return {
       mid,
+      openingTurn: exitAngle - mid,
       ux,
       uy,
       dx,
@@ -145,7 +153,7 @@ export interface SeamPull {
 // With a pull, seams ride the opening field's edges and start where they leave the disc.
 export function seamPath(
   { width, height }: Viewport,
-  { cx, cy, a0 }: Layout,
+  { cx, cy, a0, slots }: Layout,
   count: number,
   fan: number,
   peek: number[],
@@ -163,7 +171,7 @@ export function seamPath(
     const start = seamAngle(a0, top, count, fan, peek)
     const end = seamAngle(a0, top + 1, count, fan, peek)
     const half = (end - start) / 2
-    mid = (start + end) / 2
+    mid = (start + end) / 2 + slots[top].openingTurn * amount
     spread = half + amount * (Math.PI - half)
   }
   let path = ''
@@ -198,7 +206,7 @@ export function seamPath(
 
 export function sectorPath(
   { width, height }: Viewport,
-  { cx, cy, a0 }: Layout,
+  { cx, cy, a0, slots }: Layout,
   index: number,
   count: number,
   fan: number,
@@ -207,7 +215,7 @@ export function sectorPath(
 ): string {
   const start = seamAngle(a0, index, count, fan, peek)
   const end = seamAngle(a0, index + 1, count, fan, peek)
-  const mid = (start + end) / 2
+  const mid = (start + end) / 2 + slots[index].openingTurn * clamp(open)
   const half = (end - start) / 2
   const spread = half + clamp(open) * (Math.PI - half)
   if (spread >= Math.PI - 0.002) return `M0,0H${width}V${height}H0Z`
@@ -390,8 +398,8 @@ export interface OpenDrag {
 export function openDrags(l: Layout): OpenDrag[] {
   const found: OpenDrag[] = []
   l.slots.forEach((slot, field) => {
-    const ax = Math.abs(slot.dx)
-    const ay = Math.abs(slot.dy)
+    const ax = Math.abs(slot.ux)
+    const ay = Math.abs(slot.uy)
     if (Math.max(ax, ay) < LOCK_RATIO * Math.min(ax, ay)) return
     const axis: Axis = ax >= ay ? 'x' : 'y'
     const exit = axis === 'x' ? slot.exitX : slot.exitY

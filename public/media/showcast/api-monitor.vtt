@@ -1,0 +1,29 @@
+WEBVTT
+
+00:00:03.658 --> 00:00:06.542
+Live app
+Pulse shows the health of every API route.
+
+00:00:07.993 --> 00:00:10.749
+Typing
+Typing “checkout” leaves <b>2</b> of 11 routes.
+
+00:00:11.424 --> 00:00:14.121
+Waits for data
+The trace takes about a second to load.
+
+00:00:14.125 --> 00:00:16.528
+Loaded trace
+The payment step takes <b>528 ms</b>.
+
+00:00:18.403 --> 00:00:21.512
+Zoom
+The first payment call failed and was <b>retried</b>.
+
+00:00:22.470 --> 00:00:25.698
+Second zoom
+The retry made this step <b>3.8×</b> slower than usual.
+
+00:00:27.641 --> 00:00:30.692
+Click while zoomed
+Pulse will alert when checkout passes <b>400 ms</b>.

@@ -20,6 +20,7 @@ test('one link per field, in order, with real hrefs', () => {
   ).toEqual([
     ['Open Waveboard', '/work/waveboard'],
     ['Open kbui', '/work/kbui'],
+    ['Open Showcast', '/work/showcast'],
   ])
   expect(links[0].querySelector('path')?.getAttribute('fill')).toBe('#1F2DCB')
   expect(links[0].querySelector('path')?.getAttribute('d')).toMatch(/^M0,0L/)
@@ -113,5 +114,5 @@ test('the seams between fields are drawn before the app starts', () => {
   )
   expect(
     container.querySelector('[data-part="seams"]')?.getAttribute('d')
-  ).toMatch(/^M0,0L-?0\.0,3\.0M0,0L-?0\.0,-3\.0$/)
+  ).toBe('M0,0L-2.6,1.5M0,0L-0.0,-3.0M0,0L2.6,1.5')
 })

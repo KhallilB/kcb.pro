@@ -123,7 +123,7 @@ export function FieldPanel({
       <div data-part="window">
         {field.phases.map((id) => {
           const active = open && id === phase && !playing
-          const media = id === 'watch' && field.video
+          const media = id === 'watch' && field.videos[0]
           return (
             <div
               key={id}
@@ -150,9 +150,9 @@ export function FieldPanel({
                     </svg>
                   </div>
                 ))}
-              {id === 'watch' && field.video && (
+              {media && (
                 <Watch
-                  video={field.video}
+                  videos={field.videos}
                   active={active}
                   onPlaying={onPlaying}
                 />

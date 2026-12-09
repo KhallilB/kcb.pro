@@ -14,7 +14,7 @@ import { FieldPanel } from './FieldPanel'
 import { BackButton } from './BackButton'
 
 function demoFields() {
-  const fields = fieldsFor(listedCatalog, 'work')
+  const fields = fieldsFor(listedCatalog, 'work').slice(0, 2)
   fields[0] = {
     ...fields[0],
     phases: ['try', 'watch', 'read'],
@@ -323,7 +323,7 @@ test('on a phone Read grows into the room above the moons', () => {
 })
 
 test('a Try-only window keeps its native aspect ratio at fractional pixel widths', () => {
-  const fields = fieldsFor(listedCatalog, 'work')
+  const fields = fieldsFor(listedCatalog, 'work').slice(0, 2)
   fields[0] = { ...fields[0], phases: ['try'] }
   const root = homeDom(fields)
   paintScene(root, view, l, ids, opened, sizes, onTry)
@@ -338,7 +338,7 @@ test.each([
 ])(
   'both projects keep the same window size through every phase at $width × $height',
   (view) => {
-    const fields = fieldsFor(listedCatalog, 'work')
+    const fields = fieldsFor(listedCatalog, 'work').slice(0, 2)
     const root = homeDom(fields)
     const layoutView = layout(view, fields.length)
     let sharedSize: number[] | undefined
@@ -434,7 +434,7 @@ test('a wipe at 0 shows only the previous layer', () => {
 })
 
 test('a Look-only panel uses measured gallery controls when fitting its image', () => {
-  const fields = fieldsFor(listedCatalog, 'work')
+  const fields = fieldsFor(listedCatalog, 'work').slice(0, 2)
   fields[0] = { ...fields[0], phases: ['look'] }
   const root = homeDom(fields)
   const win = q(root, '[data-part="window"]')
