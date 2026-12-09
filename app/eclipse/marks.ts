@@ -98,6 +98,33 @@ export const MARKS: Record<MarkId, IconDef> = {
   ring: mark(
     part('circle', { cx: 260, cy: 190, r: 150, f: 0 }, { r: 124, f: 1 })
   ),
+  // A screen whose framed region travels and fills, as the camera follows.
+  viewfinder: mark(
+    part('rect', { x: 34, y: 54, width: 452, height: 272, rx: 24, f: 0 }),
+    part(
+      'rect',
+      { x: 92, y: 112, width: 160, height: 104, rx: 8, f: 0 },
+      { x: 268, y: 164, f: 1 }
+    )
+  ),
+  // Three frames, captured one after another by the part lag.
+  frames: mark(
+    part(
+      'rect',
+      { x: 14, y: 124, width: 132, height: 132, rx: 12, f: 0 },
+      { f: 1 }
+    ),
+    part(
+      'rect',
+      { x: 194, y: 124, width: 132, height: 132, rx: 12, f: 0 },
+      { f: 1 }
+    ),
+    part(
+      'rect',
+      { x: 374, y: 124, width: 132, height: 132, rx: 12, f: 0 },
+      { f: 1 }
+    )
+  ),
 }
 
 export const GLYPHS: Record<GlyphId, IconDef> = {
