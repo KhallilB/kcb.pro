@@ -454,11 +454,18 @@ function idleBeats(c: HTMLElement, from: number, to: number) {
   }
   return beats
 }
-test('idle winks keep playing while the pointer rests on a field', () => {
-  const r = renderAt('/')
-  fireEvent.pointerEnter(screen.getByLabelText('Open kbui'))
-  expect(idleBeats(r.container, 8000, 30000).length).toBeGreaterThanOrEqual(2)
-})
+// Fake-time scans of 30–40 s of idle motion take 3–5.4 s of real time on CI runners.
+const IDLE_SCAN_TIMEOUT = 15_000
+
+test(
+  'idle winks keep playing while the pointer rests on a field',
+  () => {
+    const r = renderAt('/')
+    fireEvent.pointerEnter(screen.getByLabelText('Open kbui'))
+    expect(idleBeats(r.container, 8000, 30000).length).toBeGreaterThanOrEqual(2)
+  },
+  IDLE_SCAN_TIMEOUT
+)
 test('after the roll call the links stay still', () => {
   const r = renderAt('/')
   settle(8000)
@@ -467,15 +474,19 @@ test('after the roll call the links stay still', () => {
     expect(litLinkLabels(r.container)).toEqual([])
   }
 })
-test('idle winks come about seven seconds apart', () => {
-  const r = renderAt('/')
-  const beats = idleBeats(r.container, 8000, 40000)
-  expect(beats.length).toBeGreaterThanOrEqual(4)
-  beats.slice(1).forEach((t, i) => {
-    expect(t - beats[i]).toBeGreaterThan(6800)
-    expect(t - beats[i]).toBeLessThan(7200)
-  })
-})
+test(
+  'idle winks come about seven seconds apart',
+  () => {
+    const r = renderAt('/')
+    const beats = idleBeats(r.container, 8000, 40000)
+    expect(beats.length).toBeGreaterThanOrEqual(4)
+    beats.slice(1).forEach((t, i) => {
+      expect(t - beats[i]).toBeGreaterThan(6800)
+      expect(t - beats[i]).toBeLessThan(7200)
+    })
+  },
+  IDLE_SCAN_TIMEOUT
+)
 
 test('idle motion stays quiet through focus changes as the stage becomes inert', () => {
   const r = renderAt('/')
