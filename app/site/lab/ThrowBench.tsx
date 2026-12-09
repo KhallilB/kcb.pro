@@ -1,4 +1,10 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 import { bandRange, bandRangeSlope } from '@app/eclipse/gesture'
 import { DECELERATION, pickCorner, type Point } from '@app/eclipse/projection'
 import { follow, release } from '@app/eclipse/scrub'
@@ -62,6 +68,7 @@ export function ThrowBench({
   const stageRef = useRef<HTMLDivElement>(null)
   const tileRef = useRef<HTMLButtonElement>(null)
   const [corner, setCorner] = useState(3)
+  const cornerRef = useRef(corner)
   const motion = useRef({
     x: spring(0, TUNING.point),
     y: spring(0, TUNING.point),
@@ -101,6 +108,7 @@ export function ThrowBench({
   const goTo = useCallback(
     (i: number, velocity: Point = { x: 0, y: 0 }) => {
       const c = cornersOf(box())[i]
+      cornerRef.current = i
       setCorner(i)
       if (latest.current.mode === 'engine') {
         release(motion.x, c.x, velocity.x, latest.current.reduced)
@@ -115,15 +123,27 @@ export function ThrowBench({
     [box, motion, place, wake]
   )
 
-  // Lands in its corner once the stage has a size, and again on each mode switch.
-  useLayoutEffect(() => {
-    const c = cornersOf(box())[corner]
+  const snap = useCallback(() => {
+    const c = cornersOf(box())[cornerRef.current]
     motion.x.x = motion.x.target = c.x
     motion.y.x = motion.y.target = c.y
     motion.x.v = motion.y.v = 0
     place(c, false)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode])
+  }, [box, motion, place])
+
+  // Lands in its corner once the stage has a size, and again on each mode switch.
+  useLayoutEffect(snap, [mode, snap])
+
+  // Corner offsets go stale when the stage resizes (rotation, dvh); a held tile stays put.
+  useEffect(() => {
+    const stage = stageRef.current
+    if (!stage || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => {
+      if (!motion.dragging) snap()
+    })
+    observer.observe(stage)
+    return () => observer.disconnect()
+  }, [motion, snap])
 
   usePointerDrag(tileRef, {
     start() {

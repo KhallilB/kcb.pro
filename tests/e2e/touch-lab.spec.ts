@@ -228,6 +228,38 @@ test('recorder: a recorded throw yields frames, the finger and the tile path, an
   expect(touches.filter((e) => e.type === 'pointerup')).toHaveLength(1)
 })
 
+for (const mode of ['stock', 'platform', 'engine']) {
+  test(`throw (${mode}): the tile stays in its corner when the stage resizes`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 844, height: 390 })
+    await openLab(page, mode)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.locator("[data-lab='throw-stage']").scrollIntoViewIfNeeded()
+    // Gap from the tile to the stage's bottom-right padding edge; 12 px is the corner inset.
+    const gap = () =>
+      page.evaluate(() => {
+        const s = document.querySelector<HTMLElement>(
+          "[data-lab='throw-stage']"
+        )!
+        const t = document.querySelector<HTMLElement>(
+          "[data-lab='throw-tile']"
+        )!
+        const sr = s.getBoundingClientRect()
+        const tr = t.getBoundingClientRect()
+        return {
+          right: Math.round(sr.left + s.clientLeft + s.clientWidth - tr.right),
+          bottom: Math.round(sr.top + s.clientTop + s.clientHeight - tr.bottom),
+        }
+      })
+    await expect(page.locator("[data-lab='throw-tile']")).toHaveAttribute(
+      'data-corner',
+      'bottom right'
+    )
+    await expect.poll(gap).toEqual({ right: 12, bottom: 12 })
+  })
+}
+
 test('throw: stock lands on the nearest corner whatever the flick @touch', async ({
   page,
 }) => {
