@@ -15,7 +15,7 @@ describe('study article registry', () => {
   it('resolves the Showcast capture study', () => {
     const a = resolveStudyArticle('/studies/showcast-capture')
     expect(a?.title).toBe(
-      'Smooth demo video from a headless browser, and the half-second it quietly lost'
+      'Recording smooth 60 fps product demos from a headless browser'
     )
     expect(listStudyArticlePaths()).toContain('/studies/showcast-capture')
     expect(pageMeta('/studies/showcast-capture')).toMatchObject({

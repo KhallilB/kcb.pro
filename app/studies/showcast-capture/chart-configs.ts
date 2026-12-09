@@ -42,9 +42,9 @@ const ms = (n: number) => `${Math.round(n).toLocaleString('en-US')} ms`
 
 export const CHART_NOTES: Record<ChartId, string> = {
   cadence:
-    'Re-run, one 10 s test per recorder at 1080p: the screencast delivered 58.5 fps with 36 waits over 50 ms; tab capture delivered 60 fps with none.',
-  drift: `Re-run, raw recording, one 60 s take. The steady gap of about 155 ms is a fixed delay this test doesn't separate out; only the slope is drift. Best fit before the first keyframe (at ${fmt(FIRST_BOUNDARY)} s): ${signed(DATA.drift.preBoundary.slopeMsPerMin)} ms per minute. After it, every other flash lands 17 ms later.`,
-  boundary: `Re-run, one 60 s take at 30 fps, with keyframes at ${BOUNDARIES.map(fmt).join(' s and ')} s. After avconvert the picture jumps 667 ms earlier at each one, so it ends about 1.3 s early.`,
+    '10-second test at 1080p: Playwright’s screencast averaged 58.5 fps with 36 pauses over 50 ms. Showcast tab capture held a steady 60 fps with none.',
+  drift: `Raw 60-second recording: the ~155 ms baseline is a fixed test delay, so only the slope is drift. Before the first keyframe at ${fmt(FIRST_BOUNDARY)} s, the best fit drifts ${signed(DATA.drift.preBoundary.slopeMsPerMin)} ms per minute; after it, every other flash lands 17 ms later.`,
+  boundary: `60-second recording at 30 fps with keyframes at ${BOUNDARIES.map(fmt).join(' s and ')} s. The raw file stays flat, while the avconvert output jumps 667 ms ahead of the music at each keyframe, ending about 1.3 s early.`,
 }
 
 const commonPlugins = {
@@ -58,6 +58,10 @@ const commonPlugins = {
       boxWidth: 20,
       padding: 14,
       font: { size: 12, weight: 600 },
+      sort: (
+        a: { datasetIndex?: number },
+        b: { datasetIndex?: number }
+      ) => (a.datasetIndex ?? 0) - (b.datasetIndex ?? 0),
     },
   },
 }
@@ -251,6 +255,13 @@ export function captureChartConfig(kind: ChartId): ChartConfiguration {
         },
         plugins: {
           ...commonPlugins,
+          legend: {
+            ...commonPlugins.legend,
+            labels: {
+              ...commonPlugins.legend.labels,
+              boxHeight: 7,
+            },
+          },
           tooltip: tooltip(
             (x) => `${x.toFixed(1)} s into the take`,
             flashLabel

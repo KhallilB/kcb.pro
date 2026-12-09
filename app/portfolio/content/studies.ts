@@ -257,7 +257,7 @@ export const studies: Study[] = [
     format: 'teardown',
     field: { colour: 'verm', mark: 'frames' },
     question:
-      'Smooth demo video from a headless browser, and the half-second it quietly lost.',
+      'Recording smooth 60 fps product demos from a headless browser.',
     about:
       'A measured look at recording product demos from a headless browser: frame cadence against Playwright’s screencast, audio drift over a minute, and a keyframe bug, since fixed, that shifted video up to two-thirds of a second on a Mac without FFmpeg.',
     builtSlice:
