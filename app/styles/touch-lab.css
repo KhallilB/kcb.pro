@@ -211,7 +211,8 @@
 .lab-press-engine {
   --press: 0;
   -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
+  /* No pan-x: Chrome cancels the pointer on any pan it may start, even with nothing to scroll. */
+  touch-action: pan-y pinch-zoom;
   background: color-mix(
     in srgb,
     var(--panel),

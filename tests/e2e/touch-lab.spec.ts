@@ -59,7 +59,7 @@ test('touch ownership is declared up front per surface @touch', async ({
   expect(css.tile).toBe('none')
   expect(css.swipe).toContain('pan-y')
   expect(css.swipe).toContain('pinch-zoom')
-  expect(css.press).toBe('manipulation')
+  expect(css.press).toBe('pan-y pinch-zoom')
 })
 
 test('press: a still tap activates once; a long slide never does @touch', async ({
@@ -77,6 +77,29 @@ test('press: a still tap activates once; a long slide never does @touch', async 
   await swipe(page, at, { x: at.x + 160, y: at.y + 140 }, 300, { click: true })
   await expect(status).toContainText('Activated 1')
   await expect(status).not.toHaveText('Activated 1 · last: activated')
+})
+
+test('press: a held finger can slide sideways within reach and still activate @touch', async ({
+  page,
+}) => {
+  await openLab(page)
+  const button = page.getByRole('button', { name: 'Press me' })
+  await button.scrollIntoViewIfNeeded()
+  const at = await centre(page, "[data-lab='press-engine']")
+  const f = await finger(page, at)
+  for (const [dx, t] of [
+    [10, 260],
+    [40, 300],
+    [80, 340],
+    [40, 420],
+    [0, 460],
+  ] as const) {
+    await f.move({ x: at.x + dx, y: at.y }, t)
+  }
+  await f.up({ click: true, atMs: 520 })
+  await expect(page.locator("[data-lab='press-status']")).toHaveText(
+    'Activated 1 · last: activated'
+  )
 })
 
 async function openSheet(page: Page) {
