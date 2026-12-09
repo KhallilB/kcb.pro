@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './fixtures'
 import { finger } from './touch'
 
 test('the clicked wave ripples and travels into the board before the first pearl scores', async ({

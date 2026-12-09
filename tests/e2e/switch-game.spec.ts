@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './fixtures'
 import { swipe } from './touch'
 
 // Solve any full-rank Linked Switches board strictly from its accessible DOM.
