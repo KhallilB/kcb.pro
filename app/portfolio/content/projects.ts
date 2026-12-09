@@ -209,6 +209,82 @@ export const projects: Project[] = [
     ],
   },
   {
+    slug: 'showcast',
+    field: { colour: 'gold', mark: 'ring' },
+    kind: 'endeavor',
+    title: 'Showcast',
+    summary: 'Record a product walkthrough you can run again when the app changes.',
+    about:
+      'Showcast turns a short script into a captioned video of a running web app. The script drives the clicks and typing, and the camera follows the part of the screen you want people to see.',
+    status: 'in-progress',
+    startsOn: '2026-12-08',
+    order: 3,
+    rank: 3,
+    role: 'Design and engineering',
+    stack: ['TypeScript', 'Playwright', 'Chromium'],
+    domain: 'Browser automation and video recording.',
+    signature: 'Run the same walkthrough against the next version of your app.',
+    links: [
+      { label: 'Examples', href: 'https://github.com/KhallilB/showcast/tree/main/examples' },
+      { label: 'Source', href: 'https://github.com/KhallilB/showcast' },
+    ],
+    media: [
+      {
+        kind: 'video',
+        src: '/media/showcast/api-monitor.webm',
+        mp4: '/media/showcast/api-monitor.mp4',
+        poster: '/media/showcast/api-monitor.jpg',
+        captions: '/media/showcast/api-monitor.vtt',
+        caption: 'Pulse API Monitor',
+        alt: 'Pulse filters checkout requests, traces a slow payment, and sets an alert.',
+        width: 1280,
+        height: 720,
+      },
+      {
+        kind: 'video',
+        src: '/media/showcast/room-planner.webm',
+        mp4: '/media/showcast/room-planner.mp4',
+        poster: '/media/showcast/room-planner.jpg',
+        captions: '/media/showcast/room-planner.vtt',
+        caption: 'Plot Room Planner',
+        alt: 'Plot selects a desk on a tablet floor plan, checks chair clearance, and switches on a lamp.',
+        width: 1280,
+        height: 720,
+      },
+      {
+        kind: 'video',
+        src: '/media/showcast/trail-guide.webm',
+        mp4: '/media/showcast/trail-guide.mp4',
+        poster: '/media/showcast/trail-guide.jpg',
+        captions: '/media/showcast/trail-guide.vtt',
+        caption: 'Trek Trail Guide',
+        alt: 'Trek opens Kestrel Lookout on a phone, checks the climb and trail conditions, and saves the map offline.',
+        width: 1080,
+        height: 1920,
+      },
+    ],
+    brief: [
+      {
+        heading: 'In practice',
+        body: [
+          'The three recordings follow different kinds of work. Pulse follows a slow checkout request on a desktop dashboard. Plot checks whether a chair has room to move on a tablet floor plan. Trek follows a hiker choosing a trail on a phone.',
+        ],
+      },
+      {
+        heading: 'How it works',
+        body: [
+          'A Playwright script opens the app in Chromium and walks through the task. You can tell the camera where to zoom and give each step a caption. When the interface changes, rerun the script to capture the new version.',
+        ],
+      },
+      {
+        heading: 'What comes next',
+        body: [
+          'How much of a walkthrough can you reuse after a redesign? A useful test would be to rerun the same demo after a layout change and see which steps still work.',
+        ],
+      },
+    ],
+  },
+  {
     slug: 'deck-workshop',
     kind: 'endeavor',
     listed: false,

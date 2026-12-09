@@ -13,6 +13,8 @@ describe('catalog', () => {
       '/work/kbui',
       '/work/kbui/look',
       '/work/kbui/read',
+      '/work/showcast',
+      '/work/showcast/read',
       '/studies',
       '/studies/native-touch-baseline',
       '/about',

@@ -175,7 +175,7 @@ test('a gallery swipe changes the shot and counter @touch', async ({
 }) => {
   await page.goto('/work/kbui/look')
   const counter = page.getByRole('status').filter({ hasText: '/ 3' })
-  await expect(counter).toHaveText('1 / 3')
+  await expect(counter).toContainText('1 / 3')
   const strip = page.locator('[data-part="strip"]:visible')
   const box = (await strip.boundingBox())!
   const y = box.y + box.height / 2
@@ -186,7 +186,7 @@ test('a gallery swipe changes the shot and counter @touch', async ({
     await strip.evaluate((el) =>
       el.scrollBy({ left: el.clientWidth, behavior: 'smooth' })
     )
-  await expect(counter).toHaveText('2 / 3')
+  await expect(counter).toContainText('2 / 3')
   await expect(page).toHaveURL(/\/work\/kbui\/look$/)
 })
 
@@ -202,7 +202,7 @@ test('wrapping jumps without scrolling past every shot @touch', async ({
     el.addEventListener('scroll', () => seen.push(el.scrollLeft))
   })
   await page.getByRole('button', { name: 'Previous shot' }).tap()
-  await expect(counter).toHaveText('3 / 3')
+  await expect(counter).toContainText('3 / 3')
   const width = await strip.evaluate((el) => el.clientWidth)
   await expect
     .poll(() => strip.evaluate((el) => el.scrollLeft))

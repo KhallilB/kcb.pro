@@ -17,7 +17,7 @@ export function Fields({ fields, disabled, onPeek }: Props) {
     onPeek(id, id ? 1 : 0)
   }
   const count = fields.length
-  const initial = { ...layout(unit, count), cx: 0, cy: 0, a0: Math.PI / 2 }
+  const initial = { ...layout({ width: 1280, height: 800 }, count), cx: 0, cy: 0 }
   const still = fields.map(() => 0)
   return (
     <svg

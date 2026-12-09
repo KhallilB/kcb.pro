@@ -324,8 +324,8 @@ test('a touch with no candidates never swallows the click', () => {
   const field = screen.getByLabelText('Open kbui')
   touch('touchstart', field, [[200, 200]])
   settle(50)
-  // Home drags are vertical on a phone: a sideways move leaves no candidate.
-  touch('touchmove', field, [[240, 200]])
+  // Leftward travel has no home gesture on this phone layout.
+  touch('touchmove', field, [[160, 200]])
   settle(50)
   touch('touchend', field, [])
   fireEvent.click(field)

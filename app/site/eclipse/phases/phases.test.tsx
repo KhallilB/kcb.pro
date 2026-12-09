@@ -1,20 +1,24 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
-import { afterEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { fieldsFor } from '@app/eclipse/fields'
 import { listedCatalog } from '@app/portfolio/content'
+import { FieldPanel } from '../FieldPanel'
 import { Watch } from './Watch'
 import { Look } from './Look'
 import { Read } from './Read'
 
 const [waveboard, kbui] = fieldsFor(listedCatalog, 'work')
-const video = { ...waveboard.video!, mp4: '/media/backup.mp4' }
+const video = { ...waveboard.videos[0], mp4: '/media/backup.mp4' }
 const watchProps = {
-  video,
+  videos: [video],
   active: true,
   onPlaying: vi.fn(),
 }
 
+beforeEach(() => {
+  vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {})
+})
 afterEach(() => vi.restoreAllMocks())
 
 test('Watch offers a poster and native playback controls before hydration', () => {
@@ -32,9 +36,9 @@ test('Watch offers a poster and native playback controls before hydration', () =
 })
 
 test('Watch renders the WebM source when there is no MP4 fallback', () => {
-  const video = waveboard.video!
+  const video = waveboard.videos[0]
   const { container } = render(
-    <Watch {...watchProps} active={false} video={video} />
+    <Watch {...watchProps} active={false} videos={[video]} />
   )
   const player = screen.getByLabelText(video.alt)
   expect(player).toHaveAttribute('poster', video.poster)
@@ -171,3 +175,109 @@ test('Read presents the project lead, ordered brief, and credit', () => {
   rerender(<Read story={{ ...story }} name="Waveboard" />)
   expect(region).toHaveAttribute('tabindex', '0')
 })
+
+test('Showcast lets visitors select each original recording with its own captions', () => {
+  const field = fieldsFor(listedCatalog, 'work').find(
+    (entry) => entry.id === 'showcast'
+  )
+  expect(field).toBeDefined()
+  const { container } = render(<FieldPanel field={field!} open />)
+  for (const [name, slug] of [
+    ['Pulse', 'api-monitor'],
+    ['Plot', 'room-planner'],
+    ['Trek', 'trail-guide'],
+  ]) {
+    const link = screen.getByRole('link', { name: new RegExp(name) })
+    fireEvent.click(link)
+    expect(link).toHaveAttribute('aria-current', 'true')
+    const player = container.querySelector('video')!
+    expect(player).toHaveAttribute('controls')
+    expect(player.querySelector('source')).toHaveAttribute(
+      'src',
+      link.getAttribute('href')
+    )
+    expect(player.querySelector('track[kind="captions"]')).toHaveAttribute(
+      'src',
+      '/media/showcast/' + slug + '.vtt'
+    )
+  }
+})
+
+test('the demo reel wraps in both directions and uses opening posters as thumbnails', () => {
+  const demos = fieldsFor(listedCatalog, 'work').find(
+    (entry) => entry.id === 'showcast'
+  )!.videos
+  const { container } = render(<Watch {...watchProps} videos={demos} />)
+  const picker = screen.getByRole('navigation', { name: 'Product demos' })
+  const links = within(picker).getAllByRole('link')
+  links.forEach((link, index) => {
+    expect(link.querySelector('img')).toHaveAttribute(
+      'src',
+      demos[index].poster
+    )
+  })
+  const next = screen.getByRole('button', { name: 'Next demo' })
+  const previous = screen.getByRole('button', { name: 'Previous demo' })
+  fireEvent.click(previous)
+  expect(screen.getByRole('status')).toHaveTextContent('Trek Trail Guide')
+  expect(links[2]).toHaveAttribute('aria-current', 'true')
+  fireEvent.click(next)
+  expect(screen.getByRole('status')).toHaveTextContent('Pulse API Monitor')
+  expect(container.querySelectorAll('video')).toHaveLength(1)
+})
+
+test('swiping the film and using arrow keys on thumbnails switch demos', () => {
+  const demos = fieldsFor(listedCatalog, 'work').find(
+    (entry) => entry.id === 'showcast'
+  )!.videos
+  const { container } = render(<Watch {...watchProps} videos={demos} />)
+  const player = container.querySelector('video')!
+  vi.spyOn(player, 'getBoundingClientRect').mockReturnValue(
+    new DOMRect(0, 0, 320, 220)
+  )
+  fireEvent.touchStart(player, { touches: [{ clientX: 250, clientY: 70 }] })
+  fireEvent.touchEnd(player, { changedTouches: [{ clientX: 65, clientY: 80 }] })
+  expect(screen.getByRole('status')).toHaveTextContent('Plot Room Planner')
+  const plot = screen.getByRole('link', { name: 'Plot Room Planner' })
+  plot.focus()
+  fireEvent.keyDown(plot, { key: 'ArrowRight' })
+  expect(screen.getByRole('link', { name: 'Trek Trail Guide' })).toHaveFocus()
+  expect(screen.getByRole('status')).toHaveTextContent('Trek Trail Guide')
+})
+
+test.each(['video', 'screenshot'])(
+  '%s theater can hide thumbnails without losing the current item or paging controls',
+  (kind) => {
+    const demos = fieldsFor(listedCatalog, 'work').find(
+      (entry) => entry.id === 'showcast'
+    )!.videos
+    const { container } = render(
+      kind === 'video' ? (
+        <Watch {...watchProps} videos={demos} />
+      ) : (
+        <Look shots={kbui.shots} />
+      )
+    )
+    const item = container.querySelector(
+      kind === 'video' ? 'video' : 'figure[data-current="true"]'
+    )
+    const hide = screen.getByRole('button', { name: 'Hide thumbnails' })
+    fireEvent.click(hide)
+    expect(
+      screen.getByRole('button', { name: 'Show thumbnails' })
+    ).toHaveAttribute('aria-expanded', 'false')
+    expect(
+      container.querySelector(
+        kind === 'video' ? 'video' : 'figure[data-current="true"]'
+      )
+    ).toBe(item)
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: kind === 'video' ? 'Next demo' : 'Next shot',
+      })
+    )
+    expect(screen.getByRole('status')).toHaveTextContent('2 / 3')
+    fireEvent.click(screen.getByRole('button', { name: 'Show thumbnails' }))
+    expect(container.querySelector('[aria-current="true"]')).toBeVisible()
+  }
+)

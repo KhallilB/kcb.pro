@@ -9,7 +9,7 @@ Edit `app/portfolio/content/index.ts` to change the name, headline, bio paragrap
 3. Choose a mark. Use `ring` for a project without a custom mark. Its window shows the mark if there’s no other view.
 4. Run `bun run build` and `bun run preview`. Open `/work/<slug>` directly, then go home and open the same field. Update launch-content and route expectations if the public set changed.
 
-For example, to add a third field alongside Waveboard and kbui, use the following field on the new project.
+Showcast uses the gold field and ring mark.
 
 ```ts
 field: { colour: 'gold', mark: 'ring' }
@@ -20,12 +20,12 @@ Field colours set the clockwise order on each side. The source of truth is `ORDE
 | Visible fields on one side | Colours in clockwise order |
 | --- | --- |
 | 2 | `ultra`, `verm` |
-| 3 | `gold`, `verm`, `ultra` |
+| 3 | `ultra`, `verm`, `gold` |
 | 4 | `gold`, `verm`, `bone`, `ultra` |
 | 5 | `ultra`, `gold`, `green`, `bone`, `verm` |
 | 6 | `ultra`, `gold`, `verm`, `bone`, `green`, `lilac` |
 
-Work needs two to six fields. Studies may have zero, or two to six. One shipped study with a field fails validation. The count fixes the entire colour set. Adding gold to the current home puts the new project first, kbui second and Waveboard last.
+Work needs two to six fields. Studies may have zero, or two to six. One shipped study with a field fails validation. The count fixes the entire colour set. The current home lists Waveboard, kbui and Showcast in that order.
 
 When the home layout changes, run `bun scripts/capture-og.ts` against your local preview to recapture `public/og.png`. Check the screenshot and update `SHARE_ALT` in `app/site/meta.ts` to describe it. Check any colour-specific guide copy. The Waveboard game launcher is reserved for the `waveboard` slug.
 
@@ -38,7 +38,7 @@ The project window opens on the first view its content supports. When two or mor
 | View | What to add in `projects.ts` |
 | --- | --- |
 | Try | Set `field.playground` to the embedded playground URL. With no available views, Try shows the project mark. |
-| Watch | Add one `video` to `media`. Give it a WebM `src`, a `poster`, descriptive `alt`, and the video's width and height. You can also supply an `mp4` source. |
+| Watch | Add videos to `media` in playback order. Give each an MP4 or WebM `src`, a `poster`, descriptive `alt`, and its width and height. Use `caption` for the demo selector label and `captions` for an English WebVTT track. A WebM can also have an `mp4` fallback. |
 | Look | Add `image` entries to `media` in display order. Give each a descriptive `alt` and a short `caption` beneath the image. Visitors can choose thumbnails or open a screenshot at full size. |
 | Read | Add at least one section to `brief`. The write-up opens with `about` and ends with the project's role and stack. |
 

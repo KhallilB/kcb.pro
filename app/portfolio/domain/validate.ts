@@ -114,9 +114,6 @@ export function validateCatalog(catalog: Catalog): string[] {
     if (p.rank !== undefined && (p.kind !== 'endeavor' || p.listed === false)) {
       errors.push(`"${p.slug}" has a rank but is not a listed endeavor`)
     }
-    if ((p.media ?? []).filter((m) => m.kind === 'video').length > 1) {
-      errors.push(`${p.slug} has more than one video`)
-    }
     p.media?.forEach((m, i) => errors.push(...mediaErrors(p.slug, m, i)))
   }
 

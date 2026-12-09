@@ -71,7 +71,7 @@ describe('published content', () => {
       for (const media of p.media ?? []) {
         const sources =
           media.kind === 'video'
-            ? [media.src, media.poster, media.mp4]
+            ? [media.src, media.poster, media.mp4, media.captions]
             : [media.src]
         for (const src of sources) {
           if (src === undefined) continue

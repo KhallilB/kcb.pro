@@ -365,7 +365,7 @@ export function startSceneMotion(
       follow(scrub.spring, grip(scrub, scrub.progress))
       if (scrub.kind === 'open') {
         const slot = sceneLayout.slots[open.indexOf(scrub.spring)]
-        const drift = Math.abs(slot.dx) >= Math.abs(slot.dy) ? driftY : driftX
+        const drift = Math.abs(slot.ux) >= Math.abs(slot.uy) ? driftY : driftX
         follow(drift, rubberBand(scrub.across, 0.25 * sceneLayout.r))
       }
     }

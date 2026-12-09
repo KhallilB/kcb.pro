@@ -9,12 +9,13 @@ import { validateCatalog } from '../portfolio/domain/validate'
 import { contactLinks, fieldBasePath, fieldsFor, sides } from './fields'
 import { fieldViewPath, listPublicPaths, resolveSiteRoute, sideHomePath } from './routes'
 
-test('launch: Waveboard then kbui on Work, the touch baseline on Studies', () => {
+test('lists Showcast third after Waveboard and kbui, the touch baseline on Studies', () => {
   expect(
     fieldsFor(listedCatalog, 'work').map((f) => [f.id, f.colour, f.href])
   ).toEqual([
     ['waveboard', 'ultra', '/work/waveboard'],
     ['kbui', 'verm', '/work/kbui'],
+    ['showcast', 'gold', '/work/showcast'],
   ])
   expect(sides(listedCatalog)).toEqual(['work', 'studies'])
   expect(
@@ -27,7 +28,7 @@ test('an author can add a third project with an image and publish two studies', 
   const screenshot = image({ caption: 'The layout with its grid visible.' })
   const fixture = {
     projects: [
-      ...fullCatalog.projects,
+      ...fullCatalog.projects.filter((entry) => entry.slug !== 'showcast'),
       project({
         slug: 'grid',
         field: { colour: 'gold', mark: 'ring' },
@@ -50,16 +51,16 @@ test('an author can add a third project with an image and publish two studies', 
   expect(
     fieldsFor(fixture, 'work').map(({ id, colour }) => [id, colour])
   ).toEqual([
-    ['grid', 'gold'],
-    ['kbui', 'verm'],
     ['waveboard', 'ultra'],
+    ['kbui', 'verm'],
+    ['grid', 'gold'],
   ])
   expect(
     fieldsFor(fixture, 'studies').map(({ id, phases }) => [id, phases])
   ).toEqual([
-    ['s0', ['try']],
-    ['s1', ['try']],
     ['native-touch-baseline', ['try']],
+    ['s1', ['try']],
+    ['s0', ['try']],
   ])
   expect(resolveSiteRoute('/work/grid', fixture)).toMatchObject({
     kind: 'field',
@@ -69,18 +70,18 @@ test('an author can add a third project with an image and publish two studies', 
   expect(resolveSiteRoute('/work/grid/look', fixture)).toBeNull()
   expect(listPublicPaths(fixture)).toEqual([
     '/',
-    '/work/grid',
-    '/work/grid/read',
-    '/work/kbui',
-    '/work/kbui/look',
-    '/work/kbui/read',
     '/work/waveboard',
     '/work/waveboard/look',
     '/work/waveboard/read',
+    '/work/kbui',
+    '/work/kbui/look',
+    '/work/kbui/read',
+    '/work/grid',
+    '/work/grid/read',
     '/studies',
-    '/studies/s0',
-    '/studies/s1',
     '/studies/native-touch-baseline',
+    '/studies/s1',
+    '/studies/s0',
     '/about',
   ])
 })
@@ -138,7 +139,7 @@ test('a study field carries its question and no links', () => {
     links: [],
     phases: ['try'],
     story: null,
-    video: null,
+    videos: [],
     shots: [],
   })
 })
@@ -154,7 +155,7 @@ test('a project field carries its summary and links', () => {
     ...entry.field,
     links: entry.links,
     phases: ['try', 'look', 'read'],
-    video: null,
+    videos: [],
     shots: entry.media,
     story: {
       lead: entry.about,
@@ -198,7 +199,7 @@ test('the first phase uses the project address and the rest use their names', ()
   expect(fieldViewPath(waveboard, 'read')).toBe('/work/waveboard/read')
   expect(resolveSiteRoute('/work/waveboard', listedCatalog)).toMatchObject({ kind: 'field', view: 'watch' })
   expect(resolveSiteRoute('/work/waveboard/read', listedCatalog)).toMatchObject({ kind: 'field', view: 'read' })
-  expect(waveboard.video?.src).toBe('/media/waveboard-walkthrough.webm')
+  expect(waveboard.videos[0]?.src).toBe('/media/waveboard-walkthrough.webm')
 })
 
 test.each([

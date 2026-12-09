@@ -61,7 +61,7 @@ test('the unchanged mark starts play and collecting a pearl reveals the first sc
     expect(ring).toHaveAttribute('data-caught')
     fireEvent.click(stage.getByRole('button', { name: 'Back to board' }))
     expect(mark).toHaveFocus()
-    expect(stage.getByLabelText(wave.video!.alt).closest('[inert]')).toBeNull()
+    expect(stage.getByLabelText(wave.videos[0].alt).closest('[inert]')).toBeNull()
   } finally {
     vi.useRealTimers()
   }

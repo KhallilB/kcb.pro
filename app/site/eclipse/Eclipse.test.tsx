@@ -38,7 +38,7 @@ test('Review 1: with no animation frames at all, the page still reaches rest', (
   ).toBe('1')
   expect(
     container.querySelector('[data-field="waveboard"] path')?.getAttribute('d')
-  ).toMatch(/^M640,400L640\.0,2480\.0/)
+  ).toMatch(/^M640,400L-1161\.3,1440\.0/)
 })
 test('the fallback timer finishes a view wipe when animation frames never fire', () => {
   vi.stubGlobal('requestAnimationFrame', () => 0)
@@ -210,15 +210,15 @@ test('on arrival the links say their names once, one at a time, then rest', () =
   expect(seen).toEqual(['Email', 'GitHub', 'LinkedIn', 'Résumé'])
   expect(litLinkLabels(r.container)).toEqual([])
 })
-// Field 1's leading edge sits at a0 + fan * pi, with a0 pointing straight down.
+// The second sector's leading edge travels one sector as the fan opens.
 const fanOf = (c: HTMLElement) => {
   const d = c.querySelector('[data-field="kbui"] path')!.getAttribute('d')!
   const [x, y] = d
     .match(/L(-?[\d.]+),(-?[\d.]+)/)!
     .slice(1)
     .map(Number)
-  const turn = Math.atan2(y - 400, x - 640) - Math.PI / 2
-  return (((turn % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / Math.PI
+  const turn = Math.atan2(y - 400, x - 640) - (Math.PI / 2 + Math.PI / 3)
+  return (turn < -0.001 ? turn + 2 * Math.PI : turn) / (2 * Math.PI / 3)
 }
 test('on arrival the fields hold a beat, then fan in over about a second', () => {
   const r = renderAt('/')
@@ -260,6 +260,7 @@ test('tab order at home: the bio toggle, the four links, then the fields', () =>
     'Résumé',
     'Open Waveboard',
     'Open kbui',
+    'Open Showcast',
   ])
 })
 test('the side switch flips to Studies and deals its fields', () => {

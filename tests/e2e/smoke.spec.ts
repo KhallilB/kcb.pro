@@ -178,10 +178,11 @@ test('the phone project stage fits the screen', async ({ page }) => {
 })
 test.describe('with JavaScript off', () => {
   test.use({ javaScriptEnabled: false })
-  test('home still links to both projects and a project page reads on its own', async ({
+  test('home still links to all projects and a project page reads on its own', async ({
     page,
   }) => {
     await page.goto('/')
+    await expect(page.getByLabel('Open Showcast')).toHaveAttribute('href', '/work/showcast')
     await expect(page.getByLabel('Open Waveboard')).toHaveAttribute(
       'href',
       '/work/waveboard'
@@ -356,7 +357,7 @@ test('the phone theater uses the available width and respects reduced motion', a
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/work/waveboard/watch')
   await expect(page).toHaveURL(/\/work\/waveboard$/)
-  const video = page.locator('video')
+  const video = page.locator('[data-stage="waveboard"] video')
   await expect(video).toBeVisible()
   await expect(video).toHaveJSProperty('paused', true)
   await expect(video).toHaveJSProperty('readyState', 0)
@@ -380,12 +381,12 @@ test('Watch opens its screenshot theater and resumes from Look', async ({
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/work/waveboard')
-  await expect(page.locator('video')).toHaveJSProperty('paused', false)
+  await expect(page.locator('[data-stage="waveboard"] video')).toHaveJSProperty('paused', false)
   await page
     .getByRole('link', { name: 'Look', exact: true })
     .click({ timeout: 3000 })
   await expect(page).toHaveURL(/\/work\/waveboard\/look$/)
-  await expect(page.locator('video')).toHaveJSProperty('paused', true)
+  await expect(page.locator('[data-stage="waveboard"] video')).toHaveJSProperty('paused', true)
   const stage = page.getByRole('region', { name: 'Waveboard', exact: true })
   const picks = stage.getByRole('button', { name: /Show screenshot/ })
   await expect(picks).toHaveCount(3)
@@ -395,13 +396,13 @@ test('Watch opens its screenshot theater and resumes from Look', async ({
     'src',
     '/media/waveboard-review-workbench.png'
   )
-  await expect(shot.getByRole('link', { name: /Full size/ })).toHaveAttribute(
+  await expect(stage.getByRole('link', { name: /Full size/ })).toHaveAttribute(
     'href',
     '/media/waveboard-review-workbench.png'
   )
   expect((await stage.boundingBox())!.width).toBeGreaterThan(900)
   await page.getByRole('link', { name: 'Watch', exact: true }).click()
-  await expect(page.locator('video')).toHaveJSProperty('paused', false)
+  await expect(page.locator('[data-stage="waveboard"] video')).toHaveJSProperty('paused', false)
 })
 
 test('all three thumbnails fit at 320px without scrolling the strip', async ({
@@ -409,6 +410,7 @@ test('all three thumbnails fit at 320px without scrolling the strip', async ({
 }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await page.goto('/work/kbui/look')
+  await page.getByRole('button', { name: 'Show thumbnails' }).click()
   const strip = page
     .getByRole('group', { name: 'Choose a screenshot' })
     .locator('[data-part="thumbnails"]')
@@ -488,7 +490,7 @@ test.describe('phase pages without JavaScript', () => {
     page,
   }) => {
     await page.goto('/work/waveboard/watch')
-    await expect(page.locator('video[controls]')).toBeVisible()
+    await expect(page.locator('[data-stage="waveboard"] video[controls]')).toBeVisible()
     await expect(
       page.getByRole('link', { name: 'Watch', exact: true })
     ).toHaveAttribute('href', '/work/waveboard')
@@ -510,5 +512,48 @@ test('Watch holds the field colour before hydration', async ({ page }) => {
     'background-color',
     'rgb(31, 45, 203)'
   )
-  await expect(page.locator('video')).toBeHidden()
+  await expect(page.locator('[data-stage="waveboard"] video')).toBeHidden()
+})
+
+for (const variant of ['desktop', '@touch']) {
+  test(`Showcast plays each captioned demo in its original orientation ${variant}`, async ({ page }) => {
+    await page.goto('/work/showcast')
+    const stage = page.getByRole('region', { name: 'Showcast', exact: true })
+    const player = stage.locator('video')
+    if (variant === '@touch') await stage.getByRole('button', { name: 'Show thumbnails' }).click()
+    for (const [name, portrait] of [
+      ['Pulse API Monitor', false],
+      ['Plot Room Planner', false],
+      ['Trek Trail Guide', true],
+    ] as const) {
+      await stage.getByRole('link', { name }).click()
+      await expect.poll(() => player.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0)
+      expect(await player.evaluate((v: HTMLVideoElement) => v.videoHeight > v.videoWidth)).toBe(portrait)
+      await player.evaluate((v: HTMLVideoElement) => { v.textTracks[0].mode = 'hidden' })
+      await expect.poll(() => player.evaluate((v: HTMLVideoElement) => v.textTracks[0].cues?.length ?? 0)).toBeGreaterThan(0)
+    }
+  })
+}
+
+test('both theaters keep paging below the media with the fullscreen strip folded', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  for (const [url, noun] of [['/work/showcast', 'demo'], ['/work/kbui/look', 'shot']]) {
+    await page.goto(url)
+    const theater = page.locator('[data-layer]:not([inert]) .media-theater:visible')
+    const expand = theater.getByRole('button', { name: 'Expand theater' })
+    test.skip(!await page.evaluate(() => document.fullscreenEnabled), 'Fullscreen API is unavailable')
+    await expand.click()
+    const thumbs = theater.locator('[data-part="thumbnails"]')
+    await expect(thumbs).toBeHidden()
+    await theater.getByRole('button', { name: 'Next ' + noun }).click()
+    await expect(theater.getByRole('status')).toContainText('2 / 3')
+    await theater.getByRole('button', { name: 'Show thumbnails' }).click()
+    await expect(thumbs.locator('[aria-current=true]')).toBeVisible()
+    const media = theater.locator(noun === 'demo' ? 'video' : 'figure[data-current=true] > img')
+    const frame = (await media.boundingBox())!
+    const bar = (await theater.locator('[data-part="filmstrip"]').boundingBox())!
+    expect(frame.y + frame.height).toBeLessThanOrEqual(bar.y + 1)
+    await theater.getByRole('button', { name: 'Exit theater' }).click()
+    await expect(page).toHaveURL(new RegExp(url + '$'))
+  }
 })

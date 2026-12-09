@@ -1,6 +1,6 @@
 # kcb.pro
 
-Open Waveboard to watch its walkthrough, or open kbui to try its live playground. Both projects have screenshots and a write-up. The + beside my introduction opens my bio. Four links along the disc lead to email, GitHub, LinkedIn and my résumé. [Visit kcb.pro](https://kcb.pro).
+Open Waveboard to watch its walkthrough, kbui to try the component playground, or Showcast to watch three captioned product demos. The + beside my introduction opens my bio. Four links along the disc lead to email, GitHub, LinkedIn and my résumé. [Visit kcb.pro](https://kcb.pro).
 
 ## Run it locally
 
