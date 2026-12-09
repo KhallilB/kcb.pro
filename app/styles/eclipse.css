@@ -1,6 +1,10 @@
 :root {
   --ink: #111114;
   --bone: #f4f0e8;
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-press: 180ms;
+  --dur-move: 320ms;
+  --dur-settle: 460ms;
   background: var(--ink);
   color: var(--bone);
   font:
@@ -22,10 +26,57 @@ body {
 [data-moon],
 button,
 [data-part='back'],
-.crest-game {
+.icon-game {
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
+}
+[data-part='window'] > [data-layer] {
+  transition:
+    opacity var(--dur-move) var(--ease-spring),
+    transform var(--dur-move) var(--ease-spring);
+}
+[data-part='window']:has(> .icon-game) > [data-layer][data-current-phase] {
+  visibility: visible;
+  opacity: 0;
+  transform: scale(0.985);
+}
+[data-part='window']:has(> .icon-game)
+  > [data-layer]:not([data-current-phase]) {
+  opacity: 0;
+}
+[data-part='orbit'] {
+  transition:
+    opacity var(--dur-move) var(--ease-spring),
+    visibility 0s linear 0s;
+}
+[data-part='root']:has(.icon-game) [data-part='orbit'] {
+  opacity: 0 !important;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity var(--dur-move) var(--ease-spring),
+    visibility 0s linear var(--dur-move);
+}
+[data-stage] > :is(p, nav) {
+  transition: opacity var(--dur-move) var(--ease-spring);
+}
+[data-stage]:has(.icon-game) > :is(p, nav) {
+  opacity: 0.3;
+}
+[data-stage]:has(.icon-game) > :is(p, nav):is(:hover, :focus-within) {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-part='window'] > [data-layer],
+  [data-part='orbit'],
+  [data-part='root']:has(.icon-game) [data-part='orbit'],
+  [data-stage] > :is(p, nav) {
+    transition: none;
+  }
+  [data-part='window']:has(> .icon-game) > [data-layer][data-current-phase] {
+    transform: none;
+  }
 }
 * {
   box-sizing: border-box;

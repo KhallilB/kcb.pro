@@ -33,7 +33,7 @@ import { layout, openDrags } from '@app/eclipse/geometry'
 
 const subscribe = () => () => {}
 const OWN_TOUCH =
-  ".crest-game, iframe, [data-own-touch], [data-part='filmstrip']"
+  ".icon-game, iframe, [data-own-touch], [data-part='filmstrip']"
 const BIO_CONTROLS = "[data-part='rim'], [data-part='line'] a"
 const PHASE_TRAVEL = 0.6
 // Native video controls sit along the bottom edge.
@@ -213,7 +213,7 @@ function Scene({ route }: { route: SiteRoute }) {
     surfaces(target, { y }) {
       if (ownsTouch(target, y)) return []
       const height = window.innerHeight
-      if (active && !root.current?.querySelector('.crest-game')) {
+      if (active && !root.current?.querySelector('.icon-game')) {
         const read = target.closest<HTMLElement>("[data-phase='read']")
         const surfaces = [
           ...pullDown(read, height * 0.45, () => scrub.begin('close'), close),

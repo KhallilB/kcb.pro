@@ -8,14 +8,14 @@ Eclipse shows one screen with a place for each published project. Each place has
 
 `app/eclipse/fields.ts` selects listed project fields and shipped study fields and orders them by colour. The shell, metadata and prerenderer use `app/eclipse/routes.ts` to resolve and enumerate public routes. [Why each view has a URL](adr/002-give-each-view-a-url.md).
 
-| Path | What opens |
-| --- | --- |
-| `/` | The Work fields and contact links |
-| `/work/waveboard` | Waveboard’s recorded walkthrough |
-| `/work/kbui` | The embedded kbui playground |
+| Path                                      | What opens                         |
+| ----------------------------------------- | ---------------------------------- |
+| `/`                                       | The Work fields and contact links  |
+| `/work/waveboard`                         | Waveboard’s recorded walkthrough   |
+| `/work/kbui`                              | The embedded kbui playground       |
 | `/work/waveboard/look`, `/work/kbui/look` | The selected project’s screenshots |
-| `/work/waveboard/read`, `/work/kbui/read` | The selected project’s write-up |
-| `/about` | The full bio |
+| `/work/waveboard/read`, `/work/kbui/read` | The selected project’s write-up    |
+| `/about`                                  | The full bio                       |
 
 When a Studies side is published, it adds `/studies` and `/studies/<slug>`. Unknown routes render the 404 page. Cloudflare Pages handles legacy redirects in `public/_redirects`.
 
@@ -23,22 +23,23 @@ When a Studies side is published, it adds `/studies` and `/studies/<slug>`. Unkn
 
 React Router owns the current place. Following a field link, opening the bio, or navigating with browser Back and Forward changes the URL. The shell in `app/site/eclipse/Eclipse.tsx` uses that place to set the spring targets, focus the active control and make inactive content inert.
 
-| Change | Where it belongs |
-| --- | --- |
-| Disc size, field shapes, link positions, space for the bio, and which way each field slides open | `app/eclipse/geometry.ts` |
-| Timing and spring integration | `app/eclipse/spring.ts` |
-| Disc movement, icon poses and opacity for a frame | `app/eclipse/frame.ts` |
-| Project marks and contact glyphs | `app/eclipse/marks.ts` |
-| React motion lifecycle and first-open memory | `app/site/eclipse/useMotion.ts` |
-| Frame scheduling, reduced motion, tab labels and cleanup | `app/site/eclipse/sceneMotion.ts` |
-| Measuring disc text and field panels | `app/site/eclipse/measureScene.ts` |
-| Applying the frame to SVG and CSS | `app/site/eclipse/paint.ts` |
-| Layout, type and styles before hydration | `app/styles/eclipse.css` |
-| Project view availability and rendering | `app/eclipse/phases.ts` and `app/site/eclipse/FieldPanel.tsx` |
-| Recognizing drags and rubber-band resistance | `app/eclipse/gesture.ts` |
-| Finger-driven spring values and release velocity | `app/eclipse/scrub.ts` |
-| Touch wiring and gesture surfaces | `app/site/eclipse/useTouchGesture.ts` |
-| Snapping after browser back gestures | `app/site/eclipse/ua-transition.ts` |
+| Change                                                                                           | Where it belongs                                                                                                                    |
+| ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Disc size, field shapes, link positions, space for the bio, and which way each field slides open | `app/eclipse/geometry.ts`                                                                                                           |
+| Timing and spring integration                                                                    | `app/eclipse/spring.ts`                                                                                                             |
+| Disc movement, icon poses and opacity for a frame                                                | `app/eclipse/frame.ts`                                                                                                              |
+| Project marks and contact glyphs                                                                 | `app/eclipse/marks.ts`                                                                                                              |
+| React motion lifecycle and first-open memory                                                     | `app/site/eclipse/useMotion.ts`                                                                                                     |
+| Frame scheduling, reduced motion, tab labels and cleanup                                         | `app/site/eclipse/sceneMotion.ts`                                                                                                   |
+| Measuring disc text and field panels                                                             | `app/site/eclipse/measureScene.ts`                                                                                                  |
+| Applying the frame to SVG and CSS                                                                | `app/site/eclipse/paint.ts`                                                                                                         |
+| Layout, type and styles before hydration                                                         | `app/styles/eclipse.css`                                                                                                            |
+| Project view availability and rendering                                                          | `app/eclipse/phases.ts` and `app/site/eclipse/FieldPanel.tsx`                                                                       |
+| Project icon games (Waveboard runner and kbui linked switches)                                   | `app/eclipse/wave-runner.ts`, `app/eclipse/switch-puzzle.ts`, `app/site/eclipse/WaveGame.tsx` and `app/site/eclipse/SwitchGame.tsx` |
+| Recognizing drags and rubber-band resistance                                                     | `app/eclipse/gesture.ts`                                                                                                            |
+| Finger-driven spring values and release velocity                                                 | `app/eclipse/scrub.ts`                                                                                                              |
+| Touch wiring and gesture surfaces                                                                | `app/site/eclipse/useTouchGesture.ts`                                                                                               |
+| Snapping after browser back gestures                                                             | `app/site/eclipse/ua-transition.ts`                                                                                                 |
 
 The core modules are independent of the DOM. After hydration, the motion loop advances springs with elapsed time. A timer keeps them moving if animation frames stall. [Why one scheduler owns motion](adr/005-use-one-motion-scheduler.md). Reduced motion snaps to the target. The bio scrolls within the disc when its paragraphs exceed the available room.
 
@@ -50,13 +51,13 @@ On touchscreens, a one-finger drag moves the scene. Releasing it either follows 
 
 The playground loads from kbui’s site when you first open Try. Its iframe stays mounted when you switch views. A field without a playground, media or brief displays its mark.
 
-| Command | What it checks |
-| --- | --- |
-| `bun run typecheck:tests` | TypeScript checks for Vitest and Playwright in separate projects |
-| `bun run test` | Domain rules, components, motion and the event handler |
-| `bun run test:integration` | Prerendered HTML and route contracts |
-| `bun run test:e2e` | Navigation, keyboard focus, reduced motion and real browser layout |
-| `bun run check` | Lint, typecheck tests, build once, run both Vitest suites and test that build in Chromium, WebKit and Firefox |
+| Command                    | What it checks                                                                                                |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `bun run typecheck:tests`  | TypeScript checks for Vitest and Playwright in separate projects                                              |
+| `bun run test`             | Domain rules, components, motion and the event handler                                                        |
+| `bun run test:integration` | Prerendered HTML and route contracts                                                                          |
+| `bun run test:e2e`         | Navigation, keyboard focus, reduced motion and real browser layout                                            |
+| `bun run check`            | Lint, typecheck tests, build once, run both Vitest suites and test that build in Chromium, WebKit and Firefox |
 
 For the reason each test runner has its own TypeScript project, see [ADR 008](adr/008-typecheck-each-test-runner.md).
 

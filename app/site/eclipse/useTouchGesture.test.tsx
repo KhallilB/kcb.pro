@@ -303,6 +303,21 @@ test('the open game blocks gestures', () => {
   expect(r.location()).toBe('/work/waveboard')
 })
 
+test('the open kbui switch puzzle blocks close and phase gestures', () => {
+  const r = renderAt('/work/kbui')
+  settle()
+  fireEvent.click(screen.getByRole('button', { name: 'Play linked switches' }))
+  settle()
+  const game = r.container.querySelector('.switch-game.icon-game')!
+  expect(game).not.toBeNull()
+  const downMoves = drag(game, [200, 200], [200, 200 + CLOSE_TRAVEL * 0.6])
+  expect(downMoves.some((m) => m.defaultPrevented)).toBe(false)
+  const sideMoves = drag(game, [280, 200], [40, 200])
+  expect(sideMoves.some((m) => m.defaultPrevented)).toBe(false)
+  settle()
+  expect(r.location()).toBe('/work/kbui')
+})
+
 test('a touch with no candidates never swallows the click', () => {
   const r = renderAt('/')
   settle()

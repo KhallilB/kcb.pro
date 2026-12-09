@@ -22,7 +22,7 @@ test('the worker rejects unrecognized events and missing or cross-origin request
 test('the worker writes just the game name and event label for every supported event', async () => {
   const writeDataPoint = vi.fn()
   const env = { GAME_EVENTS: { writeDataPoint }, ASSETS: { fetch: vi.fn() } }
-  const supported = [
+  const waveboard = [
     'open-keyboard',
     'open-pointer',
     'start-auto',
@@ -30,7 +30,13 @@ test('the worker writes just the game name and event label for every supported e
     'reef',
     'replay',
   ]
-  for (const event of supported) {
+  const kbui = [
+    'switch-open-keyboard',
+    'switch-open-pointer',
+    'switch-clear',
+    'switch-reset',
+  ]
+  for (const event of [...waveboard, ...kbui]) {
     const response = await worker.fetch(
       new Request(endpoint, {
         method: 'POST',
@@ -40,9 +46,10 @@ test('the worker writes just the game name and event label for every supported e
     )
     expect(response.status).toBe(204)
   }
-  expect(writeDataPoint.mock.calls).toEqual(
-    supported.map((event) => [{ blobs: ['waveboard', event] }])
-  )
+  expect(writeDataPoint.mock.calls).toEqual([
+    ...waveboard.map((event) => [{ blobs: ['waveboard', event] }]),
+    ...kbui.map((event) => [{ blobs: ['kbui', event] }]),
+  ])
 })
 
 test('the worker requires POST and a binding for otherwise valid events', async () => {

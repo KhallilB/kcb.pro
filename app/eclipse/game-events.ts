@@ -9,5 +9,13 @@ export const gameEvents = [
   'start-steer',
   'reef',
   'replay',
+  'switch-open-keyboard',
+  'switch-open-pointer',
+  'switch-clear',
+  'switch-reset',
 ] as const
 export type GameEvent = (typeof gameEvents)[number]
+
+export function gameForEvent(event: GameEvent): 'waveboard' | 'kbui' {
+  return event.startsWith('switch-') ? 'kbui' : 'waveboard'
+}
