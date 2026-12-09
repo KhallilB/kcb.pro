@@ -215,7 +215,7 @@ export const projects: Project[] = [
     title: 'Showcast',
     summary: 'Record a product walkthrough you can run again when the app changes.',
     about:
-      'Showcast turns a short script into a captioned video of a running web app. The script drives the clicks and typing, and the camera follows the part of the screen you want people to see.',
+      'Showcast helps developers and coding agents turn a running web app into a captioned walkthrough video from a short script. Instead of recording screens by hand and editing clips after every change, a team can describe the steps once and regenerate clean demos whenever the product moves.',
     status: 'in-progress',
     startsOn: '2026-12-08',
     order: 3,
@@ -267,19 +267,20 @@ export const projects: Project[] = [
       {
         heading: 'In practice',
         body: [
-          'The three recordings follow different kinds of work. Pulse follows a slow checkout request on a desktop dashboard. Plot checks whether a chair has room to move on a tablet floor plan. Trek follows a hiker choosing a trail on a phone.',
+          'Manual product demos go stale quickly: a layout tweak or renamed button means re-recording every take across desktop, tablet, and phone. Showcast replaces those one-off takes with scripts that run against the live app at each responsive breakpoint. The three recordings here show that range: Pulse traces a slow checkout request on a desktop dashboard, Plot checks chair clearance on a tablet floor plan, and Trek walks a hiker through saving a trail on a phone, each with smooth camera movement and captions that stay clear of the interface.',
         ],
       },
       {
         heading: 'How it works',
         body: [
-          'A Playwright script opens the app in Chromium and walks through the task. You can tell the camera where to zoom and give each step a caption. When the interface changes, rerun the script to capture the new version.',
+          'A developer, or a coding agent using the bundled skill, writes a TypeScript script that picks the frame size, device breakpoint, and pacing, then drives the app with Playwright: clicking, typing, zooming to a detail, and narrating each step. Showcast mounts the live app inside a framed Chromium stage, draws the cursor and caption bar around it, and captures the video alongside optional background music.',
+          'Each run outputs ready-to-publish MP4 and WebM files, a WebVTT caption track, a timestamped script, and keyframe stills extracted after the take so live animations never stutter. Those stills let a person or agent check every step for clipped layouts or broken states before shipping the video, and rerunning the script refreshes the whole bundle when the app changes.',
         ],
       },
       {
         heading: 'What comes next',
         body: [
-          'How much of a walkthrough can you reuse after a redesign? A useful test would be to rerun the same demo after a layout change and see which steps still work.',
+          'The next goal is keeping walkthrough scripts steady across redesigns. A practical test will be rerunning an existing demo after a layout or copy change to see which steps still land cleanly, which selectors break, and whether a coding agent can repair the script using the extracted keyframes.',
         ],
       },
     ],
