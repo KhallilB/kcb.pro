@@ -1,48 +1,9 @@
-import { DecisionChecklist } from '../components/DecisionChecklist'
-import { EvidenceDrawer } from '../components/EvidenceDrawer'
 import { Callout, ConfidenceTag, StudyLayout } from '../components/StudyLayout'
 import { TraceChart } from '../components/TraceChart'
 import { CHART_NOTES, SINGLE, captureChartConfig } from './chart-configs'
 import './capture.css'
 
 const FIX_PR = 'https://github.com/KhallilB/showcast/pull/8'
-
-const CHECKLIST_ITEMS = [
-  {
-    id: 'mac',
-    label: 'The demo is recorded on a Mac without full FFmpeg installed',
-    need: 'boundary',
-  },
-  {
-    id: 'held',
-    label:
-      'The screen holds still for long stretches, like pauses or reading time',
-    need: 'boundary',
-  },
-  {
-    id: 'long',
-    label: 'The take runs past ~50 seconds, crossing at least one keyframe',
-    need: 'boundary',
-  },
-  {
-    id: 'cue',
-    label: 'Captions or music beats need to land on an exact frame',
-    need: 'boundary',
-  },
-  {
-    id: 'ci',
-    label: 'The take runs on CI, where the 25 fps screencast fallback kicks in',
-    need: 'ci',
-  },
-] as const
-
-const REPRODUCE = [
-  'swiftc -O $D/analyze.swift -o /tmp/showcast-analyze',
-  'node $D/make-clicks.mjs /tmp/clicks.wav',
-  'node $D/record2.mjs 30 60 /tmp/sc-out /tmp/clicks.wav && /tmp/showcast-analyze /tmp/sc-out/take-30.mp4 > /tmp/take.txt && node $D/segdrift.mjs /tmp/take.txt 49 && node $D/drift.mjs /tmp/take.txt',
-  'node $D/record-raw.mjs 30 60 /tmp/raw-30.mp4 /tmp/clicks.wav && node $D/frags.mjs /tmp/raw-30.mp4',
-  'node $D/cdp-cadence.mjs',
-]
 
 function Ref({ n }: { n: number }) {
   return (
@@ -55,7 +16,7 @@ function Ref({ n }: { n: number }) {
 export function ShowcastCapture() {
   return (
     <StudyLayout
-      kicker="Showcast · Experiment"
+      kicker="Showcast · Retrospective"
       title="Smooth demo video from a headless browser, and the half-second it quietly lost"
       lede="I wanted product demo videos that feel like a real screen recording: steady 60 fps motion, with music that stays locked to the picture. Before trusting my own recorder, I tested it against Playwright's built-in one, measured audio sync over a full minute, and chased one strange number until it exposed a real bug."
       publishedOn="2026-12-09"
@@ -500,176 +461,111 @@ export function ShowcastCapture() {
         configFor={() => captureChartConfig('boundary')}
       />
 
-      <h2>When you actually hit this</h2>
+      <h2>How this compares to how teams record demos today</h2>
       <p>
-        None of this means Showcast&apos;s recorder is broken. Tab capture is
-        the right foundation, and short or busy takes rarely cross a held
-        keyframe. If you&apos;re running a Showcast build from before the fix,
-        check which of these apply to your demo:
+        Stepping back, most product demos still get made in one of two ways:
+        someone records their screen by hand and edits it in a timeline, or a
+        team wires up a browser test recorder like Playwright&apos;s{' '}
+        <code>recordVideo</code>. Each solves half the problem and breaks on the
+        other half.
       </p>
-
-      <DecisionChecklist
-        items={CHECKLIST_ITEMS}
-        defaultVerdict={
-          <>
-            <strong>You&apos;re in the clear.</strong> Record as normal — audio
-            drift stays within a single frame for several minutes.
-          </>
-        }
-        engineVerdict={(needs) => (
-          <>
-            {needs.includes('boundary') && (
-              <p>
-                <strong>Update before recording:</strong> your take can jump
-                ahead of the music at each keyframe until you pull in the fix.
-                Installing FFmpeg <em>may</em> sidestep the Mac{' '}
-                <code>avconvert</code> path{' '}
-                <ConfidenceTag level="unverified" />.
-              </p>
-            )}
-            {needs.includes('ci') && (
-              <p>
-                <strong>Watch the frame rate on CI:</strong> treat the fallback
-                recording as 25 fps, whatever the output container claims.
-              </p>
-            )}
-          </>
-        )}
-      />
-
-      <h2>What this test didn&apos;t cover</h2>
-      <ul>
-        <li>
-          <strong>
-            The FFmpeg path <ConfidenceTag level="unverified" />:
-          </strong>{' '}
-          newer FFmpeg builds likely honour each chunk&apos;s start time, which
-          would limit this bug to Macs without FFmpeg. I haven&apos;t verified
-          that path yet.
-        </li>
-        <li>
-          <strong>Exact shift on the shipped demos:</strong> I measured the jump
-          on synthetic flash-and-click takes. Saving each demo&apos;s raw
-          recording and checking its chunk boundaries would pin down the exact
-          impact on Trek, Pulse, and Room Planner.
-        </li>
-        <li>
-          <strong>
-            The CI fallback&apos;s sync <ConfidenceTag level="unverified" />:
-          </strong>{' '}
-          the fallback records audio separately and joins it with no offset. I
-          couldn&apos;t run it locally because Playwright requested an FFmpeg
-          build that wasn&apos;t installed.
-        </li>
-        <li>
-          <strong>Absolute start latency:</strong> these runs measure drift over
-          time, not the fixed delay between a painted frame and a sound played
-          at the same instant. Measuring that needs a single shared trigger.
-        </li>
-        <li>
-          <strong>
-            Why Playwright&apos;s screencast varied{' '}
-            <ConfidenceTag level="unverified" />:
-          </strong>{' '}
-          round 1 ran on an idle machine and round 2 ran with other Chrome
-          windows open, yet round 2 was smoother. I don&apos;t know why.
-        </li>
-        <li>
-          <strong>
-            One outlier take <ConfidenceTag level="unverified" />:
-          </strong>{' '}
-          one raw 60 s take drifted slightly positive (+3.9 ms/min) with ±17 ms
-          frame jitter. I kept it in the table above and left it out of the main
-          conclusions.
-        </li>
-      </ul>
-
-      <h2>What I&apos;m taking forward</h2>
-      <p>
-        Measuring before claiming changed how I think about &ldquo;smooth&rdquo;
-        captures. Smoothness wasn&apos;t the hard part — letting the browser
-        record itself solved that almost for free. The real trap was a clean
-        recording getting quietly rewritten by the finishing tool that made it
-        stream-ready.
-      </p>
-      <p>
-        Going forward, I&apos;m keeping tab capture and re-running this harness
-        before calling any new demo in sync. The keyframe fix is now merged
-        <Ref n={7} />: the Mac path preserves each held frame&apos;s real
-        duration, dropping a 663 ms jump down to zero on the PR&apos;s local
-        test run. CI only exercises the FFmpeg path, so the Mac result still
-        rests on that local verification.
-      </p>
-
-      <h2>Data and sources</h2>
-      <h3>Frame rates of the shipped demos</h3>
       <div className="study-table-wrap">
         <table className="study-table">
           <thead>
             <tr>
-              <th>Demo</th>
-              <th>Target fps</th>
-              <th>Average fps</th>
-              <th>Held frames</th>
-              <th>Keyframes</th>
-              <th>Frames per chunk</th>
+              <th>Approach</th>
+              <th>Visual polish &amp; sync</th>
+              <th>When the UI changes</th>
+              <th>Best fit</th>
             </tr>
           </thead>
           <tbody>
             <tr>
               <td>
-                <strong>Room Planner</strong>
+                <strong>Manual screen recording</strong>
               </td>
-              <td>60.06</td>
-              <td>56.89</td>
-              <td>135</td>
-              <td>24</td>
-              <td>100–101</td>
+              <td>Smooth 60 fps and full creative control on take one</td>
+              <td>
+                Re-record, re-trim, re-caption, and re-export every screen by
+                hand
+              </td>
+              <td>One-off launch videos that won&apos;t need updates</td>
             </tr>
             <tr>
               <td>
-                <strong>Pulse</strong>
+                <span className="study-dot tone-css" aria-hidden="true" />
+                <strong>Browser test recorders</strong>
               </td>
-              <td>30.03</td>
-              <td>25.20</td>
-              <td>166</td>
-              <td>9</td>
-              <td>101</td>
+              <td>
+                Built for failure debugging — stutters on motion, 25 fps
+                default, no synced soundtrack
+              </td>
+              <td>Automated and repeatable</td>
+              <td>CI failure artifacts, not customer-facing demos</td>
             </tr>
             <tr>
               <td>
-                <strong>Trek</strong>
+                <span className="study-dot tone-engine" aria-hidden="true" />
+                <strong>Demos as code (Showcast)</strong>
               </td>
-              <td>30.03</td>
-              <td>13.05</td>
-              <td>686</td>
-              <td>6</td>
-              <td>101</td>
+              <td>
+                58.5–60 fps GPU tab capture with soundtrack on the same clock
+              </td>
+              <td>
+                Re-run the script to regenerate MP4, WebM, captions, and stills
+              </td>
+              <td>Living product walkthroughs that ship alongside the app</td>
             </tr>
           </tbody>
         </table>
       </div>
+
+      <h2>What demos as code actually achieves</h2>
       <p>
-        &ldquo;Held&rdquo; frames aren&apos;t dropped frames. Tab capture only
-        emits a new frame when the picture changes — a page that changes twice a
-        second produces 121 frames over 60 seconds.
+        Treating a walkthrough as code changes the economics of keeping product
+        videos fresh. Instead of a demo decaying the week after a release, the
+        recording pipeline stays coupled to the running app:
+      </p>
+      <ul>
+        <li>
+          <strong>Repeatable takes after every UI change:</strong> when a
+          layout, copy block, or theme shifts, you re-run the script instead of
+          re-recording and re-editing a timeline from scratch.
+        </li>
+        <li>
+          <strong>One run produces the full publishing bundle:</strong> camera
+          focus, cursor glides, captions, and soundtrack timing all live in one
+          script, outputting stream-ready MP4, WebM, WebVTT captions, and
+          post-take keyframe stills together.
+        </li>
+        <li>
+          <strong>Real-app verification built in:</strong> because the script
+          drives the live interface, a broken button or changed flow fails the
+          take immediately instead of slipping into an outdated video.
+        </li>
+      </ul>
+
+      <h2>Retrospective: what held up and what caught me</h2>
+      <p>
+        Building and measuring Showcast end to end changed what I expected the
+        hard part to be. Smooth 60 fps capture from a headless browser
+        wasn&apos;t the bottleneck — letting Chrome record its own tab solved
+        frame pacing almost for free, and putting the seeded WAV on the same{' '}
+        <code>MediaRecorder</code> stream kept audio drift down to roughly 4 ms
+        per minute without post-hoc stitching.
+      </p>
+      <p>
+        The real catch was downstream: a completely accurate raw recording being
+        quietly rewritten by macOS <code>avconvert</code> whenever a frame was
+        held across a keyframe. Writing a flash-and-click harness instead of
+        eyeballing the output is what surfaced that bug, and the fix is now
+        merged
+        <Ref n={7} /> — bringing a 663 ms keyframe jump down to zero on local
+        Mac verification. That leaves tab capture as a solid base for demos as
+        code, with a real measurement loop to keep future changes honest.
       </p>
 
-      <EvidenceDrawer label="Reproduce the measurements">
-        <p>
-          The harness lives in Showcast under{' '}
-          <code>docs/specs/deep-dive-capture/</code>. Run these commands from
-          the Showcast repo root with <code>D=docs/specs/deep-dive-capture</code>
-          :
-        </p>
-        {REPRODUCE.map((cmd) => (
-          <pre className="sc-cmd" key={cmd}>
-            <code>{cmd}</code>
-          </pre>
-        ))}
-      </EvidenceDrawer>
-
-      <h3>Specs and references</h3>
+      <h3>References</h3>
       <ol className="study-refs">
         <li id="ref-1">
           Playwright <code>recordVideo</code>: CDP{' '}

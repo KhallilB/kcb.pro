@@ -1,4 +1,4 @@
-/* Showcast capture study: pipeline figure and reproduce commands. */
+/* Showcast capture study: pipeline figure. */
 .sc-pipeline {
   margin: 22px 0;
   padding: 16px;
@@ -39,18 +39,4 @@
 .sc-pipe-arrow {
   color: var(--s-muted);
   padding: 0 4px;
-}
-
-.sc-cmd {
-  margin: 8px 0;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--s-ink) 5%, transparent);
-  overflow-x: auto;
-  font-size: 0.84em;
-  line-height: 1.5;
-}
-
-.sc-cmd code {
-  white-space: pre;
 }
