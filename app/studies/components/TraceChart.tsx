@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ChartConfiguration } from 'chart.js'
+import { withColouredLegend } from './legend'
 
 export interface PlatformOption<P extends string> {
   id: P
@@ -52,7 +53,13 @@ export function TraceChart<P extends string>({
       Chart.defaults.font.size = 12
       Chart.defaults.color = 'rgba(17, 17, 20, 0.68)'
 
-      const instance = new Chart(canvasRef.current, latest.current(platform))
+      const instance = new Chart(
+        canvasRef.current,
+        withColouredLegend(
+          latest.current(platform),
+          Chart.defaults.plugins.legend.labels.generateLabels
+        )
+      )
       destroy = () => instance.destroy()
     }
 
