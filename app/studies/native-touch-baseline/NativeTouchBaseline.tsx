@@ -115,16 +115,23 @@ export function NativeTouchBaseline() {
         Safari <ConfidenceTag level="verified" />.
       </Callout>
 
-      <table className="study-table">
-        <thead>
-          <tr>
-            <th>Gesture</th>
-            <th>Pure CSS</th>
-            <th>My Engine</th>
-            <th>Where CSS stops</th>
-          </tr>
-        </thead>
-        <tbody>
+      <div className="study-table-wrap">
+        <table className="study-table">
+          <thead>
+            <tr>
+              <th>Gesture</th>
+              <th>
+                <span className="study-dot tone-css" aria-hidden="true" />
+                Pure CSS
+              </th>
+              <th>
+                <span className="study-dot tone-engine" aria-hidden="true" />
+                My Engine
+              </th>
+              <th>Where CSS stops</th>
+            </tr>
+          </thead>
+          <tbody>
           <tr>
             <td>
               <strong>Press</strong>
@@ -192,7 +199,8 @@ export function NativeTouchBaseline() {
             </td>
           </tr>
         </tbody>
-      </table>
+        </table>
+      </div>
 
       <h2>How I tested this</h2>
       <p>
@@ -201,16 +209,19 @@ export function NativeTouchBaseline() {
       </p>
       <ol>
         <li>
+          <span className="study-dot tone-default" aria-hidden="true" />
           <strong>Default HTML:</strong> what a normal web page does with no
           tuning.
         </li>
         <li>
+          <span className="study-dot tone-css" aria-hidden="true" />
           <strong>Pure CSS:</strong> modern CSS pushed as far as it goes,
           using <code>touch-action</code>, <code>:active</code> transforms, CSS
           Scroll Snap, scroll-driven backdrop dimming, <code>linear()</code>{' '}
           spring curves, and View Transitions.
         </li>
         <li>
+          <span className="study-dot tone-engine" aria-hidden="true" />
           <strong>My Engine:</strong> a small prototype that tracks pointer
           input, reads release speed, and drives motion with continuous springs.
         </li>
@@ -261,7 +272,11 @@ export function NativeTouchBaseline() {
         guide={[
           { label: 'Vertical', value: 'Button size (100% rest, 95% pressed)' },
           { label: 'Horizontal', value: 'Time after touch starts' },
-          { label: 'Red line', value: 'Browser cut off the touch' },
+          {
+            label: 'Cutoff line',
+            value: 'Browser dropped the touch',
+            tone: 'cancel',
+          },
         ]}
         platforms={PLATFORMS}
         noteFor={(p) => TRACE_NOTES.press[p]}
@@ -296,7 +311,11 @@ export function NativeTouchBaseline() {
         guide={[
           { label: 'Vertical', value: 'Sheet height (Peek, Half, Full)' },
           { label: 'Horizontal', value: 'Time after flick starts' },
-          { label: 'Red line', value: 'Browser took over scrolling' },
+          {
+            label: 'Cutoff line',
+            value: 'Browser took over scrolling',
+            tone: 'cancel',
+          },
         ]}
         platforms={PLATFORMS}
         noteFor={(p) => TRACE_NOTES.sheet[p]}
@@ -361,8 +380,16 @@ export function NativeTouchBaseline() {
         subtitle="Pure CSS stops at the 88 px Archive button while My Engine crosses halfway and archives the row."
         guide={[
           { label: 'Vertical', value: 'Distance pulled left' },
-          { label: 'Orange line', value: '88 px Archive button stop' },
-          { label: 'Blue zone', value: 'Past halfway (armed to archive)' },
+          {
+            label: 'Reveal stop',
+            value: '88 px Archive button',
+            tone: 'css',
+          },
+          {
+            label: 'Armed zone',
+            value: 'Past halfway (archives on lift)',
+            tone: 'engine',
+          },
         ]}
         platforms={PLATFORMS}
         noteFor={(p) => TRACE_NOTES.swipe[p]}
@@ -394,7 +421,11 @@ export function NativeTouchBaseline() {
         guide={[
           { label: 'Vertical', value: 'Distance pulled down from top' },
           { label: 'Horizontal', value: 'Time after pull starts' },
-          { label: 'Flat at 0 px', value: 'Card ignored the pull' },
+          {
+            label: 'Cutoff line',
+            value: 'Browser took over (stuck at 0 px)',
+            tone: 'cancel',
+          },
         ]}
         platforms={PLATFORMS}
         noteFor={(p) => TRACE_NOTES.morph[p]}

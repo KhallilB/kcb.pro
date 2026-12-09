@@ -167,6 +167,7 @@ export function traceChartConfig(
       },
     }
     if (d.cancels.stock != null) {
+      const nearLeft = d.cancels.stock < d.xMax * 0.35
       annotations.cancelLine = {
         type: 'line',
         xMin: d.cancels.stock,
@@ -178,6 +179,8 @@ export function traceChartConfig(
           display: true,
           content: `Default HTML cut off (${d.cancels.stock} ms)`,
           position: 'start',
+          xAdjust: nearLeft ? 78 : 0,
+          yAdjust: 8,
           backgroundColor: '#fef2f2',
           color: '#b42318',
           padding: { x: 6, y: 3 },
@@ -257,6 +260,7 @@ export function traceChartConfig(
       },
     }
     if (d.cancels.platform) {
+      const nearLeft = d.cancels.platform.x < d.xMax * 0.35
       annotations.cssCancel = {
         type: 'line',
         xMin: d.cancels.platform.x,
@@ -268,6 +272,7 @@ export function traceChartConfig(
           display: true,
           content: `Browser took over (${d.cancels.platform.x} ms)`,
           position: 'end',
+          xAdjust: nearLeft ? 78 : 0,
           yAdjust: -10,
           backgroundColor: '#fef2f2',
           color: '#b42318',
@@ -393,8 +398,11 @@ export function traceChartConfig(
               },
               topLeftLabel: {
                 type: 'label',
-                xValue: engEnd.x + 62,
-                yValue: engEnd.y - 4,
+                xValue: engEnd.x,
+                yValue: engEnd.y,
+                position: { x: 'start', y: 'center' },
+                xAdjust: 12,
+                yAdjust: 0,
                 content: 'Top left · My Engine',
                 backgroundColor: '#eef0ff',
                 color: '#1F2DCB',
@@ -413,9 +421,12 @@ export function traceChartConfig(
               },
               botLeftLabel: {
                 type: 'label',
-                xValue: cssEnd.x + 64,
-                yValue: cssEnd.y + 26,
-                content: 'Bottom left · CSS',
+                xValue: cssEnd.x,
+                yValue: cssEnd.y,
+                position: { x: 'start', y: 'end' },
+                xAdjust: 12,
+                yAdjust: -8,
+                content: 'Bottom left · Pure CSS',
                 backgroundColor: '#fff1ed',
                 color: '#c23616',
                 padding: { x: 6, y: 3 },
@@ -431,8 +442,11 @@ export function traceChartConfig(
               },
               startLabel: {
                 type: 'label',
-                xValue: -26,
-                yValue: 26,
+                xValue: 0,
+                yValue: 0,
+                position: { x: 'end', y: 'end' },
+                xAdjust: -10,
+                yAdjust: -8,
                 content: 'Start',
                 backgroundColor: '#111114',
                 color: '#F4F0E8',
@@ -468,6 +482,8 @@ export function traceChartConfig(
           display: true,
           content: 'Halfway · Armed to archive',
           position: 'end',
+          xAdjust: -6,
+          yAdjust: -12,
           backgroundColor: '#eef0ff',
           color: '#1F2DCB',
           padding: { x: 6, y: 3 },
@@ -486,6 +502,8 @@ export function traceChartConfig(
           display: true,
           content: '88 px · Reveal button',
           position: 'end',
+          xAdjust: -6,
+          yAdjust: 12,
           backgroundColor: '#fff1ed',
           color: '#c23616',
           padding: { x: 6, y: 3 },
@@ -495,6 +513,7 @@ export function traceChartConfig(
       },
     }
     if (d.cancels.platform != null) {
+      const nearLeft = d.cancels.platform < d.xMax * 0.35
       annotations.cssCancel = {
         type: 'line',
         xMin: d.cancels.platform,
@@ -506,6 +525,8 @@ export function traceChartConfig(
           display: true,
           content: `Browser took over (${d.cancels.platform} ms)`,
           position: 'start',
+          xAdjust: nearLeft ? 78 : 0,
+          yAdjust: 8,
           backgroundColor: '#fef2f2',
           color: '#b42318',
           padding: { x: 6, y: 3 },
@@ -554,6 +575,7 @@ export function traceChartConfig(
   const d = DATA.morph[plat]
   const annotations: Record<string, AnnotationOptions> = {}
   if (d.cancels.platform != null) {
+    const nearLeft = d.cancels.platform < d.xMax * 0.35
     annotations.cssCancel = {
       type: 'line',
       xMin: d.cancels.platform,
@@ -565,6 +587,8 @@ export function traceChartConfig(
         display: true,
         content: `Browser took over (${d.cancels.platform} ms)`,
         position: 'start',
+        xAdjust: nearLeft ? 78 : 0,
+        yAdjust: 12,
         backgroundColor: '#fef2f2',
         color: '#b42318',
         padding: { x: 6, y: 3 },

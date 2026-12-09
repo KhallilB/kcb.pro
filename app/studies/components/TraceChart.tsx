@@ -9,6 +9,7 @@ export interface PlatformOption<P extends string> {
 export interface ChartGuideItem {
   label: string
   value: string
+  tone?: 'default' | 'css' | 'engine' | 'cancel'
 }
 
 export interface TraceChartProps<P extends string> {
@@ -91,7 +92,15 @@ export function TraceChart<P extends string>({
         <dl className="study-chart-guide">
           {guide.map((item) => (
             <div key={item.label} className="study-chart-guide-item">
-              <dt>{item.label}</dt>
+              <dt>
+                {item.tone && (
+                  <span
+                    className={`study-dot tone-${item.tone}`}
+                    aria-hidden="true"
+                  />
+                )}
+                {item.label}
+              </dt>
               <dd>{item.value}</dd>
             </div>
           ))}
