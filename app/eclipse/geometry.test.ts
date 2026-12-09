@@ -95,6 +95,41 @@ test('a pointed mark steps forward and grows', () => {
   expect(at(1).scale).toBeCloseTo(0.7948, 4)
   expect(at(3)).toEqual(at(1.2))
 })
+test('a mark orbits along its sector midpoint and emerges from behind the disc during fan', () => {
+  const l = layout(wide, 2)
+  const slot = l.slots[0]
+  const start = markBox(l, slot, 0, 0)
+  const mid = markBox(l, slot, 0, 0.5)
+  const settled = markBox(l, slot, 0, 1)
+  const center = (b: { x: number; y: number; scale: number }) => ({
+    x: b.x + 260 * b.scale,
+    y: b.y + 190 * b.scale,
+  })
+  const angleOf = (b: { x: number; y: number; scale: number }) => {
+    const c = center(b)
+    return Math.atan2(c.y - l.cy, c.x - l.cx)
+  }
+  const radiusOf = (b: { x: number; y: number; scale: number }) => {
+    const c = center(b)
+    return Math.hypot(c.x - l.cx, c.y - l.cy)
+  }
+  // At fan = 0, tucked behind the black disc along a0.
+  expect(radiusOf(start)).toBeLessThan(l.r)
+  expect(angleOf(start)).toBeCloseTo(l.a0, 4)
+  // At fan = 0.5, halfway along the sector's orbit and emerging outward.
+  expect(angleOf(mid)).toBeCloseTo(l.a0 + 0.5 * (slot.mid - l.a0), 4)
+  expect(radiusOf(mid)).toBeGreaterThan(radiusOf(start))
+  expect(radiusOf(mid)).toBeLessThan(radiusOf(settled))
+  expect(mid.scale).toBeGreaterThan(start.scale)
+  expect(mid.scale).toBeLessThan(settled.scale)
+  // Subtle growth stays visible across the revealed window (fan 0.5 -> 1).
+  expect(mid.scale / settled.scale).toBeGreaterThan(0.75)
+  expect(mid.scale / settled.scale).toBeLessThan(0.88)
+  // At fan = 1, matches default resting markBox and clamps overshoot.
+  expect(settled).toEqual(markBox(l, slot, 0))
+  expect(markBox(l, slot, 0, 1.4)).toEqual(settled)
+  expect(markBox(l, slot, 0, -0.2)).toEqual(start)
+})
 test('four closed moons sit centred on the bottom of the rim', () => {
   const m = rimLayout(49.2, [47, 62, 74, 70], [0, 0, 0, 0])
   expect(m.map((x) => +x.c0.toFixed(3))).toEqual([

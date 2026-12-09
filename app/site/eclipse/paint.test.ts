@@ -159,6 +159,18 @@ test('a pointed field takes room and its icon reaches its second pose', () => {
     root.querySelectorAll('[data-mark="kbui"] circle')[0].getAttribute('cx')
   ).toBe('130.00')
 })
+test('marks orbit with the fan instead of sitting stationary at rest', () => {
+  const root = homeDom()
+  paintScene(root, view, l, ids, { ...rest, fan: 0.5 }, sizes)
+  const midTransform = q(root, '[data-mark="waveboard"]').getAttribute(
+    'transform'
+  )
+  paintScene(root, view, l, ids, rest, sizes)
+  const restTransform = q(root, '[data-mark="waveboard"]').getAttribute(
+    'transform'
+  )
+  expect(midTransform).not.toBe(restTransform)
+})
 test('a lit link widens along the rim, fills and shows its name', () => {
   const root = homeDom()
   paintScene(root, view, l, ids, { ...rest, link: [0, 1, 0, 0] }, sizes)
