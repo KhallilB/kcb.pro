@@ -14,6 +14,7 @@ export interface CompareCardProps {
   action?: ReactNode
   left: ComparePane
   right: ComparePane
+  children?: ReactNode
 }
 
 export function CompareCard({
@@ -22,6 +23,7 @@ export function CompareCard({
   action,
   left,
   right,
+  children,
 }: CompareCardProps) {
   return (
     <div className="study-compare-card" data-own-touch="true">
@@ -47,6 +49,7 @@ export function CompareCard({
           </div>
         ))}
       </div>
+      {children}
     </div>
   )
 }

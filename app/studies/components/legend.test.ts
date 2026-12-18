@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import type { ChartConfiguration, LegendItem } from 'chart.js'
 import {
   colourLegendItems,
   contrastOnCard,
   readableText,
   solidColour,
+  withColouredLegend,
 } from './legend'
 
 describe('series-coloured chart legends', () => {
@@ -27,9 +29,47 @@ describe('series-coloured chart legends', () => {
     ])
   })
 
-  it('darkens a light series colour until its label passes AA on the card', () => {
+  it('darkens a light series colour just enough to pass AA on the white chart card', () => {
+    expect(contrastOnCard('#FFFFFF')).toBeCloseTo(1, 2)
     expect(contrastOnCard('#F24E2A')).toBeLessThan(4.5)
     expect(contrastOnCard(readableText('#F24E2A'))).toBeGreaterThanOrEqual(4.5)
     expect(readableText('#1F2DCB')).toBe('#1F2DCB')
+  })
+
+  it('uses a circle swatch for dot-only datasets (showLine: false)', () => {
+    const config: ChartConfiguration = {
+      type: 'line',
+      data: {
+        datasets: [
+          { label: 'Each flash', data: [], showLine: false },
+          { label: 'Best fit', data: [] },
+        ],
+      },
+    }
+    const wrapped = withColouredLegend(
+      config,
+      () =>
+        [
+          {
+            text: 'Each flash',
+            datasetIndex: 0,
+            strokeStyle: '#1F2DCB',
+            pointStyle: 'line',
+            lineWidth: 1,
+          },
+          {
+            text: 'Best fit',
+            datasetIndex: 1,
+            strokeStyle: '#111114',
+            pointStyle: 'line',
+            lineWidth: 1,
+          },
+        ] as LegendItem[]
+    )
+    const fakeChart = { data: config.data }
+    const generate = wrapped.options?.plugins?.legend?.labels?.generateLabels
+    const items = generate?.(fakeChart as never) ?? []
+    expect(items[0]?.pointStyle).toBe('circle')
+    expect(items[1]?.pointStyle).toBe('line')
   })
 })

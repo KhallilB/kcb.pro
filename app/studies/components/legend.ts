@@ -9,7 +9,7 @@ export function solidColour(colour: string): string {
   return m ? `rgb(${m[1]}, ${m[2]}, ${m[3]})` : colour
 }
 
-const CARD = [244, 240, 232] // --s-bone, the chart card background
+const CARD = [255, 255, 255] // .study-chart-card white background
 
 function channels(colour: string): number[] | null {
   const hex = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(colour)
@@ -75,7 +75,16 @@ export function withColouredLegend(
           labels: {
             ...legend.labels,
             generateLabels: (chart) =>
-              colourLegendItems(defaultLabels(chart as never)),
+              colourLegendItems(defaultLabels(chart as never)).map((item) => {
+                const ds =
+                  item.datasetIndex != null
+                    ? chart.data.datasets[item.datasetIndex]
+                    : undefined
+                if (ds && 'showLine' in ds && ds.showLine === false) {
+                  return { ...item, pointStyle: 'circle' as const }
+                }
+                return item
+              }),
           },
         },
       },

@@ -25,10 +25,9 @@ export const STUDY_ARTICLES: readonly StudyArticle[] = [
   },
   {
     slug: 'showcast-capture',
-    title:
-      'Smooth demo video from a headless browser, and the half-second it quietly lost',
+    title: 'Recording smooth 60 fps product demos from a headless browser',
     summary:
-      "Measuring Showcast's recorder: frame cadence against Playwright's screencast, audio drift over a minute, and a keyframe bug, since fixed, that shifted video up to two-thirds of a second on a Mac without FFmpeg.",
+      "Measuring Showcast's recorder: frame cadence against Playwright's screencast, audio drift over a minute, and a Mac keyframe bug that shifted video ahead of the soundtrack.",
     publishedOn: '2026-12-09',
     status: 'published',
     Component: ShowcastCapture,
